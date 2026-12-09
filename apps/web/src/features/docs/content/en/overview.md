@@ -8,7 +8,7 @@ The screen shows a list of requests with their status. Inside each request you s
 
 ## Why
 
-Threadline helps you sort out a case: you come in, enter a value, see the reason and leave.
+Threadline helps you sort out a support case: enter a value from it and see the reason right away.
 
 - In a log, a request is split into separate lines. Threadline brings them together and shows the path of the request as steps.
 - The list shows the outcome and the error reason next to the request status.
