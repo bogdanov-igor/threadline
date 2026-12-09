@@ -177,7 +177,7 @@ test.describe('переключатель', () => {
       await search(page, 'pay.example');
       const row = page.getByRole('tab', { name: 'Запросы' }).locator('xpath=ancestor::div[contains(@class,"h-10")][1]');
       await expect(row).toHaveCount(1);
-      await expect(page.getByRole('switch')).toBeVisible();
+      await expect(page.getByTestId('status-filter')).toBeVisible();
       await expect(sw(page)).toHaveCount(0);
       await expect(await modeSwitchInMenu(page)).toBeVisible();
       await closeMenu(page);
@@ -205,7 +205,7 @@ test.describe('переключатель', () => {
     });
   }
 
-  test('768px: на результатах помещаются вкладки, «Только с ошибкой · ошибок нет» и легенда статусов', async ({ page }) => {
+  test('768px: на результатах помещаются вкладки, чипы «Сбои» и «Отказы» и легенда статусов', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 900 });
     await page.route('**/api/searches/*', async (route) => {
       if (route.request().method() !== 'GET') return route.continue();
@@ -218,11 +218,12 @@ test.describe('переключатель', () => {
       return route.fulfill({ response: res, json: body });
     });
     await search(page, 'pay.example');
-    await expect(page.getByText('· ошибок нет', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('results-summary')).toContainText('ошибок нет');
+    await expect(page.getByTestId('status-filter-decline')).toBeVisible();
     const row = page.getByRole('tab', { name: 'Запросы' }).locator('xpath=ancestor::div[contains(@class,"h-10")][1]');
     const r = await box(row);
-    const label = await box(page.getByText('· ошибок нет', { exact: true }));
-    expect(label.x + label.w).toBeLessThanOrEqual(r.x + r.w);
+    const chips = await box(page.getByTestId('status-filter'));
+    expect(chips.x + chips.w).toBeLessThanOrEqual(r.x + r.w);
     expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
@@ -445,7 +446,7 @@ test.describe('список и сообщения в «Кратко»', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(at);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     // Легенда и фильтр на месте.
-    await expect(page.getByRole('switch')).toBeVisible();
+    await expect(page.getByTestId('status-filter')).toBeVisible();
   });
 
   test('«Все записи»: смена режима и час времени не дают запроса строк', async ({ page }) => {

@@ -1,7 +1,7 @@
 // Режим страницы короткой ссылки и источник данных задания. В главном чанке: их читают страницы результатов, запроса и операции.
 // На обычных страницах режима нет, а источник зовёт прежние адреса.
 import type { ShareKind } from '@threadline/core';
-import type { LinesPageResponse, RequestDetail, SearchState } from '@threadline/core/search';
+import type { LinesPageResponse, RequestDetail, RequestStatus, SearchState } from '@threadline/core/search';
 import { createContext, useContext } from 'react';
 import { apiGet } from '@/lib/api.ts';
 
@@ -55,7 +55,7 @@ export const useShareMode = () => useContext(ShareModeContext);
 
 /** Откуда открыт запрос: только для заготовки до ответа. Значений здесь нет, сам запрос назван адресом. */
 export interface ShareRequestState {
-  shareRequest: { status: 'error' | 'success' | null };
+  shareRequest: { status: RequestStatus | null };
 }
 
 export const sharePath = (mode: ShareMode) => `/s/${mode.id}`;
@@ -64,7 +64,7 @@ export const sharePath = (mode: ShareMode) => `/s/${mode.id}`;
 export const shareOperationPath = (mode: ShareMode) => (mode.operation ? `${sharePath(mode)}/operations/${enc(mode.operation.type)}/${enc(mode.operation.value)}` : sharePath(mode));
 
 /** Запрос из списка: /s/<id>/requests/<cid>, у ссылки на несколько сред ещё ?env=. Поток операции: адрес операции и сам поток параметром, адрес можно переслать. */
-export const shareRequestLink = (mode: ShareMode, r: { cid: string; env?: string | undefined; segment?: number | null | undefined; step?: string | null | undefined; status?: 'error' | 'success' | undefined }): { to: string; state: ShareRequestState } => {
+export const shareRequestLink = (mode: ShareMode, r: { cid: string; env?: string | undefined; segment?: number | null | undefined; step?: string | null | undefined; status?: RequestStatus | undefined }): { to: string; state: ShareRequestState } => {
   const state: ShareRequestState = { shareRequest: { status: r.status ?? null } };
   if (!mode.operation) return { to: `${sharePath(mode)}/requests/${enc(r.cid)}${r.env ? `?env=${enc(r.env)}` : ''}`, state };
   const query = new URLSearchParams({ flow: r.cid });

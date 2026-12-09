@@ -34,7 +34,7 @@ The value is hidden by a mask. Search runs over the real records, and the screen
 
 ### The last step is green but the request is red. Why?
 
-The request had an error, and a retry passed. The “Error” status stays: the error still happened.
+The request had an error, and a retry passed. The “Error” status stays: the error still happened. The failed attempts on the diagram are a neutral “Retry”.
 
 ### HTTP 200, but the step is red. Why?
 

@@ -324,21 +324,29 @@
     "found_other": "{{count}} requests found",
     "foundSoFar": "{{found}} so far",
     "withErrors": "with errors: {{count}}",
+    "withDeclines": "declined: {{count}}",
     "noErrors": "no errors",
     "searching": "Searching…",
     "notRun": "Search not run",
     "legend": {
       "button": "How the status is determined",
-      "error": "Error means at least one of these: a WARNING or higher record, an HTTP 400 or higher response from an external system, an error sign in the response body, an outgoing call with no response for over 30 seconds.",
-      "notYet": "The catalog may decide otherwise: an outcome rule sets the response outcome, and a “not an error” mark removes the red status.",
+      "error": "Error means the deciding failure of the request is one of these: a WARNING or higher record, an HTTP 400 or higher response from an external system, an error sign in the response body, an outgoing call with no response for over 30 seconds. The first failed call decides, or, without failed calls, the first record with an error.",
+      "decline": "Declined means the deciding failure is a business decline by a partner or our system per the catalog: payment cancelled, insufficient funds.",
+      "retry": "A failed attempt followed by a successful retry of the same call is a retry: it does not affect the status.",
+      "notYet": "The catalog may decide otherwise: an outcome rule sets the response outcome, a “not an error” mark removes the status, and a “decline” mark turns it into a decline.",
       "partner": "The project's response to the partner is visible only if it is written to the logs."
     },
     "tabs": {
       "requests": "Requests",
       "lines": "All records"
     },
+    "statusFilter": {
+      "label": "Show by outcome",
+      "errors": "Errors",
+      "declines": "Declines",
+      "none": "No such requests"
+    },
     "filter": "Filter",
-    "onlyErrors": "Errors only",
     "progress": {
       "label": "Search progress",
       "count": "Counting by hour: {{done}} of {{total}}",
@@ -411,6 +419,7 @@
     },
     "status": {
       "error": "Error",
+      "decline": "Declined",
       "success": "Success"
     },
     "day": {
@@ -753,8 +762,11 @@
     "outcome": {
       "success": "Success",
       "error": "Error",
+      "decline": "Declined",
+      "retry": "Retry",
       "entryOk": "Outcome: success",
       "entryError": "Outcome: error",
+      "entryDecline": "Outcome: declined",
       "allOk": "all successful",
       "claimed": "claimed in callback"
     },
@@ -854,6 +866,9 @@
     "verdict": {
       "success": "success",
       "error": "error",
+      "decline": "declined",
+      "retry": "retry, the call then succeeded",
+      "minor": "did not decide the request outcome",
       "pending": "processing",
       "unknown": "outcome unknown",
       "ignored": "not an error per catalog",

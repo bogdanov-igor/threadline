@@ -137,7 +137,7 @@ export function ErrorForm({ project, snapshot, row, target, readOnly, onTitle, o
           {(p) => <TextArea {...p} value={m.action} rows={2} onChange={(e) => set('action', e.target.value)} />}
         </Field>
         <div className="grid grid-cols-2 items-start gap-3">
-          <Field label={t('catalog.field.severity')} hint={m.severity === 'ok' ? t('catalog.hint.severityOk') : undefined} disabled={disabled}>
+          <Field label={t('catalog.field.severity')} hint={m.severity === 'ok' ? t('catalog.hint.severityOk') : m.severity === 'decline' ? t('catalog.hint.severityDecline') : undefined} disabled={disabled}>
             {(p) => (
               <SelectField
                 control={p}
@@ -145,6 +145,7 @@ export function ErrorForm({ project, snapshot, row, target, readOnly, onTitle, o
                 onChange={(v: Severity) => set('severity', v)}
                 options={[
                   { value: 'error', label: t('catalog.severity.error') },
+                  { value: 'decline', label: t('catalog.severity.decline') },
                   { value: 'ok', label: t('catalog.severity.ok') },
                 ]}
               />

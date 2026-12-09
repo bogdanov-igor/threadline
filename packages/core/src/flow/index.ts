@@ -11,3 +11,4 @@ export * from './size.ts';
 export * from './text.ts';
 export * from './operation.ts';
 export * from './facts.ts';
+export * from './verdict.ts';

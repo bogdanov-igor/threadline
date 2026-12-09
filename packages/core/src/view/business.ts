@@ -135,6 +135,7 @@ export function businessRecords(view: readonly ViewRecord[]): ViewRecord[] {
 function businessReason(r: ErrorReason): ErrorReason {
   const error = r.error ? businessError(r.error) : r.error;
   const out: ErrorReason = { kind: r.kind, text: error?.title ?? '' };
+  if (r.retried) out.retried = true;
   if (r.name !== undefined) out.name = r.name ? businessName(r.name) : null;
   if (error !== undefined) out.error = error;
   return out;
@@ -179,6 +180,7 @@ function businessFlow(f: OperationFlow): OperationFlow {
     status: f.status,
     incomplete: f.incomplete,
     error: f.error,
+    ...(f.declined ? { declined: true as const } : {}),
     opStatus: businessStatus(f.opStatus),
     claimed: f.claimed,
     noStatus: f.noStatus,

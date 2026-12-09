@@ -5,7 +5,7 @@ import { createContext, memo, useContext, type KeyboardEvent } from 'react';
 import i18n from '@/i18n/index.ts';
 import { cn } from '@/lib/utils.ts';
 import type { ViewMode as DetailMode } from '@threadline/core/view';
-import { GROUP_HEADER, type FlowEntryInfo, type FlowFrame, type FlowViewNode, type Located } from '../model.ts';
+import { failureLook, GROUP_HEADER, type FlowEntryInfo, type FlowFrame, type FlowViewNode, type Located } from '../model.ts';
 import { nodeLines, nodeName, shownMark } from '../node-text.ts';
 import { Package } from './icons.tsx';
 import { GroupToggle, NodeBody, nodeIcon } from './NodeBody.tsx';
@@ -104,7 +104,8 @@ export const FrameNode = memo(function FrameNode({ data, width, height }: NodePr
   const name = nodeName(n, ctx.mode);
   const mark = shownMark(n.mark, ctx.mode);
   const selected = ctx.located?.nodeId === n.id;
-  const error = n.outcome.tone === 'error';
+  // Рамка красная только у группы с решающим сбоем внутри.
+  const error = failureLook(n.outcome) === 'danger';
   const lines = nodeLines(n, ctx.mode, ctx.order.get(n.id) ?? 0, ctx.total, ctx.located, ctx.logs);
   return (
     <div

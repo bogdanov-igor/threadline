@@ -2,6 +2,7 @@
 // Страницы результатов, запроса и операции те же: источник данных и режим приходят из контекста.
 // Адрес внутри ссылки: /s/<id>/requests/<cid> и /s/<id>/operations/<type>/<value>. Что им открыть, решает сохранённый поиск ссылки, а не адрес.
 import { timeZoneOffsetLabel, type EnvironmentInfo, type ProjectInfo, type ShareInfo, type ShareRun } from '@threadline/core';
+import type { RequestStatus } from '@threadline/core/search';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, FileQuestion, Link2Off, LogIn, RotateCcw, ServerCrash, Unlink, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
@@ -49,7 +50,7 @@ const STATES: Record<string, { key: 'notFound' | 'projectHidden' | 'noEnvironmen
   'share-outdated': { key: 'outdated', icon: Link2Off, tone: 'warning' },
 };
 
-function readShareStatus(state: unknown): 'error' | 'success' | null {
+function readShareStatus(state: unknown): RequestStatus | null {
   return (state as Partial<ShareRequestState> | null)?.shareRequest?.status ?? null;
 }
 
@@ -285,7 +286,7 @@ function useLinkRun(id: string) {
 }
 
 /** Запрос из того же задания: хранилище не читается. Пока поиск идёт и запроса в нём ещё нет, видна заготовка. Чужой идентификатор сервер не отличит от несуществующего. */
-function RequestView({ mode, info, cid, selection, run, opLink, status, inside, listSteps }: { mode: ShareMode; info: ShareInfo; cid: string; selection: Selection; run: ReturnType<typeof useLinkRun>; opLink: OperationLinkState | null; status: 'error' | 'success' | null; inside: boolean; /** Открыт строкой списка: сколько переходов между результатами от неё сделано. null — не из списка. */ listSteps: number | null }) {
+function RequestView({ mode, info, cid, selection, run, opLink, status, inside, listSteps }: { mode: ShareMode; info: ShareInfo; cid: string; selection: Selection; run: ReturnType<typeof useLinkRun>; opLink: OperationLinkState | null; status: RequestStatus | null; inside: boolean; /** Открыт строкой списка: сколько переходов между результатами от неё сделано. null — не из списка. */ listSteps: number | null }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const session = useSearchSession();
@@ -378,7 +379,7 @@ function RequestView({ mode, info, cid, selection, run, opLink, status, inside, 
   } else {
     return (
       <WorkPage>
-        <RequestSkeleton reasons={status === 'error'} back={headerBack} stepper={stepper} fill />
+        <RequestSkeleton reasons={status === 'error' || status === 'decline'} back={headerBack} stepper={stepper} fill />
       </WorkPage>
     );
   }

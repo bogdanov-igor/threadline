@@ -13,3 +13,4 @@ export * from './html-text.ts';
 export { cardsIn } from './mask-markup.ts';
 export * from './trace.ts';
 export * from './env-set.ts';
+export * from './verdict.ts';

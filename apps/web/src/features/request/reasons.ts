@@ -1,6 +1,6 @@
 // Причины ошибки запроса для шапки: одинаковые схлопнуты с ×N, HTTP и код одного шага — одна строка, сверх 3 — «ещё N».
 // Длинный поток на 1280px: панель шага начинается на первом экране.
-import { businessError, MAX_REASONS, withoutHtmlShown, type ErrorReason, type RequestSummary, type ViewRecord } from '@threadline/core/search';
+import { businessError, decisiveReason, MAX_REASONS, withoutHtmlShown, type ErrorReason, type RequestSummary, type ViewRecord } from '@threadline/core/search';
 import { briefReason, catalogReasonView, undescribedReason, type CatalogReasonView } from '@/features/catalog/names.ts';
 
 export const MAX_REASON_ROWS = 3;
@@ -53,14 +53,23 @@ export interface RootReason {
   undescribed: boolean;
 }
 
-/** Главная причина запроса: первая строка блока причин. Отправка без ответа, когда записи неполные, причиной не считается. */
+/**
+ * Главная причина запроса: строка блока причин с решающей причиной (search/verdict.ts) — той, что определила итог.
+ * Отправка без ответа, когда записи неполные, причиной не считается.
+ */
 export function rootReason(reasons: readonly ErrorReason[]): RootReason | null {
-  const errors = reasons.filter((r) => r.kind !== 'pending');
+  const errors = decisiveFirst(reasons.filter((r) => r.kind !== 'pending'));
   const views = errors.map((r) => catalogReasonView(r));
   const row = groupReasons(views)[0];
   if (!row) return null;
   const reason = errors[views.findIndex((v) => v.message === row.view.message)];
   return { view: row.view, action: rowAction(row, errors, views), undescribed: reason ? undescribedReason(reason) : false };
+}
+
+/** Причины с решающей первой: она назвала итог запроса, остальные — по времени. */
+export function decisiveFirst(reasons: readonly ErrorReason[]): ErrorReason[] {
+  const d = decisiveReason(reasons);
+  return d ? [d, ...reasons.filter((r) => r !== d)] : [...reasons];
 }
 
 /** Уровень записи, с которого сервер считает её причиной: WARNING и выше. */
@@ -92,7 +101,7 @@ export function recordReasons(records: Iterable<ViewRecord>, restricted: boolean
       const title = r.title.replace(/ → \d{3}$/, '');
       const status = r.http?.status ?? null;
       if (c?.outcome) {
-        if (c.outcome.kind === 'error') say('outcome', `${c.outcome.text || `HTTP ${status ?? '—'}`} · ${title}`);
+        if (c.outcome.kind === 'error' || c.outcome.kind === 'decline') say('outcome', `${c.outcome.text || `HTTP ${status ?? '—'}`} · ${title}`);
       } else if (plain) {
         // Статуса и тела в такой записи нет, остаётся признак ошибки. Запись с уровнем уже посчитана выше.
         if (!ok && r.isError && !REASON_LEVELS.has(r.level?.toUpperCase() ?? '')) say('http', '');

@@ -6,7 +6,7 @@ import { ReactFlow } from '@xyflow/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ViewMode as DetailMode } from '@threadline/core/view';
-import { locate, nextNode, representative, type FlowEntryInfo, type FlowFrame, type FlowView, type FlowViewNode, type NavKey } from '../model.ts';
+import { failureLook, locate, nextNode, representative, type FlowEntryInfo, type FlowFrame, type FlowView, type FlowViewNode, type NavKey } from '../model.ts';
 import { edgeLabel } from '../node-text.ts';
 import { ARROW, EDGE_TYPES, edgeType, HOT_ARROW, type FlowRfEdge } from './edges.tsx';
 import { ZoomControls } from './ZoomControls.tsx';
@@ -119,8 +119,9 @@ export function FlowGraph({ view, mode, logs, selected, entry = null, frame = nu
     () =>
       view.edges.map((e) => {
         const label = edgeLabel(e.hint);
-        // Путь сбоя: ребро к узлу с ошибкой красным тоном.
-        const hot = e.kind !== 'link' && byId.get(e.target)?.outcome.tone === 'error';
+        // Путь сбоя: ребро к узлу с решающим сбоем красным тоном. Отказ, повтор и другие неудачи путь не красят.
+        const target = byId.get(e.target);
+        const hot = e.kind !== 'link' && !!target && failureLook(target.outcome) === 'danger';
         return {
           id: e.id,
           source: e.source,

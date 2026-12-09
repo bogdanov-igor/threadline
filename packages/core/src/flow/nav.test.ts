@@ -80,10 +80,19 @@ describe('representative и locate', () => {
     return { g, one, two, three, group: g.root.nodes[1]! };
   }
 
-  it('клик по свёрнутой группе — первая ошибка; без ошибок — последняя попытка', () => {
-    const { g, two, group } = retries();
+  it('клик по свёрнутой группе — первая ошибка; без ошибок и после удачного повтора — последняя попытка', () => {
+    const { g, three, group } = retries();
     const view = visibleGraph(g, new Set());
-    expect(representative(view.nodes.find((n) => n.id === group)!)).toBe(two.id);
+    // Ошибка второй попытки снята третьей, удачной: это повтор, группа показывает удачную попытку.
+    expect(representative(view.nodes.find((n) => n.id === group)!)).toBe(three.id);
+
+    const failed = new FlowFixture();
+    failed.entry(0);
+    failed.exchange(10, 20, { uri: LEDGER });
+    const second = failed.exchange(30, 40, { uri: LEDGER, status: 500 }).send;
+    failed.exchange(50, 60, { uri: LEDGER, status: 503 });
+    const v1 = visibleGraph(failed.graph(), new Set());
+    expect(representative(v1.nodes[1]!)).toBe(second.id);
 
     const f = new FlowFixture();
     f.entry(0);

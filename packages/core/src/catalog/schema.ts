@@ -17,8 +17,8 @@ export const SYSTEM_TYPES = ['service', 'database', 'queue'] as const;
 export const METHOD_KINDS = ['call', 'start', 'status', 'callback'] as const;
 export const ID_KINDS = ['entity', 'operation'] as const;
 export const STATUS_OUTCOMES = ['pending', 'success', 'failure'] as const;
-export const SEVERITIES = ['error', 'ok'] as const;
-export const OUTCOMES = ['success', 'error', 'pending', 'ignore'] as const;
+export const SEVERITIES = ['error', 'decline', 'ok'] as const;
+export const OUTCOMES = ['success', 'error', 'decline', 'pending', 'ignore'] as const;
 export const HTTP_VERBS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', '*'] as const;
 
 export type SystemKind = (typeof SYSTEM_KINDS)[number];
@@ -346,7 +346,13 @@ export const errorShape = {
   text: opt(str(LIMITS.match, `Подстрока текста ошибки, от ${LIMITS.matchMin} символов, без учёта регистра, лишних пробелов и переводов строк.`, ['PRC-ERR-0027', 'deadlock detected'], LIMITS.matchMin)),
   title: str(LIMITS.title, 'Человеческий текст ошибки.', ['Карта не найдена']),
   action: opt(str(LIMITS.long, '«Что делать» для второй линии.', ['Проверить статус карты в коммутаторе'])),
-  severity: z.enum(SEVERITIES, { error: 'важность: error или ok' }).optional().meta({ description: 'error — ошибка (по умолчанию), ok — «не ошибка»: шаг не красный, запрос не ошибочный.', examples: ['ok'] }),
+  severity: z
+    .enum(SEVERITIES, { error: 'важность: error, decline или ok' })
+    .optional()
+    .meta({
+      description: 'error — сбой (по умолчанию). decline — отказ: деловой отказ партнёра или нашей системы (платёж отменён, не хватает средств); шаг жёлтый, запрос с таким решающим шагом — «Отказ», и при правиле итога error тоже. ok — «не ошибка»: шаг не красный, запрос не ошибочный.',
+      examples: ['decline', 'ok'],
+    }),
   partnerCode: opt(z.string().trim().min(1).max(LIMITS.code).meta({ description: 'Код проекта, который по реестру получит партнёр.', examples: ['176'] })),
   hidden,
 };
@@ -354,7 +360,9 @@ export const errorShape = {
 export const outcomeShape = {
   priority: z.number().int().min(LIMITS.priorityMin, 'приоритет от 1 до 1000').max(LIMITS.priorityMax, 'приоритет от 1 до 1000').optional().meta({ description: 'Порядок внутри уровня: меньше — раньше. По умолчанию 100.', examples: [10, 100] }),
   when: conditions,
-  outcome: z.enum(OUTCOMES, { error: 'итог: success, error, pending или ignore' }).meta({ description: 'success — успех, error — ошибка, pending — в обработке, ignore — не ошибка.', examples: ['success'] }),
+  outcome: z
+    .enum(OUTCOMES, { error: 'итог: success, error, decline, pending или ignore' })
+    .meta({ description: 'success — успех, error — сбой, decline — отказ (деловой отказ: платёж отменён, не хватает средств), pending — в обработке, ignore — не ошибка.', examples: ['success', 'decline'] }),
   text: opt(z.string().trim().min(1).max(LIMITS.outcomeText, `текст не длиннее ${LIMITS.outcomeText} символов`).meta({ description: 'Свой текст или шаблон: {путь} подставляет значение поля тела ответа, до 5 мест.', examples: ['{message}', 'Отказ партнёра: {error.message}'] })),
   action: opt(str(LIMITS.long, '«Что делать» для второй линии.', ['Повторить через минуту'])),
   hidden,

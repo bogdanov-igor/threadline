@@ -1,6 +1,6 @@
 import type { ErrorReason, RequestSummary } from '@threadline/core/search';
 import { describe, expect, it } from 'vitest';
-import { activeFilters, applyFilters, filterOptions, NO_FILTERS, NO_VALUE, rowFacets } from './result-filters.ts';
+import { activeFilters, applyFilters, filterOptions, NO_FILTERS, NO_VALUE, rowFacets, rowsByStatus, statusCounts } from './result-filters.ts';
 
 const row = (cid: string, over: Partial<RequestSummary> = {}): RequestSummary => ({
   correlationId: cid,
@@ -95,5 +95,22 @@ describe('действующий выбор', () => {
 
   it('значение есть: выбор на месте', () => {
     expect(activeFilters({ ...NO_FILTERS, component: 'api' }, options()).component).toBe('api');
+  });
+});
+
+describe('чипы «Сбои» и «Отказы»', () => {
+  const rows = [row('ok'), row('err', { status: 'error' }), row('dec', { status: 'decline' })];
+
+  it('оба выключены — все строки; один — строки своего итога; оба — сбои и отказы', () => {
+    expect(cids(rowsByStatus(rows, { onlyErrors: false, onlyDeclines: false }))).toEqual(['ok', 'err', 'dec']);
+    expect(cids(rowsByStatus(rows, { onlyErrors: true }))).toEqual(['err']);
+    expect(cids(rowsByStatus(rows, { onlyErrors: false, onlyDeclines: true }))).toEqual(['dec']);
+    expect(cids(rowsByStatus(rows, { onlyErrors: true, onlyDeclines: true }))).toEqual(['err', 'dec']);
+  });
+
+  it('чип без своих строк ничего не скрывает; числа по итогам', () => {
+    const noDecline = [row('ok'), row('err', { status: 'error' })];
+    expect(cids(rowsByStatus(noDecline, { onlyErrors: false, onlyDeclines: true }))).toEqual(['ok', 'err']);
+    expect(statusCounts(rows)).toEqual({ error: 1, decline: 1, success: 1 });
   });
 });

@@ -1,8 +1,8 @@
 import { timeZoneOffsetLabel } from '@threadline/core';
-import type { SearchState } from '@threadline/core/search';
+import type { RequestStatus, SearchState } from '@threadline/core/search';
 import { visibleColumns } from '@threadline/core/view';
 import type { TFunction } from 'i18next';
-import { AlertTriangle, CircleSlash, Funnel, History, Info, RefreshCw, RotateCcw, ServerCrash } from 'lucide-react';
+import { AlertTriangle, CircleAlert, CircleSlash, Funnel, History, Info, RefreshCw, RotateCcw, ServerCrash, TriangleAlert } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button.tsx';
 import { ExploreLinkButton } from '@/components/ui/explore-link.tsx';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover.tsx';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
-import { Switch } from '@/components/ui/switch.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs.tsx';
 import { Tooltip } from '@/components/ui/tooltip.tsx';
 import { useAccess } from '@/features/auth/access.tsx';
@@ -27,12 +26,12 @@ import { envSetName, selectionEnvs } from '@/lib/selection.ts';
 import { cn } from '@/lib/utils.ts';
 import { closedAdvice, describeError, errorAdvice, errorTitle } from './errors.ts';
 import { LinesTab } from './LinesTab.tsx';
-import { errorCount, isCardKind, multiNoticesOf, newestFirst, noticesOf, partState, progressOf, type Notice as NoticeKind } from './model.ts';
+import { isCardKind, multiNoticesOf, newestFirst, noticesOf, partState, progressOf, type Notice as NoticeKind } from './model.ts';
 import { EnvPartsSlot, ExploreMenuSlot } from './multi-slot.tsx';
 import { customRangeLabel } from './PeriodControl.tsx';
 import { isExpired } from './queries.ts';
 import { RequestsTable, RequestsTableSkeleton } from './RequestsTable.tsx';
-import { activeFilters, anyFilter, applyFilters, filterOptions, NO_FILTERS, rowFacets, rowsByStatus, type RowFilters } from './result-filters.ts';
+import { activeFilters, anyFilter, applyFilters, filterOptions, NO_FILTERS, rowFacets, rowsByStatus, statusCounts, type RowFilters } from './result-filters.ts';
 import { useSearchSession, type ResultsUi } from './session.tsx';
 import { StatusLegendButton } from './StatusChip.tsx';
 import type { SearchController } from './useSearchController.ts';
@@ -171,8 +170,8 @@ export function SearchResults({ c, searchId, run = 0 }: { c: ResultsController; 
     return <ResultsSkeleton />;
   }
 
-  const errors = errorCount(data.requests);
-  const byStatus = rowsByStatus(requests, ui.onlyErrors);
+  const counts = statusCounts(data.requests);
+  const byStatus = rowsByStatus(requests, ui);
   const shown = applyFilters(byStatus, facets, filters);
   const running = data.status === 'running';
   // Опрос не удался, а последнее состояние — «идёт»: ход поиска не показывается как идущий, полоса стоит до первого удачного ответа.
@@ -182,7 +181,7 @@ export function SearchResults({ c, searchId, run = 0 }: { c: ResultsController; 
   // Поиск упал и ничего не нашёл: пустые вкладки читались бы как «запросов нет», а логи не просмотрены.
   const failedEmpty = !running && data.requestsTotal === 0 && !!data.error && !data.tooMany;
   const showTabs = !failedEmpty && (data.requestsTotal > 0 || running || notices.some((n) => n !== 'empty'));
-  const summary = summaryOf(t, data, errors);
+  const summary = summaryOf(t, data, counts);
   const canFilter = anyFilter(filters) || options.method.length > 1 || options.system.length > 1 || options.component.length > 1;
   // Есть строки: сообщения под таблицей, она становится ниже, а строки не двигаются. В компактном режиме страница прокручивается, и снизу их не видно: над таблицей.
   // Несколько сред: сначала общие сообщения, затем сообщения сред с их названием. Обрыв связи — первым, один на весь поиск.
@@ -213,6 +212,12 @@ export function SearchResults({ c, searchId, run = 0 }: { c: ResultsController; 
               <>
                 {' · '}
                 <span className="text-danger">{summary.errors}</span>
+              </>
+            )}
+            {summary.declines && (
+              <>
+                {' · '}
+                <span className="text-warning">{summary.declines}</span>
               </>
             )}
           </h2>
@@ -276,11 +281,7 @@ export function SearchResults({ c, searchId, run = 0 }: { c: ResultsController; 
             <div className="flex h-10 min-w-0 items-center gap-x-3">
               {tab === 'requests' && data.requestsTotal > 0 && (
                 <>
-                  <label className="flex h-10 min-w-0 cursor-pointer items-center gap-2 text-[12.5px] font-medium whitespace-nowrap text-foreground-2 has-[:disabled]:cursor-default">
-                    <Switch checked={ui.onlyErrors && errors > 0} disabled={errors === 0} onCheckedChange={(v) => setUi({ onlyErrors: v })} />
-                    <span>{t('results.onlyErrors')}</span>
-                    {errors === 0 && <span className="text-muted-foreground max-xl:sr-only">· {t('results.noErrors')}</span>}
-                  </label>
+                  <StatusChips counts={counts} ui={ui} onChange={setUi} />
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button type="button" variant="ghost" size="sm" className="text-[13px]" disabled={!canFilter} data-testid="filters-toggle" aria-label={t('results.filter')}>
@@ -334,8 +335,8 @@ export function SearchResults({ c, searchId, run = 0 }: { c: ResultsController; 
 }
 
 /** Итог над вкладками: найдено, рядом красным сколько с ошибкой. text — целиком, для подсказки и диктора. */
-function summaryOf(t: T, s: SearchState, errors: number): { main: string; errors: string | null; text: string } {
-  const plain = (main: string) => ({ main, errors: null, text: main });
+function summaryOf(t: T, s: SearchState, counts: Record<RequestStatus, number>): { main: string; errors: string | null; declines: string | null; text: string } {
+  const plain = (main: string) => ({ main, errors: null, declines: null, text: main });
   if (s.requestsTotal === 0) {
     if (s.status === 'running') return plain(t('results.searching'));
     // Слишком много: список не строился, но первый проход их насчитал.
@@ -345,11 +346,53 @@ function summaryOf(t: T, s: SearchState, errors: number): { main: string; errors
   }
   const found = t('results.found', { count: s.requestsTotal });
   const main = s.status === 'running' ? t('results.foundSoFar', { found }) : found;
-  if (errors > 0) {
-    const part = t('results.withErrors', { count: errors });
-    return { main, errors: part, text: `${main} · ${part}` };
+  if (counts.error > 0 || counts.decline > 0) {
+    const errors = counts.error > 0 ? t('results.withErrors', { count: counts.error }) : null;
+    const declines = counts.decline > 0 ? t('results.withDeclines', { count: counts.decline }) : null;
+    return { main, errors, declines, text: [main, errors, declines].filter(Boolean).join(' · ') };
   }
   return plain(`${main} · ${t('results.noErrors')}`);
+}
+
+const CHIP_ON = { error: 'border-danger/30 bg-danger-bg text-danger', decline: 'border-warning/30 bg-warning-bg text-warning' } as const;
+const CHIP_ICON = { error: CircleAlert, decline: TriangleAlert } as const;
+
+/**
+ * Чипы «Сбои» и «Отказы» над списком: нажатый чип оставляет строки своего итога, оба — и те, и другие. Чип без своих строк выключен.
+ * Число рядом со словом: цвет один ничего не говорит.
+ */
+function StatusChips({ counts, ui, onChange }: { counts: Record<RequestStatus, number>; ui: Pick<ResultsUi, 'onlyErrors' | 'onlyDeclines'>; onChange: (patch: Partial<ResultsUi>) => void }) {
+  const { t } = useTranslation();
+  const chip = (status: 'error' | 'decline') => {
+    const key = status === 'error' ? 'onlyErrors' : 'onlyDeclines';
+    const count = counts[status];
+    const pressed = ui[key] && count > 0;
+    const Icon = CHIP_ICON[status];
+    return (
+      <button
+        type="button"
+        aria-pressed={pressed}
+        disabled={count === 0}
+        title={count === 0 ? t('results.statusFilter.none') : undefined}
+        onClick={() => onChange({ [key]: !ui[key] })}
+        data-testid={`status-filter-${status}`}
+        className={cn(
+          'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[12.5px] font-medium whitespace-nowrap transition-colors focus-visible:outline-offset-2 disabled:cursor-default',
+          pressed ? CHIP_ON[status] : 'border-border text-foreground-2 enabled:hover:bg-muted disabled:text-muted-foreground',
+        )}
+      >
+        <Icon className={cn('size-3.5 shrink-0', !pressed && count > 0 && (status === 'error' ? 'text-danger' : 'text-warning'))} aria-hidden />
+        <span>{t(status === 'error' ? 'results.statusFilter.errors' : 'results.statusFilter.declines')}</span>
+        <span className={cn('tabular', !pressed && 'text-muted-foreground')}>{formatInt(count)}</span>
+      </button>
+    );
+  };
+  return (
+    <div role="group" aria-label={t('results.statusFilter.label')} className="flex shrink-0 items-center gap-1.5" data-testid="status-filter">
+      {chip('error')}
+      {chip('decline')}
+    </div>
+  );
 }
 
 function readFocusCid(state: unknown): string | null {

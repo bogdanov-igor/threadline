@@ -2,20 +2,7 @@
 // запросов по времени с буквами и общей шкалой. Код графа грузится только при раскрытии строки.
 import type { OperationView } from '@threadline/core/flow';
 import type { SearchState } from '@threadline/core/search';
-import {
-  ArrowLeft,
-  Check,
-  CircleCheck,
-  CircleDashed,
-  CircleX,
-  Clock,
-  FileQuestion,
-  RotateCcw,
-  Search,
-  ServerCrash,
-  Unlink,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, Check, CircleCheck, CircleDashed, Clock, FileQuestion, RotateCcw, Search, ServerCrash, TriangleAlert, Unlink, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -510,7 +497,7 @@ function OutcomeLine({ op, done, finished }: { op: OperationView; done: boolean;
     : o.kind === 'success'
       ? CircleCheck
       : o.kind === 'failure'
-        ? CircleX
+        ? TriangleAlert
         : o.kind === 'pending'
           ? Clock
           : CircleDashed;
@@ -529,7 +516,8 @@ function OutcomeLine({ op, done, finished }: { op: OperationView; done: boolean;
     o.kind === 'pending' ? t('operation.outcome.pendingHint') : null,
     o.kind === 'unknown' && o.failed > 0 ? t('operation.outcome.errors', { count: o.failed }) : null,
   ].filter(Boolean);
-  const tone = searching ? 'neutral' : o.kind === 'success' ? 'success' : o.kind === 'failure' ? 'danger' : 'neutral';
+  // Итог failure — отказ операции: жёлтый со словом статуса, красный остаётся за сбоем.
+  const tone = searching ? 'neutral' : o.kind === 'success' ? 'success' : o.kind === 'failure' ? 'warning' : 'neutral';
   return (
     <div
       className="mt-2 flex min-h-6 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px]"
@@ -711,7 +699,7 @@ function Trail({
             // Операция ещё идёт: последний статус текущий, итога у него нет.
             const current = last && op.outcome.kind === 'pending';
             const failed = !x.stale && x.status.outcome === 'failure';
-            // Пройденный шаг отмечен галочкой: красный только у отказа.
+            // Пройденный шаг отмечен галочкой: отказ — жёлтый крестик.
             const passed = !x.stale && !failed && !current;
             const letter = letters.get(flowKey(x));
             const time = multiDay ? shortDateTime(x.atMs, tz) : timeParts(x.atMs, tz).time;
@@ -725,7 +713,7 @@ function Trail({
                 <span
                   className={cn(
                     'absolute top-0 left-0 flex size-[22px] items-center justify-center rounded-full [&_svg]:size-3.5',
-                    failed ? 'bg-danger-bg text-danger' : passed ? 'bg-success-bg text-success' : 'bg-muted text-muted-foreground',
+                    failed ? 'bg-warning-bg text-warning' : passed ? 'bg-success-bg text-success' : 'bg-muted text-muted-foreground',
                     current && 'shadow-[0_0_0_2px_var(--background),0_0_0_3px_var(--muted-foreground)]',
                   )}
                 >
@@ -733,7 +721,7 @@ function Trail({
                 </span>
                 {!last && <span aria-hidden className="absolute top-[11px] right-2 left-[30px] h-0.5 bg-input" />}
                 <span className="min-w-0 [overflow-wrap:anywhere]">
-                  <span className={cn('font-semibold', failed && 'text-danger')}>{statusName(x.status)}</span>
+                  <span className={cn('font-semibold', failed && 'text-warning')}>{statusName(x.status)}</span>
                   {x.claimed && <span className="text-[13px] text-muted-foreground"> · {t('operation.trail.claimed')}</span>}
                   {x.stale && <span className="text-[13px] text-muted-foreground"> · {t('operation.trail.stale')}</span>}
                 </span>

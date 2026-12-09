@@ -70,11 +70,16 @@ describe('шаги', () => {
     raw({ id: `${id}-r`, kind: 'response', offsetMs: at + 10, isError, http: http('https://h.example/p', { pairId: id }), ...(catalog ? { catalog } : {}) }),
   ];
 
-  it('повторы подряд одной строкой, успех после неудачи отдельной: ошибка не теряется', () => {
+  it('повторы подряд одной строкой, успех после неудачи отдельной: упавшие попытки — повтор, не красные', () => {
     const steps = stepsOf(businessRecords([...attempt('a', 0, true, NAMED), ...attempt('b', 20, true, NAMED), ...attempt('c', 40, false, NAMED)]));
-    expect(steps.map((s) => s.tone)).toEqual(['error', 'ok']);
+    expect(steps.map((s) => s.tone)).toEqual(['retry', 'ok']);
     expect(steps[0]).toMatchObject({ index: 1, startMs: 0, durationMs: 30 });
     expect(steps[1]!.index).toBe(2);
+  });
+
+  it('последняя попытка тоже упала: ошибка решающая, красная', () => {
+    const steps = stepsOf(businessRecords([...attempt('a', 0, true, NAMED), ...attempt('b', 20, true, NAMED)]));
+    expect(steps.map((s) => s.tone)).toEqual(['error', 'minor']);
   });
 
   it('обмены без названия не сливаются: разные вызовы одной системы от повтора не отличить', () => {

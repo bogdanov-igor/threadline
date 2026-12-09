@@ -22,6 +22,8 @@
   "step": {
     "ok": "Passed",
     "failed": "Failed",
+    "declined": "Declined",
+    "retry": "Retry",
     "noAnswer": "No response",
     "pending": "Waiting for a response",
     "waited": "waited {{duration}}",

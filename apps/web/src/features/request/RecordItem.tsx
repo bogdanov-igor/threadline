@@ -1,4 +1,4 @@
-import { recordError } from '@threadline/core/flow';
+import { catalogOf, markupFailure } from '@threadline/core/flow';
 import { withoutHtmlShown, type ViewRecord } from '@threadline/core/search';
 import { ArrowDown, ArrowUp, ChevronRight, ExternalLink } from 'lucide-react';
 import { memo, useContext, useMemo } from 'react';
@@ -66,8 +66,10 @@ export const RecordItem = memo(function RecordItem({ record: r, timeZone, mode, 
   const message = useMemo(() => withoutHtmlShown(r.message), [r.message]);
   const note = KNOWN_KINDS.has(r.kind) || title.http || message === r.title ? null : message;
   const aside = [mode === 'lines' ? r.component : null, note].filter(Boolean).join(' · ');
-  // Цвет задаёт правило итога и отметка «не ошибка», а не только общий признак записи.
-  const isError = recordError(r);
+  // Цвет задаёт правило итога и отметки «не ошибка» и «отказ», а не только общий признак записи. Отказ — жёлтый.
+  const failure = markupFailure(catalogOf(r), r.isError);
+  const isError = failure !== null;
+  const declined = failure === 'decline';
 
   return (
     <li
@@ -79,7 +81,7 @@ export const RecordItem = memo(function RecordItem({ record: r, timeZone, mode, 
       data-error={isError || undefined}
       className={cn(
         'hover-reveal-group scroll-mt-32',
-        isError && 'shadow-[inset_3px_0_0_var(--color-danger)]',
+        isError && (declined ? 'shadow-[inset_3px_0_0_var(--color-warning)]' : 'shadow-[inset_3px_0_0_var(--color-danger)]'),
         highlighted && 'bg-accent/60',
       )}
     >
@@ -115,7 +117,7 @@ export const RecordItem = memo(function RecordItem({ record: r, timeZone, mode, 
                 {r.level}
               </Chip>
             )}
-            <Title record={r} title={title} status={status} isError={isError} brief={brief} />
+            <Title record={r} title={title} status={status} isError={isError} declined={declined} brief={brief} />
             {title.gateway && <span className="shrink-0 text-[12px] text-muted-foreground">{t('trace.scheme.gateway')}</span>}
             {r.kind === 'response' && http?.durationMs != null && (
               <Tooltip content={t('record.exchange')}>
@@ -170,8 +172,8 @@ export const RecordItem = memo(function RecordItem({ record: r, timeZone, mode, 
 });
 
 /** Заголовок записи: «processor · POST /soap/issuing → 200», путь шаблоном; не HTTP — текст как есть. */
-function Title({ record: r, title, status, isError, brief }: { record: ViewRecord; title: ReturnType<typeof recordTitle>; status: number | null; isError: boolean; brief: boolean }) {
-  const cls = cn('max-w-full min-w-0 truncate text-[13.5px] leading-6', isError ? 'text-danger' : 'text-foreground');
+function Title({ record: r, title, status, isError, declined = false, brief }: { record: ViewRecord; title: ReturnType<typeof recordTitle>; status: number | null; isError: boolean; declined?: boolean; brief: boolean }) {
+  const cls = cn('max-w-full min-w-0 truncate text-[13.5px] leading-6', isError ? (declined ? 'text-warning' : 'text-danger') : 'text-foreground');
   if (!title.http) {
     return (
       <span className={cn(cls, r.kind === 'call' && 'font-medium')} title={title.text} data-testid="record-title">

@@ -1,4 +1,4 @@
-import { buildTrace, type OperationKey, type RequestDetail, type RequestSummary, type SearchState, type Trace, type ViewRecord } from '@threadline/core/search';
+import { buildTrace, decisiveReason, type OperationKey, type RequestDetail, type RequestStatus, type RequestSummary, type SearchState, type Trace, type ViewRecord } from '@threadline/core/search';
 import { buildFlowGraph, logsByStep, recordError, stepGroups, stepOrder, type OperationView } from '@threadline/core/flow';
 import { anyDetailBlock, blockVisible, shownTab, visibleTabs, type RequestTab } from '@threadline/core/view';
 import { ArrowLeft, ChevronDown, CircleX, Ellipsis, FileQuestion, Info, PanelRightOpen, RotateCcw, Search, ServerCrash, Unlink } from 'lucide-react';
@@ -70,7 +70,7 @@ import { PanelHandle } from './PanelHandle.tsx';
 import { RECORD_LIST, RecordItem } from './RecordItem.tsx';
 import { RevealButton } from './RevealButton.tsx';
 import { RevealContext, useReveal, type Reveal } from './reveal.ts';
-import { groupReasons, reasonsOverCap, reasonWhere, rowAction, type ReasonRow } from './reasons.ts';
+import { decisiveFirst, groupReasons, reasonsOverCap, reasonWhere, rowAction, type ReasonRow } from './reasons.ts';
 import { readListSteps, RESULT_NAV_PAGE, useOneMove } from './result-stepper.ts';
 import { ResultNav, ResultStepper } from './ResultStepper.tsx';
 import { PANEL_WIDTH, readPanel, useStepPanel } from './step-panel.ts';
@@ -102,9 +102,9 @@ function readSearchEnvs(state: unknown): string[] | null {
 }
 
 /** Статус из строки результатов: заготовка страницы заранее оставляет место под причины ошибки. */
-function readStatus(state: unknown): 'error' | 'success' | null {
+function readStatus(state: unknown): RequestStatus | null {
   const v = (state as { status?: unknown } | null)?.status;
-  return v === 'error' || v === 'success' ? v : null;
+  return v === 'error' || v === 'decline' || v === 'success' ? v : null;
 }
 
 function readMs(v: string | null): number | null {
@@ -184,7 +184,7 @@ function RequestView({
   searchId: string | null;
   /** Открыт строкой поиска по нескольким средам: среды того поиска. */
   searchEnvs: string[] | null;
-  status: 'error' | 'success' | null;
+  status: RequestStatus | null;
   from: number | null;
   to: number | null;
   /** Запрос открыт со страницы операции: задание операции и адрес возврата. */
@@ -307,7 +307,7 @@ function RequestView({
       );
     }
   } else {
-    body = business ? <BusinessSkeleton head={nav} /> : <RequestSkeleton reasons={status === 'error'} back={back} stepper={stepper} fill />;
+    body = business ? <BusinessSkeleton head={nav} /> : <RequestSkeleton reasons={status === 'error' || status === 'decline'} back={back} stepper={stepper} fill />;
   }
 
   // Шапка запроса сама ставит ссылку «назад» и «N из M»; остальным состояниям — та же строка над сообщением (у Бизнеса — прежняя строка возврата).
@@ -712,7 +712,7 @@ const SOURCE_ICON = { external: CircleX, project: CircleX, unknown: CircleX, pen
 /** Что записать в ссылку на запрос: correlation_id и границы самого запроса. У сегмента без correlation_id ссылки нет: поделиться можно самой операцией. */
 /** Первая причина для текста тикета: те же слова, что в блоке «Что случилось» и в том же режиме. */
 export function firstReasonText(s: RequestSummary, trace: Trace, byId: ReadonlyMap<string, ViewRecord>, brief: boolean): { text: string | null; where: string | null } {
-  const reason = s.reasons.find((r) => r.kind !== 'pending');
+  const reason = decisiveReason(s.reasons);
   if (!reason) return { text: null, where: null };
   const v = catalogReasonView(reason);
   const operation = (v.target && operationsByTarget(trace, byId).get(v.target)) || null;
@@ -751,7 +751,9 @@ export function Reasons({ s, trace, byId, projectName, share, stepNumber }: { s:
   const bodyId = useId();
   const [open, setOpen] = useState(false);
   const ops = useMemo(() => operationsByTarget(trace, byId), [trace, byId]);
-  const ordered = useMemo(() => [...s.reasons.filter((r) => r.kind !== 'pending'), ...reasonsOverCap(s, byId.values(), restricted), ...s.reasons.filter((r) => r.kind === 'pending')], [s, byId, restricted]);
+  const ordered = useMemo(() => [...decisiveFirst(s.reasons.filter((r) => r.kind !== 'pending')), ...reasonsOverCap(s, byId.values(), restricted), ...s.reasons.filter((r) => r.kind === 'pending')], [s, byId, restricted]);
+  // Решающая неудача — отказ: блок жёлтый, а не красный.
+  const failTone = s.status === 'decline' ? 'text-warning' : 'text-danger';
   const views = useMemo(() => ordered.map((r) => catalogReasonView(r)), [ordered]);
   const errors = views.some((v) => v.source !== 'pending');
   const rows = useMemo(() => groupReasons(views), [views]);
@@ -776,10 +778,10 @@ export function Reasons({ s, trace, byId, projectName, share, stepNumber }: { s:
     const sourceHidden = primary && expandable && !open;
     return (
       <li key={i} className={cn('flex min-w-0 shrink-0 items-center gap-2.5', primary ? 'h-[38px]' : 'h-[26px]')} data-source={v.source}>
-        <Icon className={cn('size-4 shrink-0', v.source === 'pending' ? 'text-muted-foreground' : 'text-danger')} aria-hidden />
+        <Icon className={cn('size-4 shrink-0', v.source === 'pending' ? 'text-muted-foreground' : failTone)} aria-hidden />
         <span className="min-w-0 flex-1 truncate" title={short ? short.title : v.raw}>
           <span className={cn('text-foreground', primary && 'font-semibold')}>{v.message}</span>
-          {count > 1 && <span className={cn('tabular', v.source !== 'pending' && 'text-danger')}> ×{count}</span>}
+          {count > 1 && <span className={cn('tabular', v.source !== 'pending' && failTone)}> ×{count}</span>}
           {tail && <span className="text-[12.5px] text-muted-foreground"> · {tail}</span>}
           {/* Номер — у шага с ошибкой: без ошибки на схеме выбран вход, а не этот обмен. */}
           {primary && v.source !== 'pending' && number !== undefined && <span className="tabular text-[12.5px] text-muted-foreground"> · {t('flow.mark.step', { index: number, of: stepNumber?.size ? Math.max(...stepNumber.values()) : number })}</span>}
@@ -790,7 +792,7 @@ export function Reasons({ s, trace, byId, projectName, share, stepNumber }: { s:
   };
   const more = [rest > 0 ? t('request.moreErrors', { count: rest }) : null, action !== null || undescribed ? t('request.whatToDo') : null].filter(Boolean).join(' · ');
   return (
-    <section aria-labelledby="request-reasons-title" data-testid="request-reasons" data-open={open || undefined} className={cn('min-w-0 rounded-[10px]', errors ? 'bg-danger-bg' : 'bg-muted/50')}>
+    <section aria-labelledby="request-reasons-title" data-testid="request-reasons" data-open={open || undefined} className={cn('min-w-0 rounded-[10px]', !errors ? 'bg-muted/50' : s.status === 'decline' ? 'bg-warning-bg' : 'bg-danger-bg')}>
       <h2 id="request-reasons-title" className="sr-only">
         {errors ? t('request.reasons') : t('request.notes')}
       </h2>

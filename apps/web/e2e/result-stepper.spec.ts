@@ -107,10 +107,10 @@ test.describe('переходы', () => {
     await expect(page.locator(`li[data-cid="${cids.at(-1)}"] [data-row-link]`)).toBeFocused();
   });
 
-  test('идёт по списку с «Только с ошибкой»: те же строки и порядок', async ({ page }) => {
+  test('идёт по списку с чипом «Сбои»: те же строки и порядок', async ({ page }) => {
     await search(page);
     await waitDone(page);
-    await page.getByText('Только с ошибкой').click();
+    await page.getByTestId('status-filter-error').click();
     await expect(rows(page).first()).toHaveAttribute('data-status', 'error');
     const hrefs = await hrefsOf(page);
     expect(hrefs.length).toBeGreaterThan(1);
@@ -119,7 +119,7 @@ test.describe('переходы', () => {
     await next(page).click();
     await expect(position(page)).toHaveText(`2 из ${hrefs.length}`);
     expect(pathOf(page)).toBe(hrefs[1]);
-    await expect(header(page).getByText('Ошибка', { exact: true })).toBeVisible();
+    await expect(header(page).getByText('Сбой', { exact: true })).toBeVisible();
     await backLink(page).click();
     await expect(page.getByTestId('search-results')).toBeVisible();
     await expect(rows(page)).toHaveCount(hrefs.length);

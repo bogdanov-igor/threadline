@@ -1382,13 +1382,15 @@
                   ]
                 },
                 "severity": {
-                  "description": "error — ошибка (по умолчанию), ok — «не ошибка»: шаг не красный, запрос не ошибочный.",
+                  "description": "error — сбой (по умолчанию). decline — отказ: деловой отказ партнёра или нашей системы (платёж отменён, не хватает средств); шаг жёлтый, запрос с таким решающим шагом — «Отказ», и при правиле итога error тоже. ok — «не ошибка»: шаг не красный, запрос не ошибочный.",
                   "examples": [
+                    "decline",
                     "ok"
                   ],
                   "type": "string",
                   "enum": [
                     "error",
+                    "decline",
                     "ok"
                   ]
                 },
@@ -1827,12 +1829,14 @@
                   "enum": [
                     "success",
                     "error",
+                    "decline",
                     "pending",
                     "ignore"
                   ],
-                  "description": "success — успех, error — ошибка, pending — в обработке, ignore — не ошибка.",
+                  "description": "success — успех, error — сбой, decline — отказ (деловой отказ: платёж отменён, не хватает средств), pending — в обработке, ignore — не ошибка.",
                   "examples": [
-                    "success"
+                    "success",
+                    "decline"
                   ]
                 },
                 "text": {
@@ -2095,13 +2099,15 @@
                 ]
               },
               "severity": {
-                "description": "error — ошибка (по умолчанию), ok — «не ошибка»: шаг не красный, запрос не ошибочный.",
+                "description": "error — сбой (по умолчанию). decline — отказ: деловой отказ партнёра или нашей системы (платёж отменён, не хватает средств); шаг жёлтый, запрос с таким решающим шагом — «Отказ», и при правиле итога error тоже. ok — «не ошибка»: шаг не красный, запрос не ошибочный.",
                 "examples": [
+                  "decline",
                   "ok"
                 ],
                 "type": "string",
                 "enum": [
                   "error",
+                  "decline",
                   "ok"
                 ]
               },
@@ -2475,12 +2481,14 @@
                 "enum": [
                   "success",
                   "error",
+                  "decline",
                   "pending",
                   "ignore"
                 ],
-                "description": "success — успех, error — ошибка, pending — в обработке, ignore — не ошибка.",
+                "description": "success — успех, error — сбой, decline — отказ (деловой отказ: платёж отменён, не хватает средств), pending — в обработке, ignore — не ошибка.",
                 "examples": [
-                  "success"
+                  "success",
+                  "decline"
                 ]
               },
               "text": {

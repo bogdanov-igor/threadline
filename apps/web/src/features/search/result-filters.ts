@@ -1,5 +1,5 @@
 // Фильтры результатов: только по уже загруженным строкам, запросов не добавляют.
-import { rowKey, type RequestSummary } from '@threadline/core/search';
+import { rowKey, type RequestStatus, type RequestSummary } from '@threadline/core/search';
 import { catalogReasonView, entryName, entryOf } from '@/features/catalog/names.ts';
 import { briefMethod, briefSystem } from '@/features/view/brief.ts';
 
@@ -59,8 +59,26 @@ export function activeFilters(filters: RowFilters, options: FilterOptions): RowF
   return { method: pick('method'), system: pick('system'), component: pick('component') };
 }
 
-/** «Только с ошибкой»: без строк с ошибкой выключатель ничего не скрывает. */
-export const rowsByStatus = (rows: RequestSummary[], onlyErrors: boolean): RequestSummary[] => (onlyErrors && rows.some((r) => r.status === 'error') ? rows.filter((r) => r.status === 'error') : rows);
+/** Чипы итога над списком: «Сбои» и «Отказы». Оба выключены — все строки. */
+export interface StatusFilter {
+  onlyErrors: boolean;
+  onlyDeclines?: boolean;
+}
+
+/** Сколько строк каждого итога: число на чипе. */
+export function statusCounts(rows: readonly RequestSummary[]): Record<RequestStatus, number> {
+  const out: Record<RequestStatus, number> = { error: 0, decline: 0, success: 0 };
+  for (const r of rows) out[r.status]++;
+  return out;
+}
+
+/** Строки выбранных итогов. Выбранный чип без своих строк ничего не скрывает: список не пустеет от чипа, которому нечего показать. */
+export function rowsByStatus(rows: RequestSummary[], f: StatusFilter): RequestSummary[] {
+  const want = new Set<RequestStatus>();
+  if (f.onlyErrors && rows.some((r) => r.status === 'error')) want.add('error');
+  if (f.onlyDeclines && rows.some((r) => r.status === 'decline')) want.add('decline');
+  return want.size === 0 ? rows : rows.filter((r) => want.has(r.status));
+}
 
 export const anyFilter = (f: RowFilters) => f.method !== null || f.system !== null || f.component !== null;
 

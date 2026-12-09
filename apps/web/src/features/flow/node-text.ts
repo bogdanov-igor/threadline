@@ -7,7 +7,7 @@ import { readableTitle } from '@/lib/path-template.ts';
 import { systemLabel } from '@/lib/systems.ts';
 import { briefMethod, briefSystem, briefTitle } from '@/features/view/brief.ts';
 import type { ViewMode as DetailMode } from '@threadline/core/view';
-import type { EdgeHint, FlowCatalogStatus, FlowEntryInfo, FlowMark, FlowViewNode, Located } from './model.ts';
+import { failureLook, type EdgeHint, type FailureLook, type FlowCatalogStatus, type FlowEntryInfo, type FlowMark, type FlowViewNode, type Located } from './model.ts';
 
 export type LineTone = 'normal' | 'danger' | 'warning' | 'muted' | 'success';
 
@@ -32,6 +32,11 @@ export interface NodeLines {
 }
 
 const t = i18n.t;
+
+/** Тон строки у неудачи: красный — только решающий сбой; отказ и другая неудача жёлтые, повтор тихий. */
+const LOOK_TONE: Record<FailureLook, LineTone> = { danger: 'danger', decline: 'warning', minor: 'warning', retry: 'muted' };
+/** Слово итога у неудачи: «Сбой», «Отказ», «Повтор». */
+const LOOK_WORD = { danger: 'flow.outcome.error', decline: 'flow.outcome.decline', minor: 'flow.outcome.error', retry: 'flow.outcome.retry' } as const satisfies Record<FailureLook, string>;
 
 export const statusText = (s: FlowCatalogStatus): string => s.name ?? (s.raw || s.value);
 
@@ -151,23 +156,29 @@ export function metricsText(node: FlowViewNode, mode: DetailMode): string {
       : o.tone === 'success'
         ? t('flow.outcome.success')
         : o.tone === 'error'
-          ? t('flow.outcome.error')
+          ? t(LOOK_WORD[failureLook(o)!])
           : null;
   const duration = node.durationMs !== null ? formatDuration(node.durationMs) : null;
   const start = node.kind === 'entry' ? null : formatOffset(node.startMs);
   return [head, opStatusText(node), duration, start].filter(Boolean).join(' · ');
 }
 
-/** Причина ошибки или отсутствия ответа: первая по приоритету в строке итога. */
+/**
+ * Причина ошибки или отсутствия ответа: первая по приоритету в строке итога. Красная — только у решающего шага;
+ * у отказа и повтора перед причиной слово: цвет один не говорит, чем кончился шаг.
+ */
 export function reasonText(node: FlowViewNode, mode: DetailMode = 'full'): { text: string; tone: LineTone } | null {
   const o = node.outcome;
+  const look = failureLook(o);
+  const lead = look === 'decline' || look === 'retry' ? t(LOOK_WORD[look]) : null;
+  const said = (text: string) => (lead ? `${lead} · ${text}` : text);
   if (o.noResponse)
     return {
-      text: t(noAnswerKey(o)),
-      tone: o.pending ? 'muted' : 'danger',
+      text: said(t(noAnswerKey(o))),
+      tone: o.pending ? 'muted' : look ? LOOK_TONE[look] : 'danger',
     };
   // В «Кратко» коды и «HTTP N» заменяются смыслом, сам текст причины не переписывается.
-  if (o.tone === 'error' && o.reason) return { text: mode === 'brief' ? meaningOf(o.reason) : o.reason, tone: 'danger' };
+  if (look && o.reason) return { text: said(mode === 'brief' ? meaningOf(o.reason) : o.reason), tone: LOOK_TONE[look] };
   if (o.noSend) return { text: t('trace.noSend'), tone: 'warning' };
   return null;
 }
@@ -181,19 +192,20 @@ function outcomeWord(node: FlowViewNode, mode: DetailMode): { text: string; tone
   const http = mode === 'full' && o.http !== null ? `HTTP ${o.http}` : null;
   const status = opStatusText(node);
   if (o.tone === 'success') return { text: [t('flow.outcome.success'), http, status].filter(Boolean).join(' · '), tone: 'success' };
-  if (o.tone === 'error') return { text: [t('flow.outcome.error'), http, status].filter(Boolean).join(' · '), tone: 'danger' };
+  const look = failureLook(o);
+  if (look) return { text: [t(LOOK_WORD[look]), http, status].filter(Boolean).join(' · '), tone: LOOK_TONE[look] };
   return { text: [status].filter(Boolean).join(' · '), tone: 'normal' };
 }
 
 /**
- * Итог запроса на узле входа: «Итог: ошибка». Это вывод по шагам запроса: ответа партнёру в логах нет, поэтому слова про ответ здесь нет.
+ * Итог запроса на узле входа: «Итог: сбой» или «Итог: отказ». Это вывод по шагам запроса: ответа партнёру в логах нет, поэтому слова про ответ здесь нет.
  * Статус операции колбэка важнее.
  */
 function entryOutcome(node: FlowViewNode, entry: FlowEntryInfo): { text: string; tone: LineTone } {
   const status = opStatusText(node);
-  const tone: LineTone = entry.status === 'error' ? 'danger' : 'success';
+  const tone: LineTone = entry.status === 'error' ? 'danger' : entry.status === 'decline' ? 'warning' : 'success';
   if (status) return { text: status, tone };
-  return { text: t(entry.status === 'error' ? 'flow.outcome.entryError' : 'flow.outcome.entryOk'), tone };
+  return { text: t(entry.status === 'error' ? 'flow.outcome.entryError' : entry.status === 'decline' ? 'flow.outcome.entryDecline' : 'flow.outcome.entryOk'), tone };
 }
 
 /** Имя справочника как есть, хост — коротким именем; в «Кратко» адреса нет. */
@@ -204,7 +216,8 @@ function parallelLine(node: FlowViewNode, mode: DetailMode): { text: string; ton
   const names = [...new Set((node.memberNames ?? []).map((n) => memberName(n, mode)))];
   const failed = node.group?.failed ?? 0;
   const result = failed > 0 ? t('flow.mark.errors', { count: failed }) : t('flow.outcome.allOk');
-  return { text: [...names, result].join(' · '), tone: failed > 0 ? 'danger' : 'normal' };
+  const look = failureLook(node.outcome);
+  return { text: [...names, result].join(' · '), tone: failed > 0 ? (look ? LOOK_TONE[look] : 'danger') : 'normal' };
 }
 
 /** Строка итога по приоритету: причина ошибки, «шаг N из M», пометка, слово итога. */
@@ -290,7 +303,10 @@ function topLine(node: FlowViewNode, mode: DetailMode, entry: FlowEntryInfo | nu
   const mark = node.group && node.mark && node.mark.kind !== 'parallel' && node.mark.kind !== 'more' ? shownMark(node.mark, mode) : null;
   if (node.unread) return { text: [mark, t('flow.mark.unread')].filter(Boolean).join(' · '), tone: 'warning', mono: false };
   if (node.group?.kind === 'more' || node.group?.kind === 'parallel') return { text: '', tone: 'muted', mono: false };
-  if (node.group) return { text: mark ?? kindWord(node, null), tone: node.outcome.tone === 'error' && mode === 'full' ? 'danger' : 'muted', mono: false };
+  if (node.group) {
+    const look = failureLook(node.outcome);
+    return { text: mark ?? kindWord(node, null), tone: look && mode === 'full' ? LOOK_TONE[look] : 'muted', mono: false };
+  }
   if (node.kind === 'flow-ref') return { text: methodLine(node, mode), tone: 'muted', mono: false };
   if (mode === 'brief') return { text: kindWord(node, entry), tone: 'muted', mono: false };
   const method = methodLine(node, mode);

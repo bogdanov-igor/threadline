@@ -23,7 +23,10 @@ export interface ResultsUi {
   tab: 'requests' | 'lines';
   /** Вкладку выбрал пользователь: сами её больше не переключаем. */
   tabChosen: boolean;
+  /** Чип «Сбои»: только запросы со сбоем. */
   onlyErrors: boolean;
+  /** Чип «Отказы»: только запросы с отказом. Вместе с «Сбоями» — и те, и другие. */
+  onlyDeclines: boolean;
   cached: boolean;
   /** Фильтры списка: живут, пока жив этот поиск. В ссылку и браузер не идут. */
   filters: RowFilters;
@@ -35,7 +38,7 @@ export interface ResultsUi {
   openedCid?: string;
 }
 
-export const DEFAULT_UI: ResultsUi = { tab: 'requests', tabChosen: false, onlyErrors: false, cached: false, filters: NO_FILTERS };
+export const DEFAULT_UI: ResultsUi = { tab: 'requests', tabChosen: false, onlyErrors: false, onlyDeclines: false, cached: false, filters: NO_FILTERS };
 
 interface SearchSession {
   panel(id: string): PanelSnapshot | undefined;

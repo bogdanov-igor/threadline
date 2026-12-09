@@ -109,15 +109,15 @@ test.describe('поиск: панель', () => {
     expect(await rows(page).count()).toBeGreaterThan(3);
   });
 
-  test('пример с телефоном в местной записи: все написания найдены, ошибок нет — «Только с ошибкой» недоступен', async ({ page }) => {
+  test('пример с телефоном в местной записи: все написания найдены, ошибок нет — чипы «Сбои» и «Отказы» недоступны', async ({ page }) => {
     await page.goto('/pay/demo');
     await exampleCards(page).filter({ hasText: 'Phone number in national format' }).click();
     await waitDone(page);
     await expect(page.getByTestId('term-chip')).toHaveText(/телефон\s*447700900001/);
     await expect(rows(page)).toHaveCount(MOCK_PHONE.spellings.length);
-    const onlyErrors = page.getByRole('switch', { name: /Только с ошибкой/ });
-    await expect(onlyErrors).toBeDisabled();
-    await expect(page.locator('label').filter({ has: onlyErrors })).toContainText('ошибок нет');
+    await expect(page.getByTestId('status-filter-error')).toBeDisabled();
+    await expect(page.getByTestId('status-filter-decline')).toBeDisabled();
+    await expect(page.getByTestId('results-summary')).toContainText('ошибок нет');
   });
 
   test('английский интерфейс: подписи примеров по-английски, щелчок ищет то же', async ({ page }) => {
@@ -254,7 +254,7 @@ test.describe('поиск: панель', () => {
 });
 
 test.describe('поиск: результаты', () => {
-  test('getCard за 24 часа: статусы, «Только с ошибкой», подсказка статуса, в адресе только id', async ({ page }) => {
+  test('getCard за 24 часа: статусы, чип «Сбои», подсказка статуса, в адресе только id', async ({ page }) => {
     await page.goto('/pay/demo');
     await search(page, ['getCard'], '24 ч');
     await waitDone(page);
@@ -266,7 +266,7 @@ test.describe('поиск: результаты', () => {
     const errors = await rows(page).and(page.locator('[data-status=error]')).count();
     expect(errors).toBeGreaterThan(0);
     expect(errors).toBeLessThan(total);
-    await expect(page.getByTestId('results-summary')).toContainText(`${errors} с ошибкой`);
+    await expect(page.getByTestId('results-summary')).toContainText(`${errors} со сбоем`);
     // Свежие первыми.
     const firsts = await rows(page).evaluateAll((els) => els.map((el) => Number((el as HTMLElement).dataset.first)));
     expect(firsts).toEqual([...firsts].sort((a, b) => b - a));
@@ -275,10 +275,13 @@ test.describe('поиск: результаты', () => {
     await expect(rows(page).locator('[data-status=error]').first()).toBeVisible();
     await expect(rows(page).and(page.locator('[data-status=error]')).first().getByTestId('request-reason')).toContainText('PRC-ERR-0027');
 
-    await page.getByRole('switch', { name: /Только с ошибкой/ }).click();
+    const chip = page.getByTestId('status-filter-error');
+    await expect(chip).toContainText(`Сбои${errors}`);
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
     await expect(rows(page)).toHaveCount(errors);
     await expect(rows(page).and(page.locator('[data-status=success]'))).toHaveCount(0);
-    await page.getByRole('switch', { name: /Только с ошибкой/ }).click();
+    await chip.click();
     await expect(rows(page)).toHaveCount(total);
 
     await rows(page).and(page.locator('[data-status=success]')).first().locator('[data-status=success]').hover();
@@ -1302,7 +1305,7 @@ test.describe('исключённые значения', () => {
     await expect(page.getByTestId('search-results')).not.toContainText('скрыть');
     await rows(page).and(page.locator('[data-status=error]')).first().locator('[data-row-link]').click(ROW_HIT);
     const request = page.getByTestId('request-page');
-    await expect(page.getByTestId('request-header')).toContainText('Ошибка');
+    await expect(page.getByTestId('request-header')).toContainText('Сбой');
     await expect(request).not.toContainText('Показать запрос целиком');
     await expect(request).not.toContainText('скрыть ответ', { ignoreCase: true });
     await expect(request).not.toContainText('ответ ещё не пришёл', { ignoreCase: true });
@@ -1423,13 +1426,13 @@ test.describe('фильтры результатов', () => {
     await expect(rows(page)).toHaveCount(total);
   });
 
-  test('сочетание с «Только с ошибкой», возврат со страницы запроса оставляет фильтр', async ({ page }) => {
+  test('сочетание с чипом «Сбои», возврат со страницы запроса оставляет фильтр', async ({ page }) => {
     await page.goto('/pay/demo');
     await search(page, ['pay.example'], '24 ч');
     await waitDone(page);
     await pick(page, 'component', 'cards');
     await page.keyboard.press('Escape');
-    await page.getByRole('switch', { name: /Только с ошибкой/ }).click();
+    await page.getByTestId('status-filter-error').click();
     const shown = await rows(page).count();
     expect(shown).toBeGreaterThan(0);
     for (const status of await rows(page).evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.status))) expect(status).toBe('error');

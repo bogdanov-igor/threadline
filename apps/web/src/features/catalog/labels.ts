@@ -38,6 +38,7 @@ export function useCatalogWords() {
       outcome: {
         success: t('catalog.outcome.success'),
         error: t('catalog.outcome.error'),
+        decline: t('catalog.outcome.decline'),
         pending: t('catalog.outcome.pending'),
         ignore: t('catalog.outcome.ignore'),
       },

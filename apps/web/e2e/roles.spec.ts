@@ -231,7 +231,7 @@ test('Поддержка: ошибка на неописанной систем�
   await page.getByRole('group', { name: 'Период' }).getByRole('button', { name: '24 ч', exact: true }).click();
   await page.getByRole('button', { name: 'Найти', exact: true }).click();
   await expect(page.getByTestId('search-results')).toHaveAttribute('data-status', 'done', { timeout: 20_000 });
-  await page.getByRole('list', { name: 'Найденные запросы' }).getByRole('listitem').filter({ hasText: 'Ошибка' }).first().locator('[data-row-link]').click(ROW_HIT);
+  await page.getByRole('list', { name: 'Найденные запросы' }).getByRole('listitem').filter({ hasText: 'Сбой' }).first().locator('[data-row-link]').click(ROW_HIT);
   const details = page.getByTestId('step-details');
   await details.getByTestId('step-catalog-add').click();
   const form = page.getByTestId('catalog-form');

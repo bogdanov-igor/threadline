@@ -10,7 +10,7 @@ const WORDS: SummaryWords = {
   missing: 'нет',
   regex: '~',
   request: 'запрос',
-  outcome: { success: 'успех', error: 'ошибка', pending: 'в обработке', ignore: 'не ошибка' },
+  outcome: { success: 'успех', error: 'сбой', decline: 'отказ', pending: 'в обработке', ignore: 'не ошибка' },
 };
 
 const model = (patch: Partial<ConditionsModel>): ConditionsModel => ({ http: emptyHttp(), fields: [], ...patch });

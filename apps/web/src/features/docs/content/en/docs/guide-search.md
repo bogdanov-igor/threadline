@@ -112,7 +112,7 @@ Also important:
 
 Filters are above the list and work only on what was already found. Nothing goes to the log storage.
 
-- **“Errors only”.** Keeps requests with an error. If there are no errors, the switch is unavailable.
+- **“Errors” and “Declines”.** Chips with the number of requests: “Errors” keeps requests with an error, “Declines” keeps declined ones, both together keep both. A chip with no such requests is unavailable.
 - **“Filter”.** Method, system, component. A component is the part of the service that wrote the record.
 
 While a filter is active, “Hidden by filters: N” appears above the list. The “Reset” button brings everything back.
@@ -123,14 +123,14 @@ A new search resets the filters. They are not included in a short link.
 
 ## Why a request has an error
 
-The question mark icon next to the filters is called “How the status is determined”. A request gets the “Error” status if at least one of these is true:
+The question mark icon next to the filters is called “How the status is determined”. A request is not successful if at least one of these is true:
 
 - there is a record of level WARNING or higher;
 - an external system responded with HTTP 400 or higher;
 - the response body has an error sign;
 - an outgoing call got no response for more than 30 seconds.
 
-Otherwise the status is “Success”. The catalog can decide differently: it is described on its own page.
+One such failure decides the status: the first failed call, or, without failed calls, the first record with an error. If the catalog calls it a decline (payment cancelled, insufficient funds), the status is “Declined”, amber. Otherwise it is “Error”, red. With no failures the status is “Success”. The catalog can decide differently: it is described on its own page.
 
 The response the partner finally received is not written to the logs. So it is not here.
 

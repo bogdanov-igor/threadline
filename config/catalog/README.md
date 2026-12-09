@@ -51,8 +51,8 @@ pnpm сам переходит в корень. Файл в другом мес�
 | `idTypes[]` | типы id: `key` (`user`, `transfer`), `kind` (`entity` — сущность, `operation` — операция), `name`, у операции `statuses[]` (`value`, `name`, `outcome`: `pending`, `success`, `failure`) |
 | `systems[]` | системы: `key`, `kind` (`project` — система-автор, одна, `key` равен id проекта; по умолчанию `external`), `type` (`service`, `database`, `queue`), `name`, `hosts` (`host`, `host:port`, `*.domain`), `description` |
 | `systems[].methods[]` | методы: `http` (`GET`… или `*`), `path` (`/v1/users/{userId}/cards/{cardId}`), `rpc` (действие SOAP или JSON-RPC), `name`, `domain`, `description`, `kind` (`call`, `start`, `status`, `callback`), `op` (тип операции), `fields[]` (`in`: `query`, `request`, `response`; `path`; `type`), `status` (`in`, `path`, `map`) |
-| `systems[].errors[]`, `general.errors[]` | правила ошибок: условия `http`, `code`, `text` (подстрока от 3 символов, без учёта регистра, лишних пробелов и переводов строк) — хотя бы одно; `title`, `action` («что делать»), `severity` (`error` или `ok` — «не ошибка»), `partnerCode`; у системы ещё `method` — правило метода |
-| `systems[].outcomes[]`, `general.outcomes[]` | правила итога: `when` (`http` — число, `{ from, to }` или список; `fields[]` — `in`, `path` и ровно одна проверка `equals`, `oneOf`, `exists`, `regex`), `outcome` (`success`, `error`, `pending`, `ignore`), `text` (шаблон с `{путь}`), `action`, `priority` (1–1000, по умолчанию 100), `method` |
+| `systems[].errors[]`, `general.errors[]` | правила ошибок: условия `http`, `code`, `text` (подстрока от 3 символов, без учёта регистра, лишних пробелов и переводов строк) — хотя бы одно; `title`, `action` («что делать»), `severity` (`error` — сбой, `decline` — отказ: деловой отказ вроде нехватки средств, жёлтый со словом «Отказ», или `ok` — «не ошибка»), `partnerCode`; у системы ещё `method` — правило метода |
+| `systems[].outcomes[]`, `general.outcomes[]` | правила итога: `when` (`http` — число, `{ from, to }` или список; `fields[]` — `in`, `path` и ровно одна проверка `equals`, `oneOf`, `exists`, `regex`), `outcome` (`success`, `error` — сбой, `decline` — отказ, `pending`, `ignore`), `text` (шаблон с `{путь}`), `action`, `priority` (1–1000, по умолчанию 100), `method` |
 | `hidden` | у любой записи: `true` — запись скрыта и в сопоставлении не участвует |
 
 Порядок проверки ошибки: правило метода → правило системы → общее правило проекта → «неизвестно».
@@ -126,7 +126,7 @@ systems:
         status: { in: response, path: data.payout_data.state }
 ```
 
-### Три правила итога: HTTP-код ничего не гарантирует
+### Правила итога: HTTP-код ничего не гарантирует
 
 ```yaml
 version: 1
@@ -140,11 +140,15 @@ systems:
       # HTTP 200 и status OK — успех, даже если общий признак нашёл в теле поле error.
       - when: { http: 200, fields: [{ path: status, equals: OK }] }
         outcome: success
-      # HTTP 200 и status error — ошибка с текстом из тела.
+      # HTTP 200 и status error — сбой с текстом из тела.
       - when: { http: 200, fields: [{ path: status, equals: error }] }
         outcome: error
         text: '{message}'
         action: Передать текст партнёру
+      # HTTP 200 и status cancelled — отказ: платёж отменён по делу, шаг жёлтый, а не красный.
+      - when: { http: 200, fields: [{ path: status, equals: cancelled }] }
+        outcome: decline
+        text: Платёж отменён
       # HTTP 422 и status OK у одного метода — успех. Правило метода сильнее правил системы.
       - method: { http: POST, path: /api/check }
         priority: 10
@@ -155,7 +159,11 @@ general:
     # Одного http в general мало: проверка предупредит, нужны ещё text или code
     - { http: 504, text: gateway timeout, title: Система не ответила вовремя }
     - { code: '00', title: Успешно, severity: ok }
+    # Код 51 — отказ: правило итога error с этим кодом тоже даёт отказ.
+    - { code: '51', title: Недостаточно средств, severity: decline }
 ```
+
+Красным на странице запроса бывает только решающий шаг: первый неудачный вызов, без них — первая запись с ошибкой. Упавшая попытка, после которой тот же вызов сразу прошёл, — нейтральный «Повтор» и на статус не влияет. Остальные неудачи жёлтые.
 
 ### Маскирование
 

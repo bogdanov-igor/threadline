@@ -2,6 +2,8 @@
 import type { Builder, Item, Unit } from './graph.ts';
 import { isLanes, linkSequence, newNode } from './graph.ts';
 import {
+  countsAsError,
+  loudestFailure,
   MAX_ERRORS,
   MAX_EXPANDED,
   MAX_RELATED,
@@ -181,8 +183,8 @@ function moreGroup(b: Builder, part: readonly Item[]): Unit {
     else leaves.push(n);
   };
   nodes.forEach(walk);
-  const errors = nodes.reduce((n, x) => n + (x.group ? x.group.errors : x.outcome.tone === 'error' ? 1 : 0), 0);
-  const firstError = nodes.find((n) => n.outcome.tone === 'error');
+  const errors = nodes.reduce((n, x) => n + (x.group ? x.group.errors : countsAsError(x.outcome) ? 1 : 0), 0);
+  const firstError = loudestFailure(nodes);
   const last = nodes[nodes.length - 1]!;
   const rep = firstError ?? last;
   const representative = rep.group?.representative ?? rep.select ?? rep.stepIds[0] ?? rep.id;
@@ -226,7 +228,7 @@ function moreGroup(b: Builder, part: readonly Item[]): Unit {
 function attemptCells(graph: FlowGraph, children: readonly string[]): FlowAttemptCell[] {
   return children.map((id) => {
     const n = graph.nodes[id]!;
-    return { stepId: n.group ? n.group.representative : (n.select ?? n.stepIds[0] ?? n.id), tone: n.outcome.tone };
+    return { stepId: n.group ? n.group.representative : (n.select ?? n.stepIds[0] ?? n.id), tone: n.outcome.tone, ...(n.outcome.look ? { look: n.outcome.look } : {}) };
   });
 }
 

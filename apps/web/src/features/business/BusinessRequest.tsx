@@ -1,7 +1,7 @@
 // Экран запроса для роли «Бизнес»: за 5 секунд видно, прошла ли операция, где сломалась, что это значит и кому передать.
 // Строится только из ответа по списку полей.
-import { buildTrace, type RequestDetail, type ViewRecord } from '@threadline/core/search';
-import { ChevronDown, CircleAlert, CircleCheck, Clock, Info } from 'lucide-react';
+import { buildTrace, type RequestDetail, type RequestStatus, type ViewRecord } from '@threadline/core/search';
+import { ChevronDown, CircleAlert, CircleCheck, Clock, Info, RotateCcw, TriangleAlert } from 'lucide-react';
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -32,9 +32,13 @@ const DOT: Record<StepTone, string> = {
   ok: 'bg-success-bg text-success',
   error: 'bg-danger-bg text-danger',
   'no-answer': 'bg-danger-bg text-danger',
+  decline: 'bg-warning-bg text-warning',
+  minor: 'bg-warning-bg text-warning',
+  retry: 'bg-muted text-muted-foreground',
   pending: 'border-[1.5px] border-dashed border-input text-muted-foreground',
 };
-const WORD: Record<StepTone, string> = { ok: 'text-success', error: 'text-danger', 'no-answer': 'text-danger', pending: 'text-muted-foreground' };
+const WORD: Record<StepTone, string> = { ok: 'text-success', error: 'text-danger', 'no-answer': 'text-danger', decline: 'text-warning', minor: 'text-warning', retry: 'text-muted-foreground', pending: 'text-muted-foreground' };
+const DOT_ICON: Record<StepTone, typeof CircleCheck> = { ok: CircleCheck, error: CircleAlert, 'no-answer': Clock, decline: TriangleAlert, minor: CircleAlert, retry: RotateCcw, pending: Clock };
 
 /** Короткая длительность: одна цифра после запятой без лишнего нуля, «0,2 с», «1,1 с», «20 с». Короче 0,1 с и от минуты общий формат. */
 function shortDuration(ms: number, t: TFunction): string {
@@ -45,7 +49,11 @@ function shortDuration(ms: number, t: TFunction): string {
 function StepRow({ step: s, startMs, timeZone, incomplete }: { step: BusinessStep; startMs: number; timeZone: string; /** Записи дочитаны не полностью: ответ не «ждём», а «не прочитан». */ incomplete: boolean }) {
   const { t } = useTranslation();
   const failed = s.tone === 'error' || s.tone === 'no-answer';
-  const word = s.word ?? (s.tone === 'ok' ? t('business.step.ok') : s.tone === 'error' ? t('business.step.failed') : s.tone === 'no-answer' ? t('business.step.noAnswer') : t(incomplete ? 'business.step.unread' : 'business.step.pending'));
+  const Dot = DOT_ICON[s.tone];
+  // Слово рядом с цветом: у отказа и повтора оно своё, текст справочника идёт за ним.
+  const lead = s.tone === 'decline' ? t('business.step.declined') : s.tone === 'retry' ? t('business.step.retry') : null;
+  const base = s.word ?? (s.tone === 'ok' ? t('business.step.ok') : s.tone === 'error' || s.tone === 'minor' ? t('business.step.failed') : s.tone === 'no-answer' ? t('business.step.noAnswer') : lead ? null : t(incomplete ? 'business.step.unread' : 'business.step.pending'));
+  const word = [lead, base].filter(Boolean).join(' · ');
   const time = timeParts(startMs + s.startMs, timeZone).time.slice(0, 8);
   const spent = s.waitedMs !== null ? t('business.step.waited', { duration: shortDuration(s.waitedMs, t) }) : s.tone !== 'no-answer' && s.durationMs !== null ? shortDuration(s.durationMs, t) : null;
   return (
@@ -56,10 +64,10 @@ function StepRow({ step: s, startMs, timeZone, incomplete }: { step: BusinessSte
       className="grid scroll-my-3 grid-cols-[28px_minmax(0,1fr)] gap-x-3.5 gap-y-1 py-[11px] not-first:border-t not-first:border-border focus-visible:rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:grid-cols-[28px_minmax(0,1fr)_fit-content(45%)]"
     >
       <span className={cn('flex size-7 items-center justify-center rounded-full text-[12px] font-semibold', DOT[s.tone])} aria-hidden>
-        {s.tone === 'ok' ? <CircleCheck className="size-3.5" /> : s.tone === 'error' ? <CircleAlert className="size-3.5" /> : <Clock className="size-3.5" />}
+        <Dot className="size-3.5" />
       </span>
       <div className="min-w-0">
-        <div className={cn('text-[14px] leading-5 font-semibold [overflow-wrap:anywhere]', failed ? 'text-danger' : 'text-foreground')} data-testid="business-step-name">
+        <div className={cn('text-[14px] leading-5 font-semibold [overflow-wrap:anywhere]', failed ? 'text-danger' : s.tone === 'decline' ? 'text-warning' : 'text-foreground')} data-testid="business-step-name">
           {s.index}. {s.name ?? t('business.step.internal')}
         </div>
         {s.detail && <div className="mt-0.5 text-[13px] leading-[18px] [overflow-wrap:anywhere] text-muted-foreground">{s.detail}</div>}
@@ -73,17 +81,18 @@ function StepRow({ step: s, startMs, timeZone, incomplete }: { step: BusinessSte
 }
 
 /** Статус словами экрана: пока итога нет, «Успешно» на экране и в тикете было бы неправдой. */
-const statusWord = (state: BusinessState, status: 'error' | 'success', t: TFunction): string => (state === 'pending' || state === 'unread' ? t(`business.status.${state}`) : t(`requests.status.${status}`));
+const statusWord = (state: BusinessState, status: RequestStatus, t: TFunction): string => (state === 'pending' || state === 'unread' ? t(`business.status.${state}`) : t(`requests.status.${status}`));
 
-const STATUS_ICON = { error: CircleAlert, success: CircleCheck } as const;
+const STATUS_ICON = { error: CircleAlert, decline: TriangleAlert, success: CircleCheck } as const;
+const STATUS_TONE = { error: 'danger', decline: 'warning', success: 'success' } as const;
 
 /** Статус в шапке: без подсказки о правилах итога, она для технических ролей. */
-function BusinessStatus({ state, status }: { state: BusinessState; status: 'error' | 'success' }) {
+function BusinessStatus({ state, status }: { state: BusinessState; status: RequestStatus }) {
   const { t } = useTranslation();
   const waiting = state === 'pending' || state === 'unread';
   const Icon = waiting ? Clock : STATUS_ICON[status];
   return (
-    <StatusChip tone={waiting ? 'neutral' : status === 'error' ? 'danger' : 'success'} data-status={waiting ? state : status}>
+    <StatusChip tone={waiting ? 'neutral' : STATUS_TONE[status]} data-status={waiting ? state : status}>
       <Icon aria-hidden />
       {statusWord(state, status, t)}
     </StatusChip>

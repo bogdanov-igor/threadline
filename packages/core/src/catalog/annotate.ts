@@ -7,7 +7,8 @@ import { businessFact, type BusinessError } from '../search/business.ts';
 import { withoutHtml } from '../search/html-text.ts';
 import type { MaskPolicy } from '../search/mask-pass.ts';
 import { callTitle, clipTitle, pairExchanges, sortRecords, WARNING_LEVEL, type ParsedRecord } from '../search/records.ts';
-import { isPendingSend, MAX_REASONS } from '../search/status.ts';
+import { capReasons, isPendingSend, markRetried, reasonsAt, retriedRecords } from '../search/status.ts';
+import { callKey, statusOfReasons } from '../search/verdict.ts';
 import { parseBody, type ParsedBody } from './body.ts';
 import { stepIds, stepStatus, type StepBodies } from './ids.ts';
 import { uriParts } from './host.ts';
@@ -194,7 +195,13 @@ function fixedRuleText(text: string | null): boolean {
   return t.ok && t.paths.length === 0;
 }
 
-/** Ошибка ответа по правилу итога error: текст правила, иначе правило ошибки, иначе признак, иначе HTTP-статус. */
+/**
+ * Отказ или сбой по правилу итога: decline — отказ; error — сбой, а с правилом ошибки decline — отказ: правило итога говорит,
+ * что шаг не удался, правило ошибки уточняет, что это отказ. Отметку ok правила ошибки правило итога error перекрывает.
+ */
+const outcomeSeverity = (f: StepFacts): CatalogError['severity'] => (f.outcome!.rule.outcome === 'decline' || f.match?.rule.severity === 'decline' ? 'decline' : 'error');
+
+/** Неудача ответа по правилу итога error или decline: текст правила, иначе правило ошибки, иначе признак, иначе HTTP-статус. */
 function outcomeError(f: StepFacts, r: StepRecord, rendered: string): CatalogError {
   const o = f.outcome!;
   const m = f.match;
@@ -204,7 +211,7 @@ function outcomeError(f: StepFacts, r: StepRecord, rendered: string): CatalogErr
     rule: { id: o.rule.id, level: o.level, kind: 'outcome' },
     title: rendered || m?.rule.title || f.business?.text || (r.status === null ? null : `HTTP ${r.status}`),
     action: o.rule.action ?? m?.rule.action ?? null,
-    severity: 'error',
+    severity: outcomeSeverity(f),
     partnerCode: m?.rule.partnerCode ?? null,
     raw: rawOf(f, r.status),
   };
@@ -232,8 +239,11 @@ export interface FinalizeOptions {
   incomplete: boolean;
 }
 
+/** Действие обмена по телам отправки и ответа: для ключа вызова. */
+const exchangeAction = (send: StepRecord | null, resp: StepRecord | null) => (send ? rpcAction(send.body) : '') || (resp ? rpcAction(resp.body, { response: true }) : '');
+
 /**
- * Причины и статус запроса с учётом справочника: правила итога, «не ошибка», тексты и подписи, затем обрезка до 5.
+ * Причины и статус запроса с учётом справочника: правила итога, «не ошибка», отказ, тексты и подписи, повторы, затем обрезка до 5.
  * Поля сводки, кроме status, kind, reasons и entry, остаются как в base.
  */
 export function finalizeSummary(base: RequestSummary, records: readonly ParsedRecord[], resolver: Resolver | null, opts: FinalizeOptions): RequestSummary {
@@ -248,23 +258,32 @@ export function finalizeSummary(base: RequestSummary, records: readonly ParsedRe
   const strict = resolver.masking.strict;
   const text = (s: string) => clipTitle(s, keep, strict);
 
-  const reasons: ErrorReason[] = [];
+  const all: ErrorReason[] = [];
+  // Запись каждой причины: по ней снимаются ошибки попыток, после которых вызов прошёл.
+  const at: number[] = [];
+  const reasons = {
+    push(i: number, reason: ErrorReason) {
+      all.push(reason);
+      at.push(i);
+    },
+  };
   sorted.forEach((r, i) => {
     const f = facts[i]!;
     const rec = recs[i]!;
     if (rec.logError) {
       const levelText = text(withoutHtml(r.message) || (r.level ?? ''));
       // Вход, отправка и ответ уровня WARNING: правила ошибок проекта к ним не применяются.
-      if (r.kind === 'incoming' || r.kind === 'send' || r.kind === 'response') reasons.push({ kind: 'level', text: levelText, name: f.name, error: null });
-      else if (f.match?.rule.severity !== 'ok') reasons.push({ kind: 'level', text: levelText, name: f.name, error: catalogError(f, f.name?.source, false) });
+      if (r.kind === 'incoming' || r.kind === 'send' || r.kind === 'response') reasons.push(i, { kind: 'level', text: levelText, name: f.name, error: null });
+      else if (f.match?.rule.severity !== 'ok') reasons.push(i, { kind: 'level', text: levelText, name: f.name, error: catalogError(f, f.name?.source, false) });
     }
     if (r.kind === 'response') {
       const title = callTitle(r);
       if (f.outcome) {
-        if (f.outcome.rule.outcome === 'error') {
+        const kind = f.outcome.rule.outcome;
+        if (kind === 'error' || kind === 'decline') {
           const rendered = f.outcome.rule.text ? renderTemplate(f.outcome.rule.text, bodyOf(r, r.body), strict) : '';
           const error = outcomeError(f, rec, rendered);
-          reasons.push({ kind: 'outcome', text: text(`${rendered || `HTTP ${r.status ?? '—'}`} · ${title}`), name: f.name, error });
+          reasons.push(i, { kind: 'outcome', text: text(`${rendered || `HTTP ${r.status ?? '—'}`} · ${title}`), name: f.name, error });
         }
       } else if (f.fact) {
         if (f.match?.rule.severity === 'ok') return;
@@ -272,18 +291,20 @@ export function finalizeSummary(base: RequestSummary, records: readonly ParsedRe
         const httpError = r.status !== null && r.status >= 400;
         if (f.match) {
           reasons.push(
+            i,
             f.business
               ? { kind: 'business', text: text(`${f.business.text} · ${title}`), name: f.name, error }
               : { kind: 'http', text: text(`HTTP ${r.status} · ${title}`), name: f.name, error },
           );
         } else {
-          if (httpError) reasons.push({ kind: 'http', text: text(`HTTP ${r.status} · ${title}`), name: f.name, error });
-          if (f.business) reasons.push({ kind: 'business', text: text(`${f.business.text} · ${title}`), name: f.name, error });
+          if (httpError) reasons.push(i, { kind: 'http', text: text(`HTTP ${r.status} · ${title}`), name: f.name, error });
+          if (f.business) reasons.push(i, { kind: 'business', text: text(`${f.business.text} · ${title}`), name: f.name, error });
         }
       }
     }
     if (r.kind === 'send' && !answered.has(i)) {
       reasons.push(
+        i,
         isPendingSend(r.timeMs, opts)
           ? { kind: 'pending', text: text(`ответ ещё не пришёл · ${callTitle(r)}`), name: f.name, error: null }
           : { kind: 'no-response', text: text(`ответ не найден · ${callTitle(r)}`), name: f.name, error: null },
@@ -291,7 +312,16 @@ export function finalizeSummary(base: RequestSummary, records: readonly ParsedRe
     }
   });
 
-  const status = reasons.some((x) => x.kind !== 'pending') ? 'error' : 'success';
+  // Ключ вызова — метод справочника, без него — адрес и действие, как в сводке без справочника.
+  const retried = retriedRecords(sorted, pairs, reasonsAt(all, at), (send, resp) => {
+    const method = facts[send ?? resp!]!.step?.method;
+    if (method) return `m:${method.id}`;
+    const s = send === null ? null : recs[send]!;
+    const a = resp === null ? null : recs[resp]!;
+    return callKey(s?.method ?? a?.method ?? null, s?.uri ?? a?.uri ?? null, exchangeAction(s, a));
+  });
+  const kept = markRetried(all, at, retried);
+  const status = statusOfReasons(kept);
   const hasIncoming = sorted.some((r) => r.kind === 'incoming');
   const external = sorted.some((r) => r.kind === 'call' || r.kind === 'send' || r.kind === 'response');
   const kind = !hasIncoming ? 'background' : !external && status === 'success' ? 'maybe-cached' : 'incoming';
@@ -299,21 +329,7 @@ export function finalizeSummary(base: RequestSummary, records: readonly ParsedRe
   const entry = entryIdx >= 0 ? (facts[entryIdx]!.name ?? null) : null;
   // Колбэк сообщает итог сам: «возможно, ответ из кэша» к нему не относится.
   const finalKind = kind === 'maybe-cached' && entry?.method?.kind === 'callback' ? 'incoming' : kind;
-  return { ...base, status, kind: finalKind, reasons: capReasons(reasons), entry };
-}
-
-/** До MAX_REASONS причин; pending — только на оставшиеся места. Как в search/status.ts. */
-function capReasons(all: ErrorReason[]): ErrorReason[] {
-  const keep = new Set(all.filter((r) => r.kind !== 'pending').slice(0, MAX_REASONS));
-  let room = MAX_REASONS - keep.size;
-  for (const r of all) {
-    if (room === 0) break;
-    if (r.kind === 'pending') {
-      keep.add(r);
-      room--;
-    }
-  }
-  return all.filter((r) => keep.has(r));
+  return { ...base, status, kind: finalKind, reasons: capReasons(kept), entry };
 }
 
 // ---------- Записи страницы запроса ----------
@@ -379,7 +395,7 @@ export function annotateRecords(view: readonly ViewRecord[], resolver: Resolver 
         const o = f.outcome.rule;
         const rendered = o.text ? renderTemplate(o.text, bodyOf(v, r.body), strict) : '';
         catalog.outcome = { kind: o.outcome, rule: { id: o.id, level: f.outcome.level }, text: rendered || null, action: o.action, ...(fixedRuleText(o.text) ? { fixed: true } : {}) };
-        if (o.outcome === 'error') catalog.error = outcomeError(f, r, rendered);
+        if (o.outcome === 'error' || o.outcome === 'decline') catalog.error = outcomeError(f, r, rendered);
         else if (o.outcome === 'ignore' && f.fact) catalog.error = { ...catalogError(f, f.name.source, true), severity: 'ok', rule: { id: o.id, level: f.outcome.level, kind: 'outcome' } };
       } else if (f.fact) catalog.error = catalogError(f, f.name.source, true);
     } else if (r.logError && f.fact) catalog.error = catalogError(f, f.name.source, false);

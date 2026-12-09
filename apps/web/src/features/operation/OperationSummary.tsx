@@ -3,7 +3,7 @@
 import type { OperationView } from '@threadline/core/flow';
 import { buildTrace } from '@threadline/core/search';
 import { useQuery } from '@tanstack/react-query';
-import { CircleCheck, CircleX, Info, RotateCcw } from 'lucide-react';
+import { CircleCheck, Info, RotateCcw, TriangleAlert } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -105,12 +105,13 @@ export function OperationSummary({
     );
   } else if (plan.kind === 'status') {
     body = (
-      <Sentence icon={<CircleX className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />}>
+      <Sentence icon={<TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />}>
         {lead} {at ? <>{t('operation.summary.status', { status: statusName(plan.status) })} {at}</> : t('operation.summary.statusOnly', { status: statusName(plan.status) })}.
       </Sentence>
     );
   } else {
-    const icon = failure ? <CircleX className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden /> : <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />;
+    // Итог операции «отказ» — жёлтый: статус failure значит отказ, а не сбой.
+    const icon = failure ? <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden /> : <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />;
     if (plan.kind === 'shared') {
       body = (
         <Sentence icon={icon}>
@@ -155,7 +156,7 @@ export function OperationSummary({
       data-kind={plan.kind}
       data-lead={plan.lead}
       data-state={waiting ? 'loading' : reason ? 'reason' : 'plain'}
-      className={cn('-mt-2 flex min-h-10 min-w-0 flex-col justify-center rounded-[12px] px-4 py-2.5 text-[13px] leading-5', failure ? 'bg-danger-bg' : 'bg-muted/50', reserved && 'min-h-[104px]')}
+      className={cn('-mt-2 flex min-h-10 min-w-0 flex-col justify-center rounded-[12px] px-4 py-2.5 text-[13px] leading-5', failure ? 'bg-warning-bg' : 'bg-muted/50', reserved && 'min-h-[104px]')}
     >
       <h2 id="operation-summary-title" className="sr-only">
         {t('operation.summary.title')}

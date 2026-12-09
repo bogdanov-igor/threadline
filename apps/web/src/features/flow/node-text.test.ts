@@ -59,7 +59,7 @@ describe('строка итога', () => {
   it('вход: итог запроса, а не слова об ответе партнёру, которого в логах нет', () => {
     const n = vnode('in', { kind: 'entry', entry: 'request', name: 'Вход' });
     for (const mode of ['full', 'brief'] as const) {
-      expect(outcomeLine(n, mode, null, { status: 'error', time: '10:00:00' })).toEqual({ text: 'Итог: ошибка', tone: 'danger' });
+      expect(outcomeLine(n, mode, null, { status: 'error', time: '10:00:00' })).toEqual({ text: 'Итог: сбой', tone: 'danger' });
       expect(outcomeLine(n, mode, null, { status: 'success', time: '10:00:00' })).toEqual({ text: 'Итог: успешно', tone: 'success' });
     }
   });
@@ -470,7 +470,7 @@ describe('узлы у Бизнеса', () => {
 
   it('статусов и кодов в строке итога нет: только слова', () => {
     const n = vnode('x', { outcome: { tone: 'error', reason: null, http: null, noResponse: false, pending: false, noSend: false }, durationMs: 12, startMs: 10 });
-    expect(outcomeLine(n, 'brief', null)).toEqual({ text: 'Ошибка', tone: 'danger' });
+    expect(outcomeLine(n, 'brief', null)).toEqual({ text: 'Сбой', tone: 'danger' });
   });
 
   it('связанный поток с обмена без названия читается с системой', () => {

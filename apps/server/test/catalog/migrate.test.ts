@@ -28,6 +28,7 @@ describe('миграции на PGlite', () => {
       const { applied } = await migrate(db);
       expect(applied).toContain('0006_catalog_deleted.sql');
       expect(applied).toContain('0007_share_links.sql');
+      expect(applied).toContain('0008_decline.sql');
       expect(await db.query('select id from share_link')).toEqual([]);
       expect(await db.query('select key from service_setting')).toEqual([]);
       await expect(db.query(`insert into share_link (id, kind, project_id, env_id, from_at, to_at, expires_at) values ('x', 'other', 'p', 'e', now(), now(), now())`)).rejects.toThrow();
@@ -35,6 +36,10 @@ describe('миграции на PGlite', () => {
       await db.query("insert into catalog_deleted (project_id, kind, seed_key) values ('pay', 'error', 'k')");
       await db.query("insert into catalog_deleted (project_id, kind, seed_key) values ('pay', 'error', 'k') on conflict do nothing");
       expect(await db.query('select seed_key from catalog_deleted')).toEqual([{ seed_key: 'k' }]);
+      // Отказ — законное значение важности и итога, прочие значения по-прежнему отклоняются.
+      await db.query("insert into catalog_error (project_id, code, code_key, title, severity) values ('pay', '51', '51', 'Не хватает средств', 'decline')");
+      await db.query(`insert into catalog_outcome_rule (project_id, conditions, cond_key, outcome) values ('pay', '{"http":200}', 'k', 'decline')`);
+      await expect(db.query("insert into catalog_error (project_id, code, code_key, title, severity) values ('pay', '52', '52', 'x', 'warning')")).rejects.toThrow();
       await db.query("delete from catalog_project where project_id = 'pay'");
       expect(await db.query('select seed_key from catalog_deleted')).toEqual([]);
       expect((await migrate(db)).applied).toEqual([]);

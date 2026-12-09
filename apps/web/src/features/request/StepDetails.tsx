@@ -1,7 +1,7 @@
-import { foldAttempts, reasonLine, type GroupEntry, type StepGroup } from '@threadline/core/flow';
+import { failureLook, foldAttempts, reasonLine, type GroupEntry, type StepGroup } from '@threadline/core/flow';
 import { blockVisible, type ViewMode, type ViewSettings } from '@threadline/core/view';
-import type { Trace, TraceStep, ViewRecord } from '@threadline/core/search';
-import { Braces, ChevronRight, CircleCheck, CircleX, Clock, FileText, List, ListTree, Maximize2, PanelRightClose, type LucideIcon } from 'lucide-react';
+import type { RequestStatus, Trace, TraceStep, ViewRecord } from '@threadline/core/search';
+import { Braces, ChevronRight, CircleCheck, CircleX, Clock, FileText, List, ListTree, Maximize2, PanelRightClose, RotateCcw, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { TFunction } from 'i18next';
 import { forwardRef, Fragment, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button.tsx';
@@ -22,7 +22,8 @@ import { BlockMemoryContext, LOGS_KIND, recordKey, useBlockMemory, type BlockMem
 import { CodeModeContext, HitCount, type CodeMode } from './CodeView.tsx';
 import { blockOrNested, DATA_KEYS, DataViewerContext, PanelStepContext, type DataItem, type DataKey, type DataPart, type WindowBlock, type WindowTarget } from './code-window.ts';
 import { RECORD_LIST, RecordItem } from './RecordItem.tsx';
-import { catalogLine, methodName, stepCatalog, systemName } from '@/features/catalog/names.ts';
+import { catalogLine, methodName, stepCatalog, stepIsError, stepLook, systemName } from '@/features/catalog/names.ts';
+import type { FailureLook } from '@threadline/core/flow';
 import { briefMethod, briefSystem } from '@/features/view/brief.ts';
 import { useView } from '@/features/view/context.tsx';
 import { useAccess } from '@/features/auth/access.tsx';
@@ -57,7 +58,7 @@ export interface StepDetailsProps {
   /** Страница в размер окна: панель прокручивает сама себя, код занимает свободное место. */
   fill?: boolean;
   /** Итог всего запроса: его показывает панель входа, как и его узел на схеме. */
-  requestStatus?: 'error' | 'success';
+  requestStatus?: RequestStatus;
   /** Что раскрыто: общее на всю страницу. Нет — панель помнит сама, пока смонтирована. */
   memory?: BlockMemory;
   /** Свернуть панель; нет — кнопки нет. */
@@ -127,9 +128,9 @@ export function stepSystemLabel(step: TraceStep, byId: ReadonlyMap<string, ViewR
 /** Имя шага для окна тела: то же, что в заголовке панели, у обмена без имени — читаемый путь. */
 export const stepTitle = (step: TraceStep, trace: Trace, byId: ReadonlyMap<string, ViewRecord>, brief: boolean, t: TFunction): string => stepName(step, trace, byId, brief, t) ?? readableTitle(step.title);
 
-/** Итог шага теми же словами, что в панели: справочник, правило итога, в «Кратко» без кодов. */
-export function stepOutcomeView(step: TraceStep, byId: ReadonlyMap<string, ViewRecord>, brief: boolean, t: TFunction): Outcome {
-  const line = catalogLine(stepOutcome(step, byId), step, stepCatalog(step, byId), { ok: t('trace.ok'), pending: t('catalog.verdict.pending'), ignored: t('catalog.verdict.ignored') });
+/** Итог шага теми же словами, что в панели: справочник, правило итога, вид неудачи по итогу страницы, в «Кратко» без кодов. */
+export function stepOutcomeView(step: TraceStep, byId: ReadonlyMap<string, ViewRecord>, brief: boolean, t: TFunction, look: FailureLook | null = null): Outcome {
+  const line = catalogLine(stepOutcome(step, byId), step, stepCatalog(step, byId), { ok: t('trace.ok'), pending: t('catalog.verdict.pending'), ignored: t('catalog.verdict.ignored') }, look);
   return brief ? briefOutcome(line, t('trace.ok'), t('flow.outcome.success')) : line;
 }
 
@@ -248,10 +249,12 @@ function StepView({ step, trace, summary, byId, timeZone, logs, groups, stepNumb
   // Справочник: итог по правилу, «не ошибка», названия; без разметки — прежний итог.
   const { project = '' } = useParams();
   const catalog = useMemo(() => stepCatalog(step, byId), [step, byId]);
-  const line = catalogLine(stepOutcome(step, byId), step, catalog, { ok: t('trace.ok'), pending: t('catalog.verdict.pending'), ignored: t('catalog.verdict.ignored') });
+  // Красный — только решающий шаг запроса: отказ жёлтый, повтор нейтральный, другие неудачи жёлтые.
+  const look = stepLook(step, trace, byId);
+  const line = catalogLine(stepOutcome(step, byId), step, catalog, { ok: t('trace.ok'), pending: t('catalog.verdict.pending'), ignored: t('catalog.verdict.ignored') }, look);
   const outcome = brief ? briefOutcome(line, t('trace.ok'), t('flow.outcome.success')) : line;
   // Коды причины — тихой строкой под итогом: метка с причиной короткая.
-  const codes = !brief && line.tone === 'danger' && line.label ? errorParts(line.label).codes : [];
+  const codes = !brief && look !== null && line.label ? errorParts(line.label).codes : [];
   // В «Кратко» адреса нет ни в строке о шаге, ни в заголовке: система и метод по запасным правилам.
   const shownSystem = !brief ? system : step.kind === 'exchange' ? (systemName(catalog) ?? briefSystem(step.system)) : step.kind === 'incoming' && step.parentId === null ? system : system && briefSystem(system);
   // cURL собирается из того, что на экране: блок запроса скрыт — кнопки нет, блок заголовков скрыт — заголовков нет. У Бизнеса и на ссылке кнопки нет совсем.
@@ -303,7 +306,7 @@ function StepView({ step, trace, summary, byId, timeZone, logs, groups, stepNumb
         {!brief && op && <PathTitle title={step.title} className="block min-w-0 truncate font-mono text-[12px] leading-4 text-muted-foreground" data-testid="step-subtitle" />}
         {!brief && http && !op && <ParamChips params={titleParams(step.title)} className="max-h-6 overflow-hidden" />}
         <div className="mt-1.5 flex min-w-0 shrink-0 flex-col gap-1">
-          <StepOutcome project={project} step={step} catalog={catalog} records={stepRecords(step, byId)} brief={brief} line={<OutcomeLine outcome={outcome} />} lineText={outcome.label} requestStatus={requestStatus} />
+          <StepOutcome project={project} step={step} catalog={catalog} records={stepRecords(step, byId)} brief={brief} line={<OutcomeLine outcome={outcome} />} lineText={outcome.label} requestStatus={requestStatus} look={look} />
           {codes.length > 0 && (
             <p className="tabular min-w-0 truncate font-mono text-[12px] leading-4 text-foreground-2" title={codes.join(' · ')} data-testid="step-codes">
               {codes.join(' · ')}
@@ -371,17 +374,27 @@ function StepView({ step, trace, summary, byId, timeZone, logs, groups, stepNumb
 const ATTEMPT_COLS = 'grid grid-cols-[24px_84px_76px_56px_minmax(0,1fr)] items-center gap-x-2 px-2';
 const CALL_COLS = 'grid grid-cols-[24px_minmax(0,1fr)_60px_minmax(0,1fr)] items-center gap-x-2 px-2';
 
-/** Итог строки списка: причина или слово, в «Кратко» без статуса и кодов. */
-function entryResult(e: GroupEntry, brief: boolean, t: TFunction): { text: string; tone: 'success' | 'danger' | 'muted' } {
+type ResultTone = 'success' | 'danger' | 'warning' | 'retry' | 'muted';
+
+/**
+ * Итог строки списка: причина или слово, в «Кратко» без статуса и кодов. Красный — только решающая попытка;
+ * отказ — «Отказ», жёлтый; повтор, после которого вызов прошёл, — «Повтор», нейтральный; другая неудача — жёлтая.
+ */
+function entryResult(e: GroupEntry, brief: boolean, t: TFunction): { text: string; tone: ResultTone } {
   const o = e.outcome;
-  if (o.noResponse) return { text: t(noAnswerKey(o)), tone: o.pending ? 'muted' : 'danger' };
-  if (o.tone === 'error') return { text: o.reason ? (brief ? meaningOf(o.reason) : o.reason) : t('flow.outcome.error'), tone: 'danger' };
+  const look = failureLook(o);
+  const reason = o.noResponse ? t(noAnswerKey(o)) : o.reason ? (brief ? meaningOf(o.reason) : o.reason) : null;
+  if (o.noResponse && o.pending) return { text: reason ?? '', tone: 'muted' };
+  if (look === 'retry') return { text: [t('flow.outcome.retry'), reason].filter(Boolean).join(' · '), tone: 'retry' };
+  if (look === 'decline') return { text: [t('flow.outcome.decline'), reason].filter(Boolean).join(' · '), tone: 'warning' };
+  if (look === 'minor') return { text: reason ?? t('flow.outcome.error'), tone: 'warning' };
+  if (look === 'danger') return { text: reason ?? t('flow.outcome.error'), tone: 'danger' };
   if (o.tone === 'success') return { text: !brief && o.http !== null ? `${t('flow.outcome.success')} · HTTP ${o.http}` : t('flow.outcome.success'), tone: 'success' };
   return { text: '', tone: 'muted' };
 }
 
-const RESULT_ICON = { success: CircleCheck, danger: CircleX, muted: Clock } as const;
-const RESULT_TONE = { success: 'text-success', danger: 'text-danger', muted: 'text-muted-foreground' } as const;
+const RESULT_ICON = { success: CircleCheck, danger: CircleX, warning: TriangleAlert, retry: RotateCcw, muted: Clock } as const;
+const RESULT_TONE = { success: 'text-success', danger: 'text-danger', warning: 'text-warning', retry: 'text-muted-foreground', muted: 'text-muted-foreground' } as const;
 
 /** Попытки группы или вызовы из свёрнутых веток. Строка выбирает шаг, граф при этом не двигается. Одинаковые подряд свёрнуты. */
 function GroupList({ group, selected, brief, timeZone, baseMs, onSelect }: { group: StepGroup; selected: string; brief: boolean; timeZone: string; baseMs: number; onSelect?: ((stepId: string) => void) | undefined }) {
@@ -550,7 +563,8 @@ function blockTitle({ record: r, block: b }: StepBlock, several: boolean, t: TFu
 function stepReasonContext(step: TraceStep, byId: ReadonlyMap<string, ViewRecord>, t: TFunction): { needles: readonly (string | null | undefined)[]; failed: boolean } {
   const catalog = stepCatalog(step, byId);
   const line = catalogLine(stepOutcome(step, byId), step, catalog, { ok: t('trace.ok'), pending: t('catalog.verdict.pending'), ignored: t('catalog.verdict.ignored') });
-  return { needles: [catalog?.error?.raw?.code, catalog?.error?.raw?.text, catalog?.outcome?.text, catalog?.error?.title], failed: line.tone === 'danger' };
+  // Неудача любого вида: отказ и повтор — тоже причина в теле, хоть и не красная.
+  return { needles: [catalog?.error?.raw?.code, catalog?.error?.raw?.text, catalog?.outcome?.text, catalog?.error?.title], failed: line.tone === 'danger' || (line.tone === 'warning' && stepIsError(step, catalog)) };
 }
 
 /**

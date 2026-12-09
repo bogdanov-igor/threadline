@@ -1,6 +1,6 @@
 # Outcome rules
 
-An outcome rule decides how a response ended: success, error, processing or a normal refusal. This is the strongest rule in the file: it colors the step and changes the request status.
+An outcome rule decides how a response ended: success, error, decline, processing or a response that does not count as an error. This is the strongest rule in the file: it colors the step and changes the request status.
 
 ## Why an HTTP code guarantees nothing
 
@@ -26,7 +26,7 @@ Otherwise the response counts as a success. If this is enough for your system, y
 
 ![How the outcome is decided: first outcome rules, then general signs, then error rules](diagram:file-outcome)
 
-The outcome rule is checked first. If it matches, the general error signs and the severity of an error rule no longer affect this response.
+The outcome rule is checked first. If it matches, the general error signs no longer affect this response, and the severity of an error rule only refines an `error` outcome: with `severity: decline` such a step is a decline.
 
 Rules are checked on call responses and on the project's response to an entry. They are not checked on application records or on outgoing calls without a response. A database and a message bus have no response: the file applies, and the check warns that the rule will not match.
 
@@ -37,25 +37,33 @@ If the response record itself has level WARNING or higher, the reason based on t
 | Field | Required | What to write |
 |---|---|---|
 | `when` | yes | Conditions: `http`, `fields` or both. Matches if all of them hold |
-| `outcome` | yes | `success`, `error`, `pending` or `ignore` |
+| `outcome` | yes | `success`, `error`, `decline`, `pending` or `ignore` |
 | `text` | no | Your own text or a template with `{path}`, in quotes, up to 200 characters |
 | `action` | no | “What to do”, up to 500 characters, no placeholders |
 | `priority` | no | Order within a level, from 1 to 1000. Lower goes first. The default is 100 |
 | `method` | no | Reference to a method of this system. Only in `systems` |
 | `hidden` | no | `true`: the rule has no effect |
 
-`text` shows in the “Outcome” block, and for `error` also in the error reason and on the diagram. `action` shows in the “What to do” line. `when` and `priority` are not visible on screen.
+`text` shows in the “Outcome” block, and for `error` and `decline` also in the error reason and on the diagram. `action` shows in the “What to do” line. `when` and `priority` are not visible on screen.
 
 ## What each outcome means
 
 | `outcome` | What it means | Step | Request |
 |---|---|---|---|
 | `success` | The operation succeeded | Green, “success · by system outcome rule” | No error reason |
-| `error` | The operation failed | Red, the rule's text | Status “Error” |
+| `error` | An error: the operation failed because something broke | Red, the rule's text | Status “Error” |
+| `decline` | A business decline: payment cancelled, insufficient funds | Amber with the word “Declined”, the rule's text | Status “Declined” |
 | `pending` | Still in progress | Neutral with a clock, “processing” | Not an error |
 | `ignore` | The response is negative, but this is normal | Not red, “not an error per catalog” | Not an error |
 
 The “Outcome” block of the step panel has a note saying which rule decided: “by method outcome rule”, “by system outcome rule” or “by project outcome rule”.
+
+### Only the deciding step is red
+
+One step decides the request status: the first failed call, or, if no call failed, the first record with an error. Only this step is red if it is an error, or amber “Declined” if it is a decline.
+
+- An attempt failed, and a retry of the same call right after it succeeded: the failed attempt is a neutral “Retry”. It does not affect the request status.
+- Other failures of the request are amber: they stay visible, but they did not decide the outcome.
 
 ![“Outcome” block in the step panel: “error · by method outcome rule · HTTP 200”, text with a placeholder from the response body, and “What to do”](shot:file-outcome-step)
 
@@ -109,7 +117,7 @@ What happens on insertion:
 - The final text is cut to 200 characters.
 - Card numbers and other hidden values are shown masked.
 
-If a rule with `error` has no text, or the text came out empty, Threadline takes the error rule's text, then the sign's text, then `HTTP 500`. The outcome rule's “What to do” beats the error rule's “What to do”.
+If a rule with `error` or `decline` has no text, or the text came out empty, Threadline takes the error rule's text, then the sign's text, then `HTTP 500`. The outcome rule's “What to do” beats the error rule's “What to do”.
 
 An error with rule text does not go into “Unknown”.
 
@@ -267,7 +275,7 @@ The step is neutral with a clock, and the request is not an error.
 
 ### The code is in its own field
 
-The refusal code is in the `resultCode` field. General signs do not know it, so without a rule this is a success, and an error rule does not see it.
+The refusal code is in the `resultCode` field. General signs do not know it, so without a rule this is a success, and an error rule does not see it. Insufficient funds and an expired card are declines, not errors.
 
 ```json part
 { "resultCode": "51" }
@@ -288,14 +296,14 @@ systems:
           http: 200
           fields:
             - { path: resultCode, equals: '51' }
-        outcome: error
+        outcome: decline
         text: Insufficient funds
         action: Offer the customer another card
       - when:
           http: 200
           fields:
             - { path: resultCode, equals: '54' }
-        outcome: error
+        outcome: decline
         text: The card has expired
 ```
 

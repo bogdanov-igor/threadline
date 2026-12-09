@@ -1,22 +1,25 @@
 // Факты потока для операции и ключи операции запроса — из записей с разметкой справочника, на сервере, до маскирования.
 import type { ViewRecord } from '../search/api.ts';
 import { maskText } from '../search/masking.ts';
-import { catalogOf, idKey, shortId, type FlowCatalogMarkup } from './catalog.ts';
+import { catalogOf, idKey, markupFailure, shortId, type FlowCatalogMarkup } from './catalog.ts';
 import { hostOf, plainSystem, uriParts } from '../catalog/host.ts';
 import { strictPathTemplate } from '../catalog/path.ts';
 import { pathOfUri } from './graph.ts';
-import type { FoundPlace, OpFlowFacts, OpStep } from './operation.ts';
+import { decisiveStep, type FoundPlace, type OpFlowFacts, type OpStep } from './operation.ts';
+import type { RequestStatus } from '../search/api.ts';
 
 const ERROR_LEVELS = new Set(['ERROR', 'ERR', 'CRITICAL', 'CRIT', 'ALERT', 'EMERGENCY', 'FATAL']);
 
-/** Ошибка записи с учётом правила итога и отметки «не ошибка» справочника. */
+/** Неудача записи (сбой или отказ) с учётом правила итога и отметки «не ошибка» справочника. */
 export function recordError(r: ViewRecord, c: FlowCatalogMarkup | null = catalogOf(r)): boolean {
-  const rule = c?.outcome?.kind;
-  if (rule === 'error') return true;
-  if (rule) return false;
-  if (c?.error?.severity === 'ok') return false;
-  return r.isError;
+  return markupFailure(c, r.isError) !== null;
 }
+
+/** Неудача шага для операции: error и отметка отказа. */
+const failureOf = (r: ViewRecord, c: FlowCatalogMarkup | null): Pick<OpStep, 'error' | 'decline'> => {
+  const f = markupFailure(c, r.isError);
+  return f === 'decline' ? { error: true, decline: true } : { error: f !== null };
+};
 
 const hasStatusField = (c: FlowCatalogMarkup | null) => {
   const m = c?.name?.method;
@@ -50,7 +53,7 @@ export function foundPlace(records: readonly ViewRecord[], values: readonly stri
 export function flowFacts(
   cid: string,
   records: readonly ViewRecord[],
-  opts: { segment?: number | null; nocid?: boolean; incomplete?: boolean; status?: 'error' | 'success'; values?: readonly string[] } = {},
+  opts: { segment?: number | null; nocid?: boolean; incomplete?: boolean; status?: RequestStatus; values?: readonly string[] } = {},
 ): OpFlowFacts {
   const byId = new Map(records.map((r) => [r.id, r]));
   const steps: OpStep[] = [];
@@ -72,7 +75,7 @@ export function flowFacts(
         ids: c?.ids ?? [],
         status: c?.status ?? null,
         claimed: m?.kind === 'callback' && c?.status != null,
-        error: recordError(r, c),
+        ...failureOf(r, c),
       };
       entry = s;
       steps.push(s);
@@ -101,7 +104,7 @@ export function flowFacts(
         ids,
         status: cr?.status ?? cs?.status ?? null,
         claimed: false,
-        error: noAnswer ? !(r.http?.pending ?? false) : recordError(resp ?? r, cr ?? cs),
+        ...(noAnswer ? { error: !(r.http?.pending ?? false) } : failureOf(resp ?? r, cr ?? cs)),
       });
       continue;
     }
@@ -112,10 +115,12 @@ export function flowFacts(
     if (r.kind === 'response') continue;
     const level = (r.level ?? '').toUpperCase();
     if (!ERROR_LEVELS.has(level) && !(c?.ids?.length ?? 0)) continue;
-    steps.push({ id: r.id, kind: 'log', atMs: r.timeMs, endMs: r.timeMs, title: r.title, methodKind: null, hasStatusField: false, ids: c?.ids ?? [], status: null, claimed: false, error: ERROR_LEVELS.has(level) && recordError(r, c) });
+    const failure = ERROR_LEVELS.has(level) ? failureOf(r, c) : { error: false };
+    steps.push({ id: r.id, kind: 'log', atMs: r.timeMs, endMs: r.timeMs, title: r.title, methodKind: null, hasStatusField: false, ids: c?.ids ?? [], status: null, claimed: false, ...failure });
   }
   const times = records.map((r) => r.timeMs);
-  const status = opts.status ?? (steps.some((s) => s.error) ? 'error' : 'success');
+  const decisive = decisiveStep(steps);
+  const status: RequestStatus = opts.status ?? (!decisive ? 'success' : decisive.decline ? 'decline' : 'error');
   return {
     cid,
     segment: opts.segment ?? null,

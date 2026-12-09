@@ -108,7 +108,7 @@ The text could not be read as YAML or JSON. It is not checked further.
 | `HTTP-статус от 100 до 599` | “HTTP status from 100 to 599”. Fix `http` |
 | `HTTP-статус — целое число` | “HTTP status is a whole number”. No fractional part |
 | `код не длиннее … символов` | “Code no longer than … characters”. The limit is 64 characters |
-| `важность: error или ok` | “Severity: error or ok”. Fix `severity` |
+| `важность: error, decline или ok` | “Severity: error, decline or ok”. Fix `severity` |
 | `у системы «…» нет метода …` | “The system has no such method”. The `method` reference must match a method of this system by `http`, `path` and `rpc`. A common cause: `rpc` is forgotten, or the method is described as `'*'` |
 | `правило ошибки с теми же условиями повторяется: та же запись в …` | “An error rule with the same conditions is repeated: the same record is at …”. Same level, `http`, `code` and `text`. `'00'` and `'0'` are one code |
 
@@ -117,7 +117,7 @@ The text could not be read as YAML or JSON. It is not checked further.
 | Message | What to do |
 |---|---|
 | `нужно хотя бы одно условие: HTTP-статус или поле` | “At least one condition is needed: HTTP status or field”. Fill in `when` |
-| `итог: success, error, pending или ignore` | “Outcome: success, error, pending or ignore”. Fix `outcome` or add it |
+| `итог: success, error, decline, pending или ignore` | “Outcome: success, error, decline, pending or ignore”. Fix `outcome` or add it |
 | `начало диапазона больше конца` | “The start of the range is greater than the end”. Swap `from` and `to` |
 | `у условия ровно одна проверка: equals, oneOf, exists или regex` | “A condition has exactly one test: equals, oneOf, exists or regex”. Keep one test per condition. If you need two, write two conditions |
 | `где поле: response или request` | “Where the field is: response or request”. Fix `in`. Conditions have no `query` |
