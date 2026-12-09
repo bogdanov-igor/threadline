@@ -45,6 +45,41 @@ test.describe('сверх предела и повторы', () => {
     await expect(repeats(page)).toHaveCount(0);
   });
 
+  test('пока выбираются самые свежие: спокойная полоса «загружаем», без «Слишком много»; затем итог «последние 200 из 250»', async ({ page }) => {
+    // Промежуточное состояние сервера: подсчёт остановился на пределе в первом часе с конца, выбор самых свежих ещё идёт, newest нет.
+    // Имитация отвечает быстро, поэтому состояние держит перехват, пока проверки не пройдут.
+    let hold = true;
+    await page.route('**/api/searches/*', async (route) => {
+      if (route.request().method() !== 'GET' || !hold) return route.continue();
+      const res = await route.fetch();
+      const real = (await res.json()) as { period: { toMs: number }; newest?: number };
+      const { newest: _newest, ...rest } = real;
+      return route.fulfill({
+        response: res,
+        json: { ...rest, status: 'running', stage: 'count', tooMany: true, found: 250, scannedFromMs: real.period.toMs - 60 * 60 * 1000, progress: { chunksDone: 1, chunksTotal: 6, batchesDone: 0, batchesTotal: 0 }, requests: [], requestsTotal: 0 },
+      });
+    });
+    await page.goto('/pay/demo');
+    const input = page.getByRole('textbox', { name: 'Значения для поиска' });
+    await input.fill(MOCK_POLL.userId);
+    await input.press('Enter');
+    await page.getByRole('group', { name: 'Период' }).getByRole('button', { name: '6 ч', exact: true }).click();
+    await page.getByRole('button', { name: 'Найти', exact: true }).click();
+
+    const picking = page.locator('[data-notice="picking"]');
+    await expect(picking).toContainText('Загружаем самые свежие запросы');
+    await expect(picking).toContainText('За 1 час с конца периода найдено 250 запросов — больше, чем помещается в список.');
+    await expect(page.locator('[data-notice="too-many"]')).toHaveCount(0);
+    await expect(results(page)).not.toContainText('Слишком много');
+    await expect(results(page)).toHaveAttribute('data-status', 'running');
+
+    hold = false;
+    await expect(results(page)).toHaveAttribute('data-status', 'done', { timeout: 20_000 });
+    await expect(picking).toHaveCount(0);
+    await expect(page.locator('[data-notice="too-many"]')).toContainText('Показаны последние 200 из 250 запросов');
+    await expect(results(page)).not.toContainText('Слишком много');
+  });
+
   test('повтор раскрывается и сворачивается с клавиатуры, раскрытым остаётся после возврата со страницы запроса', async ({ page }) => {
     await searchPolls(page);
     const first = repeats(page).first();

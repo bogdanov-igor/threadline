@@ -364,6 +364,11 @@
     "pollFailed": "Could not get the search status.",
     "pollRetrying": "Retrying: the results will update by themselves once the connection is back.",
     "notice": {
+      "picking": {
+        "title": "Loading the newest requests",
+        "text": "{{found}} found in the last {{span}} of the period, more than the list can hold.",
+        "textNoCount": "More requests than the list can hold: log storage would not count them all."
+      },
       "tooMany": {
         "title": "Too many requests",
         "text": "{{found}} found in the last {{span}} of the period, more than the list can hold. Narrow the period or add another value.",

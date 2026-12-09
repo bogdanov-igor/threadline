@@ -42,7 +42,8 @@ export function EnvParts({ parts, names }: PartsProps) {
                   : count;
         const spoken =
           p.status === 'running' || p.tooMany || p.error ? state : t('common.requests', { count: p.requestsTotal });
-        const tone = p.error ? (p.error.code === 'not-configured' ? 'text-warning' : 'text-danger') : p.tooMany && p.requestsTotal === 0 ? 'text-warning' : 'text-muted-foreground';
+        // Жёлтым — только итог «слишком много»: пока среда ищет, самые свежие запросы ещё выбираются.
+        const tone = p.error ? (p.error.code === 'not-configured' ? 'text-warning' : 'text-danger') : p.status !== 'running' && p.tooMany && p.requestsTotal === 0 ? 'text-warning' : 'text-muted-foreground';
         return (
           <li
             key={p.env}

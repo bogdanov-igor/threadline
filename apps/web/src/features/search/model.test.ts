@@ -12,6 +12,7 @@ import {
   errorCount,
   mergeSearchState,
   newestFirst,
+  multiNoticesOf,
   noticesOf,
   periodBody,
   periodFromState,
@@ -177,6 +178,22 @@ describe('сообщения над результатом', () => {
     expect(noticesOf(state({ status: 'failed', error }))).toEqual(['error']);
     expect(noticesOf(state({ status: 'cancelled', requests: [req('a', 1)], requestsTotal: 1 }))).toEqual(['cancelled']);
     expect(noticesOf(state({ truncated: true, requests: [req('a', 1)], requestsTotal: 1 }))).toEqual(['truncated']);
+  });
+  it('предел запросов, самые свежие ещё выбираются: не «слишком много», а выбор; выбраны — итоговое сообщение', () => {
+    const picking = { status: 'running' as const, stage: 'count' as const, tooMany: true, found: 250, scannedFromMs: NOW - H };
+    expect(noticesOf(state(picking))).toEqual(['picking']);
+    // Лимит рядов: сколько всего, неизвестно, но выбор тот же.
+    expect(noticesOf(state({ ...picking, found: null }))).toEqual(['picking']);
+    // Выбор кончился, второй проход читает выбранные.
+    expect(noticesOf(state({ ...picking, stage: 'fetch', newest: 200 }))).toEqual(['too-many']);
+    // Выбор не состоялся (поиск кончился без newest): предупреждение остаётся правдой.
+    expect(noticesOf(state({ tooMany: true, found: 250, scannedFromMs: NOW - H }))).toEqual(['too-many']);
+    expect(noticesOf(state({ status: 'cancelled', tooMany: true, found: 250 }))).toEqual(['too-many', 'cancelled']);
+  });
+  it('несколько сред: выбор самых свежих — у своей среды', () => {
+    const part = (env: string, over: object) => ({ env, status: 'done' as const, stage: 'done' as const, found: 0, tooMany: false, truncated: false, scannedFromMs: NOW - 6 * H, lines: 'unknown' as const, progress: { chunksDone: 6, chunksTotal: 6, batchesDone: 0, batchesTotal: 0 }, requestsTotal: 0, error: null, ...over });
+    const s = state({ status: 'running', envs: [part('a', { status: 'running', stage: 'count', tooMany: true, found: 250 }), part('b', { tooMany: true, found: 300, newest: 200, requestsTotal: 200 })] });
+    expect(multiNoticesOf(s).parts.map((p) => p.notices)).toEqual([['picking'], ['too-many']]);
   });
 });
 
