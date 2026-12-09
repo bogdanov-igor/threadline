@@ -8,7 +8,7 @@ Click the circle with your initials in the top right corner. The menu shows your
 
 ![User menu: name, “Support” role, language, theme, “Sign out”](shot:guide-roles-menu)
 
-Buttons your role does not have simply are not on the screen. This is not a fault.
+Buttons your role does not have are not on the screen at all. This is not a fault.
 
 You cannot change a role in Threadline. The administrator of the sign-in service, for example Keycloak, assigns it. A new role starts working by itself: you do not need to sign in again. If you have several roles, the strongest applies.
 
@@ -90,7 +90,7 @@ Nobody can see the tokens and passwords of the service itself, not even an admin
 
 ## Masks
 
-A mask is asterisks in place of a value. The server applies it before sending data to the browser. So the hidden value is not in the browser either.
+A mask is asterisks in place of a value. The server applies it before sending data to the browser, so the hidden value is not in the browser either.
 
 | What is hidden | How it looks | Who opens it with the button | Who sees it at once |
 |---|---|---|---|

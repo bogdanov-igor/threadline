@@ -5,7 +5,7 @@ Logs have addresses and codes, but no words for people. The catalog stores these
 - what a method is called;
 - what a system is called;
 - what an error means and what to do about it;
-- when to count a response as success and when as an error or a decline.
+- when to count a response as success and when as a failure or a decline.
 
 Search works without the catalog too. But then steps are labeled with addresses, errors are shown as in the log, and the Business role sees general words.
 
@@ -29,7 +29,7 @@ The “Search the catalog” field searches all sections at once.
 
 ## What to do with “Unknown”
 
-Everything that appeared in found requests and is not described gets here. The most frequent items are on top. The number next to the project name in the header counts these rows.
+Everything that appeared in found requests and has no description lands here. The most frequent items are on top. The number next to the project name in the header counts these rows.
 
 ![The “Unknown” section, “Errors” filter: error texts, system, how many times each appeared, buttons in the row](shot:guide-catalog-unknown)
 
@@ -43,7 +43,7 @@ A row has three actions:
 | Crossed-out eye, “Hide” | For noise. The row no longer appears. You can bring it back: turn on “Hidden”. |
 | “Add” | Opens a form already filled with the data of this row. |
 
-A row leaves by itself when a record that describes it appears.
+A row disappears by itself once a record describes it.
 
 The Support role works only with rows about errors. Developer and Analyst describe methods and hosts.
 
@@ -51,7 +51,7 @@ An error on an undescribed system does not appear as a separate row: only the ho
 
 ## How to describe an error
 
-There is one goal: next time a person reads a sentence, not a code.
+Once an error is described, the next person reads a sentence instead of a code.
 
 Before:
 
@@ -96,7 +96,7 @@ The “Where it applies” field decides which steps the record affects. The for
 
 > “General rules” apply to the whole project. The substring is needed so that the record does not fire on another error with the same code. An HTTP status alone is not enough here: all such errors would get the same words, so the form asks for a substring or a code. If the text has a number or another changing value, leave only the constant part in the substring. If the example has hidden values, the field is empty: enter the constant part yourself. It is better to ask a developer to describe the system.
 
-Case, extra spaces and line breaks in a substring do not matter: `error: duplicate key` also finds `ERROR:  duplicate key` and text on two lines.
+Case, extra spaces and line breaks in a substring do not matter: `error: duplicate key` also finds `ERROR:  duplicate key` and text on two lines. The form does not accept a substring with a hidden part, “…” or asterisks: the error text does not have these characters.
 
 ### Other form fields
 
