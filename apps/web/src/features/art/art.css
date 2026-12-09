@@ -1,0 +1,84 @@
+/* Движение рисунков: один раз, при появлении. С prefers-reduced-motion правил нет, рисунок сразу в конечном виде. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Нить рисуется от начала к концу: у пути pathLength="1". */
+  .art-draw {
+    stroke-dasharray: 1;
+    animation: art-draw 1.3s cubic-bezier(0.55, 0, 0.35, 1) var(--d, 0s) both;
+  }
+  .art-pop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: art-pop 0.42s cubic-bezier(0.3, 1.5, 0.55, 1) var(--d, 0s) both;
+  }
+  .art-fade {
+    animation: art-fade 0.45s ease-out var(--d, 0s) both;
+  }
+  .art-rise {
+    animation: art-rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) var(--d, 0s) both;
+  }
+  .art-ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: art-ripple 1.2s ease-out var(--d, 0s) both;
+  }
+}
+
+/* Волна от узла сбоя видна только в движении: без него её нет. */
+.art-ripple {
+  opacity: 0;
+}
+
+@keyframes art-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes art-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes art-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes art-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* До начала волны кольца не видно: задержка показывает первый кадр. */
+@keyframes art-ripple {
+  from {
+    opacity: 0;
+    transform: scale(1);
+  }
+  8% {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}

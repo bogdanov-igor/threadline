@@ -2,7 +2,7 @@
 // Текста провайдера входа и кодов на экранах нет: только свои слова по коду причины.
 import { AUTH_ERROR_REASONS, type AuthErrorReason } from '@threadline/core/access';
 import { VIEW_MODES } from '@threadline/core/view';
-import { ChevronDown, CircleCheck, Clock, Database, DoorOpen, Folder, KeyRound, LogOut, Monitor, Moon, ShieldOff, SlidersHorizontal, Sun, TriangleAlert, UserRound, type LucideIcon } from 'lucide-react';
+import { ChevronDown, CircleCheck, Clock, Database, DoorOpen, Folder, KeyRound, LogOut, Monitor, Moon, SlidersHorizontal, Sun, TriangleAlert, UserRound, type LucideIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive, DropdownMenu as Menu } from 'radix-ui';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -93,10 +93,11 @@ function LogoutButton() {
 
 export function AuthScreen({ screen, name = null, search = window.location.search }: { screen: AuthScreenName; name?: string | null; search?: string }) {
   const { t } = useTranslation();
-  const show = (icon: LucideIcon, tone: 'neutral' | 'danger' | 'warning', title: string, text: ReactNode, action?: ReactNode) => (
+  // «Нет доступа» — рисунком, остальные экраны — значком.
+  const show = (icon: LucideIcon | 'locked', tone: 'neutral' | 'danger' | 'warning', title: string, text: ReactNode, action?: ReactNode) => (
     <ScreenFrame>
       <div data-testid={`auth-screen-${screen}`}>
-        <StateMessage icon={icon} tone={tone} title={title} text={text}>
+        <StateMessage {...(typeof icon === 'string' ? { art: icon } : { icon })} tone={tone} title={title} text={text}>
           {action}
         </StateMessage>
       </div>
@@ -115,7 +116,7 @@ export function AuthScreen({ screen, name = null, search = window.location.searc
     return show(TriangleAlert, 'warning', t('auth.lost.title'), t('auth.lost.text'), <LoginLink>{t('auth.lost.retry')}</LoginLink>);
   }
   return show(
-    ShieldOff,
+    'locked',
     'warning',
     t('auth.noAccess.title'),
     <>
@@ -356,7 +357,7 @@ export function SectionClosed({ toProjects = false }: { toProjects?: boolean }) 
   const { t } = useTranslation();
   return (
     <div data-testid="section-closed">
-      <StateMessage icon={ShieldOff} tone="warning" title={t('auth.closed.title')} text={t('auth.closed.text')}>
+      <StateMessage art="locked" tone="warning" title={t('auth.closed.title')} text={t('auth.closed.text')}>
         <Button asChild>
           {toProjects ? <Link to="/admin/projects">{t('auth.closed.toProjects')}</Link> : <Link to="/">{t('auth.closed.toSearch')}</Link>}
         </Button>

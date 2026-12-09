@@ -79,7 +79,14 @@ export function UnknownSection({ project, snapshot, hidden, hiddenSwitch, availa
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <EmptyList testId="unknown-empty">{hidden ? t('catalog.empty.hidden') : kind !== 'all' || env !== ALL_ENVS ? t('catalog.unknown.emptyFiltered') : t('catalog.unknown.empty')}</EmptyList>
+        // Рисунок «всё узнано» — только у полного списка: за фильтром или скрытыми строками неизвестное может быть.
+        hidden || kind !== 'all' || env !== ALL_ENVS ? (
+          <EmptyList testId="unknown-empty">{hidden ? t('catalog.empty.hidden') : t('catalog.unknown.emptyFiltered')}</EmptyList>
+        ) : (
+          <EmptyList testId="unknown-empty" art="all-known">
+            {t('catalog.unknown.empty')}
+          </EmptyList>
+        )
       ) : (
         <>
           <ZoneTable

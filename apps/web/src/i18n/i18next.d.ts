@@ -1,4 +1,5 @@
 import 'i18next';
+import type art from '../features/art/ru.json';
 import type auth from '../features/auth/ru.json';
 import type business from '../features/business/ru.json';
 import type catalog from '../features/catalog/ru.json';
@@ -25,6 +26,6 @@ declare module 'i18next' {
     defaultNS: 'translation';
     // Строки страниц проектов и редактора справочника лежат в их ленивых чанках: основной чанк от них не растёт.
     // Разделы, которые есть и в главном файле, пересечены только на своём уровне: пересечение всего файла упиралось в предел tsc TS2589.
-    resources: { translation: Omit<typeof ru, 'catalog' | 'operation'> & { auth: typeof auth; business: typeof business; projects: typeof projects; 'project-file': typeof projectFile; catalog: (typeof ru)['catalog'] & typeof catalog; docs: typeof docs; digest: typeof digest; share: typeof share; settings: typeof settings; tools: typeof tools; shell: typeof shell; help: typeof help; keys: typeof keys; report: typeof report; operation: (typeof ru)['operation'] & typeof operation; service: typeof service; extras: typeof extras; local: typeof local } };
+    resources: { translation: Omit<typeof ru, 'catalog' | 'operation'> & { auth: typeof auth; business: typeof business; projects: typeof projects; 'project-file': typeof projectFile; catalog: (typeof ru)['catalog'] & typeof catalog; docs: typeof docs; digest: typeof digest; share: typeof share; settings: typeof settings; tools: typeof tools; shell: typeof shell; help: typeof help; keys: typeof keys; report: typeof report; operation: (typeof ru)['operation'] & typeof operation; service: typeof service; extras: typeof extras; local: typeof local; art: typeof art } };
   }
 }

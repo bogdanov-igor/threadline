@@ -2,7 +2,7 @@
 // Сначала словами — сколько обращений и сбоев, что не удаётся чаще всего и какая часть периода прочитана, затем таблица.
 import { timeZoneOffsetLabel } from '@threadline/core';
 import { DEFAULT_DIGEST_PERIOD, DIGEST_FAILURES, DIGEST_PERIOD_LIST, isDigestPeriod, type DigestPeriod, type DigestRow, type DigestState } from '@threadline/core/digest';
-import { ArrowLeft, Download, Layers, Loader2, PauseCircle, RotateCcw, ServerCrash, Waypoints } from 'lucide-react';
+import { ArrowLeft, ChartColumn, Download, Loader2, PauseCircle, RotateCcw, ServerCrash } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
@@ -73,7 +73,7 @@ function DigestPage({ selection }: { selection: Selection }) {
   if (selection.envs) {
     return (
       <Page>
-        <StateMessage icon={Layers} title={t('digest.multi.title')} text={t('digest.multi.text')}>
+        <StateMessage art="stands" title={t('digest.multi.title')} text={t('digest.multi.text')}>
           {toSearch}
         </StateMessage>
       </Page>
@@ -82,7 +82,7 @@ function DigestPage({ selection }: { selection: Selection }) {
   if (env.kind === 'pr-stands') {
     return (
       <Page>
-        <StateMessage icon={Layers} title={t('digest.stands.title')} text={t('digest.stands.text')}>
+        <StateMessage art="stands" title={t('digest.stands.title')} text={t('digest.stands.text')}>
           {toSearch}
         </StateMessage>
       </Page>
@@ -146,8 +146,14 @@ function DigestBody({ selection, period, onPeriod }: { selection: Selection; per
       </Link>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-title font-semibold tracking-[-0.01em] text-heading">
-            {t('digest.title')} <span className="font-normal text-muted-foreground">· {env.name}</span>
+          <h1 className="flex min-w-0 items-center gap-2.5 text-title font-semibold tracking-[-0.01em] text-heading">
+            {/* Тот же значок, что у ссылки на сводку со стартовой страницы, на плашке, как у карточек примеров. В строке заголовка: ширина блока не растёт. */}
+            <span aria-hidden className="flex size-[26px] shrink-0 items-center justify-center rounded-[8px] bg-accent text-primary">
+              <ChartColumn className="size-4" />
+            </span>
+            <span className="min-w-0">
+              {t('digest.title')} <span className="font-normal text-muted-foreground">· {env.name}</span>
+            </span>
           </h1>
           <p className="max-w-[720px] text-[13.5px] leading-5 text-foreground-2">{t('digest.intro')}</p>
         </div>
@@ -324,7 +330,7 @@ export function DigestResult({ s, selection }: { s: DigestState; selection: Sele
           </p>
         )}
       </div>
-      {s.totals.total === 0 ? <StateMessage icon={Waypoints} title={t('digest.empty.title')} text={t('digest.empty.text')} /> : <Table s={s} selection={selection} />}
+      {s.totals.total === 0 ? <StateMessage art="summary-empty" title={t('digest.empty.title')} text={t('digest.empty.text')} /> : <Table s={s} selection={selection} />}
     </>
   );
 }

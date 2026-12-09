@@ -90,6 +90,8 @@ export default [
     viewport: { width: 1280, height: 470 },
     async actions(page) {
       await page.getByTestId('search-example').first().waitFor();
+      // Рисунок пути запроса приходит ленивым чанком: снимок только с ним.
+      await page.locator('[data-art="hero"] svg').waitFor();
       await mark(page, [
         [page.getByTestId('project-menu'), '1', 'right', [10, 0]],
         [page.getByTestId('header-help'), '2', 'below', [0, 6]],
@@ -160,6 +162,8 @@ export default [
     ...SUPPORT,
     viewport: { width: 1280, height: 640 },
     async actions(page) {
+      // Окно периода открывается над рисунком стартовой страницы: в поле вокруг окна он уже на месте.
+      await page.locator('[data-art="hero"] svg').waitFor();
       await page.getByRole('group', { name: 'Период' }).getByRole('button', { name: 'Свой' }).click();
       const dialog = page.getByRole('dialog').first();
       await dialog.getByText('Вокруг времени').click();
@@ -222,6 +226,8 @@ export default [
     viewport: { width: 1280, height: 400 },
     async actions(page) {
       await search(page, ['nothing-here-zzz'], '1 ч');
+      // Карточка с рисунком выше окна: снимок прокручивает страницу, и под указателем у «Найти» оказалась бы кнопка «Обновить».
+      await page.mouse.move(640, 700);
     },
     crop: (page) => page.getByTestId('search-results'),
   },
@@ -478,6 +484,8 @@ export default [
     ...SUPPORT,
     viewport: { width: 1280, height: 360 },
     async actions(page) {
+      // Меню открывается над рисунком стартовой страницы: в поле вокруг меню он уже на месте.
+      await page.locator('[data-art="hero"] svg').waitFor();
       await page.getByTestId('user-menu').click();
       await page.waitForTimeout(300);
     },

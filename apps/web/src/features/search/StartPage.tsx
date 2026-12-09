@@ -5,6 +5,7 @@ import { ArrowRight, ChartColumn, CreditCard, Fingerprint, Hash, Phone, Type, ty
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { Art } from '@/features/art/slot.tsx';
 import { LocalStorageCallout } from '@/features/local/slot.tsx';
 import { selectionEnvs, summaryPath, type Selection } from '@/lib/selection.ts';
 import { cn } from '@/lib/utils.ts';
@@ -88,16 +89,20 @@ export function StartPage({ c }: { c: SearchController }) {
       {/* Первым: демо-проект с выдуманными записями — это нужно знать до щелчка по примеру. */}
       <LocalStorageCallout />
       {!unavailable && (
-        <div className="flex flex-col gap-1.5" data-testid="start-intro">
-          <h2 className="text-[22px] leading-7 font-semibold tracking-[-0.01em] text-balance text-heading">{t('search.start.title')}</h2>
-          <p className="max-w-[720px] text-foreground-2">{t('search.start.text')}</p>
-          {summary && (
-            <Link to={summary} className="group mt-1 inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-primary underline-offset-2 hover:underline" data-testid="start-summary">
-              <ChartColumn className="size-4" aria-hidden />
-              {t('search.start.summary')}
-              <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
-            </Link>
-          )}
+        <div className="flex items-center gap-10">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-testid="start-intro">
+            <h2 className="text-[22px] leading-7 font-semibold tracking-[-0.01em] text-balance text-heading">{t('search.start.title')}</h2>
+            <p className="max-w-[720px] text-foreground-2">{t('search.start.text')}</p>
+            {summary && (
+              <Link to={summary} className="group mt-1 inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-primary underline-offset-2 hover:underline" data-testid="start-summary">
+                <ChartColumn className="size-4" aria-hidden />
+                {t('search.start.summary')}
+                <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </Link>
+            )}
+          </div>
+          {/* Путь запроса рисунком: от 1024px справа от текста, уже — места нет, текст важнее. */}
+          <Art name="hero" className="hidden aspect-[520/160] w-[clamp(360px,38vw,600px)] lg:block" />
         </div>
       )}
       {examples.length > 0 && <Examples c={c} examples={examples} disabled={unavailable || c.starting} />}

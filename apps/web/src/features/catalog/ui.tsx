@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu.tsx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select.tsx';
 import { SidePanel } from '@/components/ui/side-panel.tsx';
+import { Art, type ArtName } from '@/features/art/slot.tsx';
 import { cn } from '@/lib/utils.ts';
 import type { VError } from './validate.ts';
 
@@ -423,10 +424,11 @@ export function MenuItem({ icon: Icon, children, ...props }: ComponentProps<type
   );
 }
 
-/** Пустой список: строка текста и действия, высотой в одну-две строки списка. */
-export function EmptyList({ children, actions, testId }: { children: ReactNode; actions?: ReactNode; testId?: string }) {
+/** Пустой список: строка текста и действия, высотой в одну-две строки списка. art — рисунок над текстом там, где пустота — хорошая новость. */
+export function EmptyList({ children, actions, testId, art }: { children: ReactNode; actions?: ReactNode; testId?: string; art?: ArtName }) {
   return (
     <Card className="flex min-h-28 flex-col items-center justify-center gap-3 px-4 py-6 text-center" data-testid={testId}>
+      {art && <Art name={art} className="h-[72px] w-[112px]" />}
       <p className="max-w-prose text-muted-foreground">{children}</p>
       {actions && <div className="flex flex-wrap justify-center gap-2">{actions}</div>}
     </Card>

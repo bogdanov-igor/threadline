@@ -13,7 +13,7 @@ import { StatusChip } from '@/components/ui/chip.tsx';
 import { Input } from '@/components/ui/input.tsx';
 import { Segmented } from '@/components/ui/segmented.tsx';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
-import { Notice } from '@/features/catalog/ui.tsx';
+import { EmptyList, Notice } from '@/features/catalog/ui.tsx';
 import { languageOf } from '@/i18n/languages.ts';
 import { cn } from '@/lib/utils.ts';
 import { checkStorage, StorageApiError, useDeleteStorage, useLocalStorages, useSaveStorage } from './api.ts';
@@ -143,7 +143,9 @@ export default function StoragesPage() {
             <Button onClick={() => void list.refetch()}>{t('states.retry')}</Button>
           </StateMessage>
         ) : list.data.storages.length === 0 ? (
-          <Notice testId="local-storages-empty">{t('local.list.empty')}</Notice>
+          <EmptyList testId="local-storages-empty" art="storage">
+            {t('local.list.empty')}
+          </EmptyList>
         ) : (
           <Card className="min-w-0 overflow-hidden">
             <ul data-testid="local-storages-list">

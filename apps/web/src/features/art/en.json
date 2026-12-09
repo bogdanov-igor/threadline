@@ -1,0 +1,11 @@
+{
+  "hero": {
+    "app": "App",
+    "gateway": "Gateway",
+    "service": "Service",
+    "external": "External system",
+    "ms": "{{n}} ms",
+    "s": "{{n}} s",
+    "cause": "No response"
+  }
+}

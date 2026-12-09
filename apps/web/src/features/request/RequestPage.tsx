@@ -1,7 +1,7 @@
 import { buildTrace, decisiveReason, type OperationKey, type RequestDetail, type RequestStatus, type RequestSummary, type SearchState, type Trace, type ViewRecord } from '@threadline/core/search';
 import { buildFlowGraph, logsByStep, recordError, stepGroups, stepOrder, type OperationView } from '@threadline/core/flow';
 import { anyDetailBlock, blockVisible, shownTab, visibleTabs, type RequestTab } from '@threadline/core/view';
-import { ArrowLeft, ChevronDown, CircleCheck, CircleX, Ellipsis, FileQuestion, Info, PanelRightOpen, RotateCcw, Search, ServerCrash, Unlink } from 'lucide-react';
+import { ArrowLeft, ChevronDown, CircleCheck, CircleX, Ellipsis, Info, PanelRightOpen, RotateCcw, Search, ServerCrash, Unlink } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { Fragment, lazy, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -277,7 +277,7 @@ function RequestView({
     const e = detail.error;
     if (e instanceof ApiError && e.code === 'request-not-found') {
       body = (
-        <StateMessage icon={FileQuestion} tone="warning" title={t('request.notFound.title')} text={t('request.notFound.text', { count: project.retentionDays })}>
+        <StateMessage art="empty" tone="warning" title={t('request.notFound.title')} text={t('request.notFound.text', { count: project.retentionDays })}>
           {toSearch}
         </StateMessage>
       );
