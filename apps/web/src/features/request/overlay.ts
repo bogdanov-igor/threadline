@@ -9,11 +9,12 @@ export type RevealOverlay = ReadonlyMap<string, OpenRecord>;
 /** Открытые значения показа: на странице поиска провайдера нет. */
 export const RevealContext = createContext<RevealOverlay | null>(null);
 
-/** Копия записи с содержимым из ответа показа, иначе из поля open, иначе сама запись. */
+/** Копия записи с содержимым из ответа показа, иначе из поля open, иначе сама запись. Подпись «Скрыто маской» — того же содержимого. */
 export function withRevealed(record: ViewRecord, overlay: RevealOverlay | null): ViewRecord {
   const o = overlay?.get(record.id) ?? record.open;
   if (!o) return record;
-  return { ...record, http: record.http ? { ...record.http, uri: o.uri } : record.http, sections: o.sections, raw: o.raw };
+  const { masked: _masked, ...rest } = record;
+  return { ...rest, http: record.http ? { ...record.http, uri: o.uri } : record.http, sections: o.sections, raw: o.raw, ...(o.masked ? { masked: o.masked } : {}) };
 }
 
 /** Часть записей страницы не нашлась в ответе показа: новое чтение вернуло другой набор. */

@@ -19,6 +19,7 @@ import { useMedia } from '@/lib/use-media.ts';
 import { cn } from '@/lib/utils.ts';
 import { CodeBody, CodeModeContext, HitCount, ModeSwitch, useCode, type CodeSource } from './CodeView.tsx';
 import type { DataItem, DataKey, DataPart } from './code-window.ts';
+import { FoldAllButton } from './FoldedCode.tsx';
 import { HitsContext, RevealContext } from './overlay.ts';
 import { bodyMeta, dataHits, partText, stepDataItems, stepOutcomeView, stepSystemLabel, stepTitle, stepWindowBlock } from './StepDetails.tsx';
 import { neighbourStep, stepBlocks, type OutcomeTone } from './trace-model.ts';
@@ -102,6 +103,8 @@ function Viewer({ stepId, trace, byId, steps, stepNumber, timeZone, item, onItem
   });
   const go = (delta: 1 | -1) => {
     if (total === 0) return;
+    // Совпадение в области, которую свернули вручную, раскрывается: отметки идут по порядку.
+    code.fold.showHits();
     moved.current = true;
     setHit((h) => (Math.min(h, total - 1) + delta + total) % total);
   };
@@ -239,6 +242,7 @@ function Viewer({ stepId, trace, byId, steps, stepNumber, timeZone, item, onItem
                   <ChevronDown aria-hidden />
                 </Button>
               </label>
+              {block && !block.empty && !code.page && <FoldAllButton fold={code.fold} className="size-[30px]" />}
               {block && !block.empty && !code.page && !code.longLine && (
                 <Tooltip content={t('record.wrap')}>
                   <Button type="button" variant="ghost" size="icon" className={cn('size-[30px]', wrap && 'bg-sunk')} aria-pressed={wrap} aria-label={t('record.wrap')} onClick={() => setWrap(!wrap)}>

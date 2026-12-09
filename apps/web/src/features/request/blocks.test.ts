@@ -83,6 +83,26 @@ describe('блоки записи', () => {
   it('тело, которое не форматируется, показывается как есть', () => {
     expect(safeFormat('{не json').text).toBe('{не json');
   });
+
+  it('обрезанный JSON: отступы по скобкам и пометка, «Как в логе» — тело как записано', () => {
+    const body = '{"result":"error","error":{"code":15,"message":"обре';
+    const b = recordBlocks(rec({ kind: 'response', http: { ...http, status: 502 }, sections: { headers: null, body, payload: null, context: null } }))[0]!;
+    expect(b).toMatchObject({ name: 'response', lang: 'json', rough: true, raw: body });
+    expect(b.text.split('\n')).toHaveLength(5);
+  });
+
+  it('подпись маски: у тела и payload свои виды, незнакомый код пропущен; вложенное тело с маской получает виды тела', () => {
+    const body = JSON.stringify({ inner: JSON.stringify({ phone: '+********0101', a: 1 }), clean: JSON.stringify({ b: 2 }) });
+    const b = recordBlocks(rec({ kind: 'send', http, sections: { headers: null, body, payload: { x: '***' }, context: null }, masked: { body: ['phone', 'nope' as never], payload: ['card_token'] } }));
+    const own = b.find((x) => x.name === 'body')!;
+    expect(own.masked).toEqual(['phone']);
+    expect(own.nested!.items.map((n) => [n.path, n.masked])).toEqual([
+      ['inner', ['phone']],
+      ['clean', undefined],
+    ]);
+    expect(b.find((x) => x.name === 'payload')!.masked).toEqual(['card_token']);
+    expect(recordBlocks(rec({ kind: 'send', http, sections: { headers: null, body: '{"a":1}', payload: null, context: null } })).find((x) => x.name === 'body')).not.toHaveProperty('masked');
+  });
 });
 
 describe('видимые блоки: одна таблица для панели шага и для записей', () => {

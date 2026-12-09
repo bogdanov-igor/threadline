@@ -189,6 +189,14 @@ export interface ViewRecord {
   axisEndMs?: number;
   /** Содержимое с открытым выключенным видом и видами, открытыми пользователю сразу. Читают только блоки подробностей. */
   open?: OpenContent | null;
+  /** Какие виды маски скрыли что-то в теле и payload этой записи: подпись под телом. Нет поля — ничего не скрыто. */
+  masked?: MaskedKinds;
+}
+
+/** Виды маски по частям записи: только коды в порядке таблицы видов, без значений, мест и счётчиков. Нет части — в ней ничего не скрыто. */
+export interface MaskedKinds {
+  body?: MaskKind[];
+  payload?: MaskKind[];
 }
 
 export interface RequestDetail {
@@ -226,6 +234,7 @@ export type SearchErrorCode =
 
 export type { OpenContent, OpenRecord } from './mask-pass.ts';
 import type { OpenContent, OpenRecord } from './mask-pass.ts';
+import type { MaskKind } from './mask-kinds.ts';
 export type { OperationKey } from '../flow/facts.ts';
 export type { OperationView } from '../flow/operation.ts';
 import type { OperationKey } from '../flow/facts.ts';

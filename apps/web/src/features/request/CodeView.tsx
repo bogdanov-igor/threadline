@@ -1,5 +1,5 @@
 import { ChevronRight, Maximize2 } from 'lucide-react';
-import { findHtml, type HtmlFind } from '@threadline/core/search';
+import { findHtml, isMaskKind, type HtmlFind, type MaskKind } from '@threadline/core/search';
 import { createContext, lazy, Suspense, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button.tsx';
@@ -14,6 +14,7 @@ import { useView } from '@/features/view/context.tsx';
 import { BlockMemoryContext, blockKind } from './block-memory.ts';
 import type { NestedList } from './blocks.ts';
 import { CodeWindowContext, type WindowTarget } from './code-window.ts';
+import { FoldAllButton, foldHandlers, keepOneTabStop, renderFolded, useFold } from './FoldedCode.tsx';
 import { NestedBlocks } from './NestedBlocks.tsx';
 import { HitsContext } from './overlay.ts';
 
@@ -47,6 +48,10 @@ export interface CodeViewProps {
   reasonAt?: number | null;
   /** Какой это блок для большого окна; нет — кнопки окна нет. */
   target?: WindowTarget;
+  /** JSON или XML не разобран: показан с отступами по скобкам, под кодом пометка. */
+  rough?: boolean | undefined;
+  /** Виды маски, скрытые в этом теле: подпись под кодом. */
+  masked?: readonly MaskKind[] | undefined;
 }
 
 /** Блок с кодом не ниже шапки и пяти строк по 19 px с полями. В узкой панели кнопки уходят на вторую строку шапки: места нужно больше. */
@@ -78,10 +83,15 @@ export interface CodeSource {
   raw?: string | null;
   empty?: boolean;
   reasonAt?: number | null | undefined;
+  rough?: boolean | undefined;
+  masked?: readonly MaskKind[] | undefined;
 }
 
+const NO_KINDS: readonly MaskKind[] = [];
+
 /** Что показывает код блока: общее у блока панели и большого окна. Те же пределы подсветки и совпадений. */
-export function useCode({ name, text, lang, raw = null, empty = false, reasonAt = null }: CodeSource, initial?: CodeChoice) {
+export function useCode({ name, text, lang, raw = null, empty = false, reasonAt = null, rough = false, masked = NO_KINDS }: CodeSource, initial?: CodeChoice) {
+  const { t } = useTranslation();
   const shared = useContext(CodeModeContext);
   const forms = useContext(HitsContext);
   const { mode: viewMode, view: settings } = useView();
@@ -106,14 +116,25 @@ export function useCode({ name, text, lang, raw = null, empty = false, reasonAt 
   // Строка причины ищется в отформатированном виде; «как в логе» тело одной строкой.
   const reasonShown = reasonAt === null ? null : asLogged ? 0 : reasonAt;
   const numbered = !big && name !== 'request';
-  const content = useMemo(() => (big ? renderPlain(view, hits) : renderTokens(view, viewLang, hits, numbered, reasonShown)), [big, view, viewLang, hits, numbered, reasonShown]);
+  // Свёртка — в отформатированном виде с номерами строк. «Как в логе» показывает тело как записано, большое тело — без разбора.
+  const fold = useFold(view, viewLang, numbered && !asLogged && !empty, hits, reasonShown);
+  const { regions, collapsed, hitLines } = fold;
+  const pieces = useMemo(() => (big ? null : withHits(highlight(view, viewLang), hits)), [big, view, viewLang, hits]);
+  const content = useMemo(() => {
+    if (pieces === null) return renderPlain(view, hits);
+    if (regions.length > 0) return renderFolded(pieces, reasonShown, { regions, collapsed, hitLines }, t);
+    return numbered ? renderNumbered(pieces, reasonShown) : renderPieces(pieces);
+  }, [pieces, view, hits, numbered, reasonShown, regions, collapsed, hitLines, t]);
   const choice: CodeChoice = page ? 'page' : asLogged ? 'raw' : 'pretty';
   const choose = (next: CodeChoice) => {
     setShowPage(next === 'page');
     if (next !== 'page') setMode(next);
   };
-  // Копирование берёт то, что на экране: в виде страницы это строка с ней и текстом вокруг.
-  return { mode, setMode, canToggle, asLogged, html, page, choice, choose, setShowPage, view, copyText: page ? html.source : view, big, longLine, first: hits?.ranges[0]?.[0] ?? null, count: hits?.count ?? 0, capped: hits ? hits.count > hits.ranges.length : false, reasonShown, numbered, content };
+  const kinds = useMemo(() => masked.filter(isMaskKind), [masked]);
+  // Пометка «не разобран» — у отформатированного вида: «Как в логе» показывает тело как записано.
+  const roughOf: 'json' | 'xml' | null = rough && !asLogged && !empty ? (viewLang === 'xml' ? 'xml' : 'json') : null;
+  // Копирование берёт то, что на экране: в виде страницы это строка с ней и текстом вокруг. Свёрнутое копируется целиком.
+  return { mode, setMode, canToggle, asLogged, html, page, choice, choose, setShowPage, view, copyText: page ? html.source : view, big, longLine, first: hits?.ranges[0]?.[0] ?? null, count: hits?.count ?? 0, capped: hits ? hits.count > hits.ranges.length : false, reasonShown, numbered, content, fold, rough: roughOf, masked: empty ? NO_KINDS : kinds };
 }
 
 export type Code = ReturnType<typeof useCode>;
@@ -122,8 +143,9 @@ export type Code = ReturnType<typeof useCode>;
 export function CodeBody({ code, empty, wrap, active, fill = false, className }: { code: Code; empty: boolean; wrap: boolean; /** Блок раскрыт. */ active: boolean; fill?: boolean; className?: string }) {
   const { t } = useTranslation();
   const preRef = useRef<HTMLPreElement>(null);
-  const { first, view, reasonShown, numbered, big, longLine, content } = code;
+  const { first, view, reasonShown, numbered, big, longLine, content, fold } = code;
   const wrapped = wrap && !longLine;
+  useLayoutEffect(() => keepOneTabStop(preRef.current));
   useLayoutEffect(() => {
     const pre = preRef.current;
     if (!pre || pre.clientHeight === 0) return;
@@ -157,19 +179,37 @@ export function CodeBody({ code, empty, wrap, active, fill = false, className }:
         ref={preRef}
         tabIndex={0}
         className={cn('max-h-[480px] overflow-auto', codeAreaClass(numbered, wrapped), fill && 'work:max-h-none work:min-h-0 work:flex-1', className)}
+        {...(fold.regions.length > 0 ? foldHandlers(fold) : {})}
       >
         <code className={codeInnerClass(numbered, wrapped)}>{content}</code>
       </pre>
-      {big && <p className="shrink-0 border-t border-border px-3 py-1.5 text-[12px] text-muted-foreground">{t('code.tooBig')}</p>}
-      {longLine && <p className="shrink-0 border-t border-border px-3 py-1.5 text-[12px] text-muted-foreground" data-testid="code-long-line">{t('code.longLine')}</p>}
+      {big && <p className={NOTE}>{t('code.tooBig')}</p>}
+      {longLine && (
+        <p className={NOTE} data-testid="code-long-line">
+          {t('code.longLine')}
+        </p>
+      )}
+      {code.rough && (
+        <p className={NOTE} data-testid="code-rough">
+          {t(`code.rough.${code.rough}`)}
+        </p>
+      )}
+      {code.masked.length > 0 && (
+        <p className={NOTE} data-testid="code-masked">
+          {t('code.masked', { kinds: code.masked.map((k) => t(`request.reveal.kind.${k}`)).join(', ') })}
+        </p>
+      )}
     </>
   );
 }
 
+/** Пометка под кодом: предел подсветки, длинные строки, тело не разобрано, что скрыто маской. */
+const NOTE = 'shrink-0 border-t border-border px-3 py-1.5 text-[12px] text-muted-foreground';
+
 /** Блок кода: подсветка, «форматировано / как в логе», «Копировать» текущего вида, перенос строк, вложенные тела под ним. */
-export function CodeView({ name, title, text, lang, raw = null, empty = false, defaultOpen = true, nested, forceOpen = false, summary, fill = false, reasonAt = null, target }: CodeViewProps) {
+export function CodeView({ name, title, text, lang, raw = null, empty = false, defaultOpen = true, nested, forceOpen = false, summary, fill = false, reasonAt = null, target, rough, masked }: CodeViewProps) {
   const { t } = useTranslation();
-  const code = useCode({ name, text, lang, raw, empty, reasonAt });
+  const code = useCode({ name, text, lang, raw, empty, reasonAt, rough, masked });
   const { canToggle, asLogged, html, page, choice, choose, copyText, count, capped, longLine } = code;
   const [wrap, setWrap] = useState(true);
   const id = useId();
@@ -219,6 +259,7 @@ export function CodeView({ name, title, text, lang, raw = null, empty = false, d
           {/* Кнопки — одной группой: в узкой панели они уходят на вторую строку целиком, а заголовок не сжимается до буквы. */}
           <div className={cn('ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1', fill && 'work:@max-[445px]:gap-0.5')} data-testid="code-controls">
             {open && (canToggle || html) && <ModeSwitch value={choice} raw={canToggle} page={html !== null} onChange={choose} className={fill ? 'work:@max-[445px]:[&_button]:px-1.5' : undefined} />}
+            {open && !empty && !page && <FoldAllButton fold={code.fold} />}
             {open && !empty && !page && !longLine && <WrapButton wrap={wrap} onChange={setWrap} />}
             {/* В панели шага подпись только для чтения с экрана: место занимает код. */}
             {(open || !fill) && <CopyCodeButton text={copyText} title={title} disabled={empty} hideLabel={fill} />}
@@ -242,11 +283,6 @@ export function CodeView({ name, title, text, lang, raw = null, empty = false, d
 
 /** Токены с отметками совпадений: отметка стоит внутри токена. */
 const withHits = (tokens: readonly Piece[], hits: Hits | null): readonly Piece[] => (hits && hits.ranges.length > 0 ? applyHits(tokens, hits.ranges) : tokens);
-
-function renderTokens(text: string, lang: HighlightLang, hits: Hits | null, numbered = false, reasonAt: number | null = null): ReactNode[] {
-  const pieces = withHits(highlight(text, lang), hits);
-  return numbered ? renderNumbered(pieces, reasonAt) : renderPieces(pieces);
-}
 
 /** Большое тело без токенов: одна строка, разрезанная только по участкам. */
 function renderPlain(text: string, hits: Hits | null): ReactNode {

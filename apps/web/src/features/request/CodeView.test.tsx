@@ -252,3 +252,62 @@ describe('кнопка большого окна и память блоков п
     }
   });
 });
+
+describe('свёртка, тело не разобрано, подпись маски', () => {
+  /** Тело длиннее экрана: глубокий объект и длинный массив. */
+  const deep = { order: { id: 7, client: { card: { token: 'tok', exp: '12/30' }, docs: { kind: 'x' }, name: 'A' }, meta: { v: 1 } }, items: Array.from({ length: 25 }, (_, i) => ({ n: i })) };
+  const body = JSON.stringify(deep);
+  const pretty = formatBody(body).text;
+  const view = (over: Partial<CodeViewProps> = {}) => html({ name: 'response', title: 'Тело', text: pretty, lang: 'json', raw: body, ...over });
+
+  it('глубже второго уровня и длинный массив свёрнуты отметкой, корень и верхние поля видны', () => {
+    const out = view();
+    expect(out).toContain('… 2 поля');
+    expect(out).toContain('… 25 элементов');
+    expect(out).toContain('aria-label="Развернуть: 2 поля"');
+    expect(out).toContain('aria-label="Свернуть: 2 поля"');
+    expect(out).not.toContain('&quot;token&quot;');
+    expect(out).toContain('data-testid="code-fold-all"');
+    expect(out).toContain('aria-label="Развернуть всё"');
+    // Одна кнопка свёртки в порядке Tab.
+    expect(out.match(/data-fold="\d+" tabindex="0"/g)).toHaveLength(1);
+  });
+
+  it('«Как в логе» не сворачивается; короткое тело не сворачивается само', () => {
+    expect(html({ name: 'response', title: 'Тело', text: pretty, lang: 'json', raw: body }, 'raw')).not.toContain('fold-marker');
+    const short = formatBody(JSON.stringify({ a: { b: { c: { d: 1 } } } })).text;
+    expect(html({ name: 'response', title: 'Тело', text: short, lang: 'json' })).not.toContain('fold-marker');
+  });
+
+  it('совпадение раскрывает область, в которой стоит', () => {
+    const out = renderToStaticMarkup(
+      <TooltipProvider>
+        <CodeModeContext.Provider value={{ mode: 'pretty', setMode: () => {} }}>
+          <HitsContext.Provider value={compileForms([{ kind: 'text', display: 'tok' }])}>
+            <CodeView name="response" title="Тело" text={pretty} lang="json" raw={body} />
+          </HitsContext.Provider>
+        </CodeModeContext.Provider>
+      </TooltipProvider>,
+    );
+    expect(out).toContain('<mark class="search-hit">tok</mark>');
+    expect(out).not.toContain('… 2 поля');
+    expect(out).toContain('… 25 элементов');
+  });
+
+  it('тело не разобрано: пометка в отформатированном виде, в «Как в логе» её нет', () => {
+    const cut = '{"order":{"id":7,"client":{"name":"A';
+    const f = formatBody(cut);
+    expect(f.rough).toBe(true);
+    const props = { name: 'response', title: 'Тело', text: f.text, lang: 'json' as const, raw: cut, rough: true };
+    expect(html(props)).toContain('JSON не разобран, показан с отступами по скобкам.');
+    expect(html(props, 'raw')).not.toContain('code-rough');
+    expect(html({ ...props, lang: 'xml', text: '<a>\n  <b>' })).toContain('XML не разобран, показан с отступами по тегам.');
+  });
+
+  it('подпись маски: виды словами по порядку, незнакомый код пропущен; пустое тело и тело без видов — без подписи', () => {
+    expect(view({ masked: ['card_token', 'phone', 'nope' as never] })).toContain('Скрыто маской: токен карты, телефон.');
+    expect(html({ name: 'response', title: 'Тело', text: pretty, lang: 'json', raw: body, masked: ['card_token'] }, 'raw')).toContain('Скрыто маской: токен карты.');
+    expect(view()).not.toContain('code-masked');
+    expect(view({ masked: ['phone'], empty: true, text: '', raw: null })).not.toContain('code-masked');
+  });
+});

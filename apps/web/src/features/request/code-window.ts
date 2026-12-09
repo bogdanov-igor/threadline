@@ -1,5 +1,5 @@
 // Какой блок показывает большое окно кода. Окно закреплено за блоком, из которого открыто: содержимое находится заново на каждый режим, показ и обновление записей, но не на смену шага.
-import type { ViewRecord } from '@threadline/core/search';
+import type { MaskKind, ViewRecord } from '@threadline/core/search';
 import type { ViewMode, ViewSettings } from '@threadline/core/view';
 import { createContext, type ReactNode } from 'react';
 import { recordCatalog } from '@/features/catalog/names.ts';
@@ -43,6 +43,10 @@ export interface WindowBlock {
   backLabel: string | null;
   summary?: ReactNode;
   reasonAt?: number | null;
+  /** JSON или XML не разобран: отступы по скобкам. */
+  rough?: boolean | undefined;
+  /** Виды маски, скрытые в этом теле. */
+  masked?: readonly MaskKind[] | undefined;
 }
 
 /** Откуда блок для заголовка окна. */
@@ -84,12 +88,12 @@ export const DataViewerContext = createContext<DataViewerApi | null>(null);
 export const PanelStepContext = createContext<string | null>(null);
 
 /** Вложенное тело блока или сам блок: то, что показывает панель. */
-export function blockOrNested(block: Block, owner: string, target: WindowTarget, base: Omit<WindowBlock, 'id' | 'name' | 'text' | 'lang' | 'raw' | 'empty'>): WindowBlock | null {
+export function blockOrNested(block: Block, owner: string, target: WindowTarget, base: Omit<WindowBlock, 'id' | 'name' | 'text' | 'lang' | 'raw' | 'empty' | 'rough' | 'masked'>): WindowBlock | null {
   if (target.nested === null) {
-    return { id: `${owner}|${block.name}`, name: block.name, text: block.text, lang: block.lang, raw: block.raw, empty: block.empty, ...base };
+    return { id: `${owner}|${block.name}`, name: block.name, text: block.text, lang: block.lang, raw: block.raw, empty: block.empty, rough: block.rough, masked: block.masked, ...base };
   }
   const n = block.nested?.items.find((x) => x.path === target.nested);
-  return n ? { id: `${owner}|${block.name}|${n.path}`, name: 'nested', title: n.title, text: n.text, lang: n.lang, raw: null, empty: false, place: base.place, tab: base.tab, backLabel: base.backLabel } : null;
+  return n ? { id: `${owner}|${block.name}|${n.path}`, name: 'nested', title: n.title, text: n.text, lang: n.lang, raw: null, empty: false, masked: n.masked, place: base.place, tab: base.tab, backLabel: base.backLabel } : null;
 }
 
 /** Запись одной строкой, теми же словами, что в её заголовке. В «Кратко» система и название или шаблон пути: метода, хоста и статуса нет. */
