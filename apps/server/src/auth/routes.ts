@@ -7,6 +7,7 @@ import fastifySession from '@fastify/session';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { capabilitiesOf, type AuthErrorReason, type AuthMe, type Role } from '@threadline/core/access';
 import type { AuthSettings } from '@threadline/core/config';
+import { masksOn } from '@threadline/core/search';
 import { dispatcherFor } from '../backends/http.ts';
 import type { Health } from '../health.ts';
 import type { AuthSecrets } from '../config/load.ts';
@@ -84,7 +85,7 @@ export interface AuthRoutesOptions {
   local?: boolean;
 }
 
-/** Ответ /api/auth/me для того, кто уже прошёл таблицу доступа. */
+/** Ответ /api/auth/me для того, кто уже прошёл таблицу доступа. masksOff — только в сборке приложения, где маски выключены. */
 const meOf = (mode: AuthMe['mode'], req: FastifyRequest, publicEggs: boolean, local = false): AuthMe => ({
   mode,
   user: { name: req.viewer?.name ?? null },
@@ -92,6 +93,7 @@ const meOf = (mode: AuthMe['mode'], req: FastifyRequest, publicEggs: boolean, lo
   capabilities: capabilitiesOf(req.viewer?.role ?? null),
   publicEggs,
   ...(local ? { local: true } : {}),
+  ...(masksOn ? {} : { masksOff: true }),
 });
 
 /** Вход выключен: те же адреса отвечают без провайдера входа. Настройка права не обходит: роль администратора идёт через ту же таблицу. */

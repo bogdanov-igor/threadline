@@ -1035,3 +1035,30 @@ test.describe('подпись маски под телом', () => {
   });
 });
 
+
+test.describe('приложение без масок', () => {
+  // Сервер приложения для компьютера отвечает в /api/auth/me masksOff: true. Здесь поле добавляется в браузере:
+  // сервер набора маскирует как обычно, проверяется только, что интерфейс убирает раздел и ссылки на него.
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/auth/me', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...((await response.json()) as object), masksOff: true } });
+    });
+  });
+
+  test('«Маскирования» нет в меню, прямой адрес объясняет, «Вид» не ссылается на раздел', async ({ page }) => {
+    await page.goto('/pay/catalog');
+    const menu = page.getByTestId('catalog-sections');
+    await expect(menu.locator('[data-section="ids"]')).toBeVisible();
+    await expect(menu.locator('[data-section=masking]')).toHaveCount(0);
+
+    await page.goto('/pay/settings/masks');
+    await expect(page.getByTestId('masks-off')).toContainText('В приложении маски выключены');
+    await expect(page.getByTestId('masking-row')).toHaveCount(0);
+    await expect(page.getByTestId('section-not-found')).toHaveCount(0);
+
+    await page.goto('/pay/settings/view');
+    await expect(page.getByTestId('view-boundary')).toContainText('маски в приложении выключены');
+    await expect(page.getByTestId('view-to-masking')).toHaveCount(0);
+  });
+});

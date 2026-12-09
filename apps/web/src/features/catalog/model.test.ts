@@ -34,6 +34,12 @@ describe('разделы', () => {
     expect(sections(SNAPSHOT).map((s) => s.id)).not.toContain('system-old');
   });
 
+  it('без масок (приложение): ни раздела «Маскирование», ни его видов в поиске', () => {
+    expect(sections(SNAPSHOT, false, false).map((s) => s.id)).toEqual(['project', 'system-db', 'system-switch', 'system-payout', 'general', 'ids', 'unknown']);
+    expect(searchCatalog(SNAPSHOT, 'phone').map((g) => g.section)).toContain('masking');
+    expect(searchCatalog(SNAPSHOT, 'phone', false, false).map((g) => g.section)).not.toContain('masking');
+  });
+
   it('ссылка на раздел коммутатора открывает его', () => {
     const r = resolveSection('system-switch', sections(SNAPSHOT));
     expect(r.notFound).toBe(false);

@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton.tsx';
 import { formatInt } from '@/lib/format.ts';
 import { cn } from '@/lib/utils.ts';
 import type { CatalogResponse } from '@threadline/core/catalog';
+import { useMasksOff } from '@/features/auth/access.tsx';
 import { useEditor } from './editor.tsx';
 import { useCatalogWords } from './labels.ts';
 import { authorOf, catalogPath, externalSystems, methodsOf, sectionOf, type SectionId } from './model.ts';
@@ -20,6 +21,12 @@ export type ZoneKey = SectionId | `settings:${string}`;
 /** Страницы настроек в порядке меню. «Маскирование» с замком живёт в коде справочника, поэтому оно отдельным разделом. */
 export const SETTINGS_PAGES = ['main', 'environments', 'view', 'file'] as const;
 const SETTINGS_ITEMS: ZoneKey[] = [...SETTINGS_PAGES.map((x): ZoneKey => `settings:${x}`), 'masking'];
+
+/** Пункты «Настроек»: «Маскирования» нет у проекта без справочника и в приложении, где маски выключены. */
+function useSettingsItems(full: boolean): ZoneKey[] {
+  const masks = !useMasksOff();
+  return SETTINGS_ITEMS.filter((key) => key !== 'masking' || (full && masks));
+}
 
 export const zonePath = (project: string, key: ZoneKey): string => (key.startsWith('settings:') ? `/${encodeURIComponent(project)}/settings/${key.slice('settings:'.length)}` : catalogPath(project, key as SectionId));
 
@@ -68,6 +75,7 @@ export function ZoneSideMenu(props: MenuProps) {
   const { open, canEdit } = useEditor();
   const wide = useWide();
   const [expanded, setExpanded] = useState(false);
+  const settingsItems = useSettingsItems(full);
   const systems = useMemo(() => (snapshot ? externalSystems(snapshot, hidden) : []), [snapshot, hidden]);
   const shown = expanded ? systems : visibleSystems(systems, current);
   const rest = systems.length - shown.length;
@@ -145,7 +153,7 @@ export function ZoneSideMenu(props: MenuProps) {
             </>
           )}
           <li className={GROUP}>{t('catalog.zone.settings')}</li>
-          {SETTINGS_ITEMS.filter((key) => full || key !== 'masking').map((key) => (
+          {settingsItems.map((key) => (
             <li key={key}>{link(key, ITEM, key === 'masking' && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />, key === 'settings:main' ? 'project-tab-main' : key === 'settings:view' ? 'project-tab-view' : key === 'settings:file' ? 'project-tab-file' : undefined)}</li>
           ))}
         </ul>
@@ -171,7 +179,7 @@ export function ZoneCompactMenu({ project, current, snapshot, hidden, unknownCou
   const wide = useWide();
   const systems = snapshot ? externalSystems(snapshot, hidden) : [];
   const catalogKeys: ZoneKey[] = full ? ['unknown', 'project', ...systems.map(sectionOf), 'general', 'ids'] : [];
-  const settingsKeys = SETTINGS_ITEMS.filter((key) => full || key !== 'masking');
+  const settingsKeys = useSettingsItems(full);
   const text = (key: ZoneKey) => (key === 'unknown' && unknownCount !== null ? `${label(key)} · ${formatInt(unknownCount)}` : label(key));
   const group = (title: string, keys: ZoneKey[]) => (
     <SelectPrimitive.Group>

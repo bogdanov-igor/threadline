@@ -20,7 +20,8 @@ const RAW = new Set([join(HERE, 'masking.ts'), join(HERE, 'mask-pass.ts'), join(
 /** Кому можно звать эти модули напрямую: им самим и точке. */
 const OWN = new Set([...RAW, join(HERE, 'mask-gate.ts')]);
 const FLAGS = resolve(HERE, '../build-flags.ts');
-const GATED = Object.keys(gate).sort();
+/** Функции маскирования точки. Кроме них точка отдаёт только masksOn — состояние масок для ответов и интерфейса. */
+const GATED = Object.keys(gate).filter((k) => typeof (gate as Record<string, unknown>)[k] === 'function').sort();
 const SOURCES = ['packages/core/src', 'apps/server/src', 'apps/web/src'];
 
 /** Исходники без тестов: .ts и .tsx, кроме *.test.* и папок test. */
@@ -95,6 +96,12 @@ describe('маски по умолчанию включены', () => {
     expect((search as Record<string, unknown>)[name]).toBe((gate as Record<string, unknown>)[name]);
   });
 
+  it('masksOn — true, и наружу он идёт из точки', () => {
+    expect(gate.masksOn).toBe(true);
+    expect(search.masksOn).toBe(true);
+    expect(Object.keys(gate).filter((k) => !GATED.includes(k))).toEqual(['masksOn']);
+  });
+
   it('номер карты и пароль по умолчанию скрыты', () => {
     const line = 'pan=4111111111111111 password=hunter22';
     expect(search.maskText(line, new Set())).not.toContain('4111111111111111');
@@ -111,9 +118,12 @@ describe('точка одна', () => {
     expect(ALL.filter((f) => !OWN.has(f)).flatMap(bypasses)).toEqual([]);
   });
 
-  it('флаг читает только точка', () => {
+  it('флаг читает только точка; остальные — её masksOn', () => {
     const readers = ALL.filter((f) => f !== FLAGS && /\bMASKS_ON\b|build-flags/.test(readFileSync(f, 'utf8'))).map(rel);
     expect(readers).toEqual(['packages/core/src/search/mask-gate.ts']);
+    // masksOn не выводится из флага заново: его определяет только точка.
+    const defining = ALL.filter((f) => /\b(?:const|let|var|function)\s+masksOn\b/.test(readFileSync(f, 'utf8'))).map(rel);
+    expect(defining).toEqual(['packages/core/src/search/mask-gate.ts']);
   });
 });
 
@@ -160,6 +170,7 @@ describe('сборка с выключенными масками', () => {
     expect(off.kindsStayingHidden('link')).toEqual([]);
     expect(table.hiddenInDetails('card_number', 'link', false)).toBe(true);
     expect(off.hiddenInDetails('card_number', 'link', false)).toBe(false);
-    expect(Object.keys(off).sort()).toEqual(GATED);
+    expect(off.masksOn).toBe(false);
+    expect(Object.keys(off).filter((k) => typeof (off as Record<string, unknown>)[k] === 'function').sort()).toEqual(GATED);
   });
 });
