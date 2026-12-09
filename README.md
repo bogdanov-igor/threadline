@@ -108,7 +108,7 @@ Enter. Three to start with:
 | Value | What you will find |
 |---|---|
 | `0192f0a1-7b2c-7d3e-8f40-5a6b7c8d9e0f` | one user's requests: card, fee and a payment core decline right away; an acquirer error 500, a fraud check timeout and an identity check decline arrive with the live stream within about 15 minutes. The identity check decline is also in the 24-hour history: period 24 h |
-| `4111111234557893` | card lookups, some failing with processor error `PRC-ERR-0027`; the number is masked on screen |
+| `4111111234557893` | "Cards by tokens" lookups (`/v1/cards/lookup`), some failing with processor error `PRC-ERR-0027`; the number is masked on screen |
 | `07700 900001` | one phone number in every spelling: `+447700900001`, `%2B447700900001`, `+44 (7700) 900-001` and others |
 
 These values come every 3 minutes, and the past day's records already hold

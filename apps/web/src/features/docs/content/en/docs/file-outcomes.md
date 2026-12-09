@@ -404,7 +404,7 @@ general:
 - **`exists: false`.** It matches a body that was not parsed: truncated, HTML, plain text. Better write `http` and `exists: true` on a success field.
 - **`equals: 00` without quotes.** YAML reads the number 0, and the response `"00"` does not match it. Write it as in the response: `equals: '00'`.
 - **A field with personal data.** `phone`, `pan`, `password` and other fields that a mask hides cannot be compared or inserted. Only `exists` is allowed.
-- **Deriving a rule from the status dictionary.** A poll that returned the status “failure” itself succeeded. An operation status must not make the step red.
+- **Deriving a rule from the status dictionary.** A poll that returned the status “declined” itself succeeded. An operation status must not make the step red.
 - **Guessing.** If the document has no direct phrase and no response example, write no rule and put a question on the list. A wrong rule turns good requests red or hides real errors.
 
 ## The rule turned out wrong

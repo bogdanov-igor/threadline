@@ -333,7 +333,7 @@ These records contain neither the person's text nor the error text. Without Tele
    kubectl rollout status deployment/threadline
    ```
 
-An update causes a short downtime. Searches are lost and have to be repeated. Sessions are lost too: with a live session at the sign-in provider, sign-in works without a password.
+An update causes no downtime, but searches are lost and have to be repeated. Sessions are lost too: with a live session at the sign-in provider, sign-in works without a password.
 
 If the server starts before the migrations, it does not crash. Readiness answers `503`, and the log says `схема базы отстала`. After the Job the server becomes ready by itself, and no restart is needed.
 

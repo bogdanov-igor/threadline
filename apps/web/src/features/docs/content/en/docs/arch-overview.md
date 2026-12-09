@@ -22,7 +22,7 @@ Only the server knows the log storage token and the database password. It search
 
 **If it stops responding.** New pages do not open, and an open page shows a message that the server is unavailable. Kubernetes restarts the pod when the liveness probe stops responding. Logs and projects are not affected, because Threadline only reads them.
 
-**If it is restarted or updated.** Search results and sign-in sessions are lost, because they live in memory. The search has to be repeated. People can usually sign in again without a password, because the sign-in provider remembers them. An update causes a short downtime: there is one copy, and the new one starts after the old one stops.
+**If it is restarted or updated.** Search results and sign-in sessions are lost, because they live in memory. The search has to be repeated. People can usually sign in again without a password, because the sign-in provider remembers them. In Kubernetes an update goes without downtime: the new copy starts before the old one stops. In Docker Compose the container is recreated, and the service is unavailable for a few seconds.
 
 ## Grafana
 

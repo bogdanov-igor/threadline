@@ -72,14 +72,14 @@ This is the most important step. Answer the questions in order.
 3. **Does it match the document?** No rule needed.
 4. **Does it not match?** Write a rule. Conditions are narrow: HTTP status and field together.
 5. **Which level?** The narrowest. Said about a method: `method`. Said about all methods of the system: system. `general` only if the project owner decided so.
-6. **Which outcome?** `success`: the operation succeeded. `error`: it did not. `pending`: still in progress. `ignore`: the response is negative, but this is normal.
+6. **Which outcome?** `success`: the operation succeeded. `error`: it did not. `decline`: a business refusal, such as insufficient funds. `pending`: still in progress. `ignore`: the response is negative, but this is normal.
 
 | Response | What the document says | Without a rule | What to write |
 |---|---|---|---|
 | 200 `{"status":"OK"}` | OK is success | success | nothing |
 | 200 `{"status":"OK","error":{"code":0,"message":"none"}}` | OK is success, `error` is always there | error | system: `http: 200`, `status = OK`, `success` |
 | 200 `{"status":"error","message":"Limit exceeded"}` | `error` is a refusal, the text is in `message` | success | system: `http: 200`, `status = error`, `error`, `text: '{message}'` |
-| 200 `{"resultCode":"51"}` | 51: no funds | success | system: `http: 200`, `resultCode = '51'`, `error`, text |
+| 200 `{"resultCode":"51"}` | 51: no funds | success | system: `http: 200`, `resultCode = '51'`, `decline`, text |
 | 422 `{"status":"OK"}` on `/check` | normal for this method | error | method: `http: 422`, `status = OK`, `success` |
 | 404 on a client search | “not found” is a normal answer | error | method: `http: 404`, `ignore` |
 | 200 `{"error":{"code":"00","message":"Approved"}}` | 00 is success | error | `errors`: `code: '00'`, `severity: ok` |
@@ -171,6 +171,7 @@ systems:
     errors:
       - code: '51'
         title: Insufficient funds
+        severity: decline
         action: Offer the customer another card
     outcomes:
       - when:
@@ -185,7 +186,7 @@ What was decided here and why:
 - `path` starts with `/gw/v2`: this is how the address looks in the log.
 - `{id}` became `{paymentId}`: the document says this is a payment.
 - The `status = OK` rule is needed: the `error` field is always there, and without the rule a successful response would be red.
-- There is no rule for `status = error`: a non-empty `error` already counts as an error. Such a response matches the document, and the error rule names code 51.
+- There is no rule for `status = error`: a non-empty `error` already counts as an error. Such a response matches the document, and the error rule names code 51. With `severity: decline` the step becomes a decline and shows amber.
 - `action` is taken from the error table. Where it is missing, there is no such field.
 
 ## What is not allowed and what to quote
