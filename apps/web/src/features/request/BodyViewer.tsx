@@ -1,10 +1,10 @@
-// Большое окно с телом (открытое состояние): почти на весь экран поверх страницы, шаг и его данные вкладками, виды тела,
-// поиск по тексту, перенос и копирование. Esc закрывает, «/» ставит в поиск, J и K листают соседние шаги. Ленивый чанк.
+// Большое окно с телом (открытое состояние): по размеру содержимого поверх страницы, длинное — почти на весь экран; шаг и его данные вкладками,
+// виды тела, поиск по тексту, перенос и копирование. Esc закрывает, «/» ставит в поиск, J и K листают соседние шаги. Ленивый чанк.
 // Код, подсветка, маска и «Показать скрытое», «Как страница» — те же части, что у блока кода (useCode, CodeBody): окно только раскладывает их.
 import type { Trace, ViewRecord } from '@threadline/core/search';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleCheck, CircleDashed, CircleX, Search, TriangleAlert, WrapText, X } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button.tsx';
 import { CopyCodeButton } from '@/components/ui/code-parts.tsx';
@@ -16,14 +16,15 @@ import { errorParts } from '@/lib/error-text.ts';
 import { formatInt, formatSize, timeParts } from '@/lib/format.ts';
 import { hotkeyOf, TYPING } from '@/lib/hotkeys.ts';
 import type { HitForms } from '@/lib/hits.ts';
-import { useMedia } from '@/lib/use-media.ts';
 import { cn } from '@/lib/utils.ts';
-import { CodeBody, CodeModeContext, HitCount, ModeSwitch, useCode, type CodeSource } from './CodeView.tsx';
+import { CodeBody, CodeModeContext, HitCount, ModeSwitch, useCode, type Code, type CodeSource } from './CodeView.tsx';
 import type { DataItem, DataKey, DataPart } from './code-window.ts';
 import { FoldAllButton } from './FoldedCode.tsx';
 import { HitsContext, RevealContext } from './overlay.ts';
 import { bodyMeta, dataHits, partText, stepDataItems, stepOutcomeView, stepSystemLabel, stepTitle, stepWindowBlock } from './StepDetails.tsx';
 import { neighbourStep, stepBlocks, type OutcomeTone } from './trace-model.ts';
+import { longestLine, viewerBox, viewerWidth } from './viewer-box.ts';
+import type { Rect } from './window-rect.ts';
 
 export interface BodyViewerProps {
   /** Шаг окна — выбранный на странице: J и K в окне выбирают соседний шаг и на странице. */
@@ -86,8 +87,9 @@ function Viewer({ stepId, trace, byId, steps, stepNumber, timeZone, item, onItem
 
   const code = useCode(block ?? EMPTY, view.bodyView);
   const [wrap, setWrap] = useState(true);
-  // Узкое окно: подпись «Копировать» уходит в подсказку, строка инструментов помещается в две строки.
-  const roomy = useMedia('(min-width: 1024px)');
+  const width = useFit(root, code, [stepId, current?.key, current?.parts.length, partIndex, block?.id, code.view, code.choice, wrap, [...code.fold.collapsed].join(), code.masked.length, code.rough, i18n.language]);
+  // Узкое окно: подпись «Копировать» остаётся только для чтения с экрана, поиску достаётся больше места.
+  const roomy = width >= ROOMY;
 
   // Переход по совпадениям: отметки в коде, текущая обведена и прокручена в середину.
   const [hit, setHit] = useState(0);
@@ -158,7 +160,7 @@ function Viewer({ stepId, trace, byId, steps, stepNumber, timeZone, item, onItem
             const back = opener?.isConnected ? opener : document.getElementById('step-details');
             back?.focus({ preventScroll: true });
           }}
-          className="fixed inset-x-7 top-7 bottom-6 z-50 flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-border bg-sub text-foreground shadow-[var(--shadow-pop)] outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98] max-md:inset-2"
+          className="@container fixed top-0 left-0 z-50 flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-border bg-sub text-foreground shadow-[var(--shadow-pop)] outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98]"
         >
           <header className="flex min-h-[58px] shrink-0 items-center gap-3.5 border-b border-border py-2 pr-3 pl-5">
             <div className="flex min-w-0 flex-col">
@@ -206,16 +208,17 @@ function Viewer({ stepId, trace, byId, steps, stepNumber, timeZone, item, onItem
             </Tooltip>
           </header>
 
-          <div className="flex min-h-12 shrink-0 flex-wrap items-stretch gap-x-2.5 gap-y-1 border-b border-border pr-3 pl-5">
-            <div role="tablist" aria-label={t('viewer.tabs')} className="flex min-w-0 items-stretch gap-6" data-testid="viewer-tabs" onKeyDown={(e) => moveTab(e, items, current?.key ?? null, onItem)}>
+          {/* Окно уже строки инструментов: вкладки своей строкой, вид, поиск и кнопки — второй строкой во всю ширину. */}
+          <div className="flex min-h-12 shrink-0 flex-wrap items-stretch gap-x-2.5 gap-y-1 border-b border-border pr-3 pl-5 @max-[86rem]:gap-y-0">
+            <div role="tablist" aria-label={t('viewer.tabs')} className="flex min-h-11 min-w-0 items-stretch gap-6" data-testid="viewer-tabs" onKeyDown={(e) => moveTab(e, items, current?.key ?? null, onItem)}>
               {items.map((x) => (
                 <DataTab key={x.key} item={x} selected={x.key === current?.key} forms={forms} onSelect={() => onItem(x.key)} />
               ))}
             </div>
             <span className="flex-1" />
-            <div className="flex flex-wrap items-center gap-2.5 py-2">
+            <div className="flex flex-wrap items-center gap-2.5 py-2 @max-[86rem]:order-last @max-[86rem]:-mr-3 @max-[86rem]:-ml-5 @max-[86rem]:basis-[calc(100%+2rem)] @max-[86rem]:border-t @max-[86rem]:border-border @max-[86rem]:pr-3 @max-[86rem]:pl-5">
               {(code.canToggle || code.html) && <ModeSwitch value={code.choice} raw={code.canToggle} page={code.html !== null} onChange={code.choose} />}
-              <label className="flex h-8 w-[260px] max-w-full items-center lg:w-[300px] gap-1.5 rounded-[8px] border border-input bg-background pr-1 pl-2.5 text-muted-foreground focus-within:outline-2 focus-within:outline-ring" data-testid="viewer-search">
+              <label className="flex h-8 w-[300px] max-w-full items-center gap-1.5 @max-[86rem]:w-auto @max-[86rem]:min-w-40 @max-[86rem]:flex-1 rounded-[8px] border border-input bg-background pr-1 pl-2.5 text-muted-foreground focus-within:outline-2 focus-within:outline-ring" data-testid="viewer-search">
                 <Search className="size-3.5 shrink-0" aria-hidden />
                 <input
                   ref={search}
@@ -275,7 +278,8 @@ function Viewer({ stepId, trace, byId, steps, stepNumber, timeZone, item, onItem
 
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background" data-block={block?.name} data-mode={code.choice} data-testid="viewer-code">
             {block ? (
-              <CodeBody key={block.id} code={code} empty={block.empty} wrap={wrap} active className="max-h-none min-h-0 flex-1 border-t-0 pt-2 text-[13px] leading-5" />
+              // Код не ниже пяти строк, как в панели шага: окно короткого тела меньше, но не щель. На низком экране — не больше четверти его высоты.
+              <CodeBody key={block.id} code={code} empty={block.empty} wrap={wrap} active className="max-h-none min-h-[min(116px,25dvh)] flex-1 border-t-0 pt-2 text-[13px] leading-5" />
             ) : (
               <p className="px-5 py-4 text-[13px] text-muted-foreground" data-testid="viewer-empty">
                 {t('viewer.empty')}
@@ -288,13 +292,13 @@ function Viewer({ stepId, trace, byId, steps, stepNumber, timeZone, item, onItem
               {meta}
             </span>
             <span className="flex-1" />
-            <span className="inline-flex items-center gap-1 max-md:hidden">
+            <span className="inline-flex items-center gap-1 @max-[52rem]:hidden">
               <Kbd>Esc</Kbd> {t('viewer.keys.close')}
             </span>
-            <span className="inline-flex items-center gap-1 max-md:hidden">
+            <span className="inline-flex items-center gap-1 @max-[52rem]:hidden">
               <Kbd>/</Kbd> {t('viewer.keys.search')}
             </span>
-            <span className="inline-flex items-center gap-1 max-md:hidden">
+            <span className="inline-flex items-center gap-1 @max-[52rem]:hidden">
               <Kbd>J</Kbd>
               <Kbd>K</Kbd> {t('viewer.keys.step')}
             </span>
@@ -304,6 +308,85 @@ function Viewer({ stepId, trace, byId, steps, stepNumber, timeZone, item, onItem
     </DialogPrimitive.Root>
   );
 }
+
+/** С такой ширины окна у «Копировать» видна подпись. */
+const ROOMY = 900;
+/** Меньше — меняется плавно: на огромном теле каждый кадр перекладывал бы весь текст. */
+const SMOOTH_MAX = 200_000;
+const SMOOTH = 'left 180ms ease-out, top 180ms ease-out, width 180ms ease-out, height 180ms ease-out';
+let measureCanvas: HTMLCanvasElement | null = null;
+
+/**
+ * Окно по содержимому: ширина по самой длинной строке, высота по строкам вместе с шапкой, вкладками и подписями под кодом.
+ * Меряется до отрисовки, когда меняется показанное, размер экрана или шрифт. Размер пишется стилем: код от этого не отрисовывается заново.
+ */
+function useFit(root: RefObject<HTMLDivElement | null>, code: Code, keys: readonly unknown[]): number {
+  const box = useRef<Rect | null>(null);
+  const [width, setWidth] = useState(0);
+  const last = useRef<readonly unknown[]>([]);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const again = () => setTick((n) => n + 1);
+    window.addEventListener('resize', again);
+    void document.fonts?.ready.then(again);
+    return () => window.removeEventListener('resize', again);
+  }, []);
+  // Содержимое окна появляется не с первой отрисовки: зависимости сверяются вручную, вместе с самим элементом.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- зависимости сверяются внутри, ширина меняется только с ними
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const now = [el, tick, ...keys];
+    if (now.length === last.current.length && now.every((x, i) => Object.is(x, last.current[i]))) return;
+    // Плавно — смена показанного; новый размер экрана или шрифт ставят окно сразу: тянуть за краем браузера не отстаёт.
+    const smooth = last.current[0] === el && last.current[1] === tick;
+    last.current = now;
+    box.current = fitBox(el, code, box.current, smooth);
+    setWidth(box.current.width);
+  });
+  return width;
+}
+
+/** Ставит окно по содержимому. Высоту даёт сама раскладка: на миг окно получает нужную ширину и высоту по содержимому. */
+function fitBox(el: HTMLElement, code: Code, prev: Rect | null, smooth: boolean): Rect {
+  const v = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight };
+  const pre = el.querySelector<HTMLElement>('[data-testid="viewer-code"] pre');
+  // Странице нужно всё место. Тело больше предела подсветки и так выше экрана: его высоту не меряем.
+  const width = code.page ? Infinity : pre ? contentWidth(pre, code.view) + 2 : 0;
+  const style = el.style;
+  style.transition = 'none';
+  style.width = `${viewerWidth(width, v)}px`;
+  style.height = 'auto';
+  const next = viewerBox({ width, height: code.page || code.big ? Infinity : el.offsetHeight }, v, prev);
+  if (prev && smooth && code.view.length <= SMOOTH_MAX && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    style.width = `${prev.width}px`;
+    style.height = `${prev.height}px`;
+    void el.offsetHeight;
+    style.transition = SMOOTH;
+  }
+  style.left = `${next.x}px`;
+  style.top = `${next.y}px`;
+  style.width = `${next.width}px`;
+  style.height = `${next.height}px`;
+  return next;
+}
+
+/** Ширина самой длинной строки кода с полями, номером строки и местом под полосу прокрутки; Infinity — точно шире экрана. */
+function contentWidth(pre: HTMLElement, text: string): number {
+  const line = longestLine(text);
+  if (line === null) return Infinity;
+  const css = getComputedStyle(pre);
+  measureCanvas ??= document.createElement('canvas');
+  const ctx = measureCanvas.getContext('2d');
+  if (!ctx) return Infinity;
+  ctx.font = `${css.fontStyle} ${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+  const numbered = pre.querySelector<HTMLElement>('[data-n]');
+  const number = numbered ? parseFloat(getComputedStyle(numbered).paddingLeft) || 0 : 0;
+  return Math.ceil(ctx.measureText(line).width + parseFloat(css.paddingLeft) + parseFloat(css.paddingRight) + number + SCROLLBAR);
+}
+
+/** Место под полосу прокрутки кода и запас на округление: строка по самой ширине не переносится. */
+const SCROLLBAR = 18;
 
 /** Вкладка данных: подпись, совпадения жёлтым числом или число заголовков и записей. */
 function DataTab({ item, selected, forms, onSelect }: { item: DataItem; selected: boolean; forms: HitForms | null; onSelect: () => void }) {

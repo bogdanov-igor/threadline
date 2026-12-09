@@ -97,7 +97,7 @@
   },
   "guide-request-body": {
     "width": 1224,
-    "height": 508
+    "height": 337
   },
   "guide-request-collapsed": {
     "width": 1280,
@@ -300,8 +300,8 @@
     "height": 720
   },
   "learn-find-body": {
-    "width": 1384,
-    "height": 848
+    "width": 640,
+    "height": 364
   },
   "learn-find-paste": {
     "width": 1264,

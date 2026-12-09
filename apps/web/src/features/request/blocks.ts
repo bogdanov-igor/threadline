@@ -174,6 +174,22 @@ export function recordBlocks(r: ViewRecord): Block[] {
       open: r.kind === 'log' || out.length === 0,
     });
   }
-  out.push({ name: 'raw', title: t('record.section.raw'), text: r.raw, lang: detectLang(r.raw), raw: null, empty: false, open: r.kind === 'raw' || r.kind === 'text' });
+  out.push(rawBlock(r.raw, t('record.section.raw'), r.kind === 'raw' || r.kind === 'text'));
   return out;
+}
+
+/** Запись лога JSON-объектом или массивом — с отступами, как тело; null — запись текстом или XML, она показывается как записана. */
+export function formatRecord(raw: string): FormattedBody | null {
+  const f = safeFormat(raw);
+  return f.lang === 'json' ? f : null;
+}
+
+/**
+ * Сырая запись: JSON с отступами и «Как в логе» с исходной строкой, тела строками внутри — вложенными блоками, как у тела.
+ * Форматируется только присланное сервером: маска и «Показать скрытое» те же, что у строки.
+ */
+function rawBlock(raw: string, title: string, open: boolean): Block {
+  const f = formatRecord(raw);
+  if (!f) return { name: 'raw', title, text: raw, lang: detectLang(raw), raw: null, empty: false, open };
+  return withNested(withNotes({ name: 'raw', title, text: f.text, lang: 'json', raw: rawIfDiffers(raw, f.text), empty: false, open }, f.rough === true, undefined), raw);
 }

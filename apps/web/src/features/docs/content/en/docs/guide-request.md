@@ -117,7 +117,7 @@ The panel shows the selected step.
 | “Response” | What came back. |
 | “Headers” | The request and response headers. |
 | “Context” | The other fields of the record. |
-| “Raw records” | The log lines as they are. |
+| “Raw records” | The log lines. A JSON record is shown indented, “As logged” shows it as written. |
 
 Only rows with data are visible. The step address is above, in the “Address” line.
 
@@ -125,7 +125,7 @@ A row says what is inside: the kind and size of the body, the number of headers 
 
 ### Large window
 
-Click a row in “Step data”. The body opens in a large window over almost the whole screen.
+Click a row in “Step data”. The body opens in a window over the page. The window fits the text: a few short lines get a small window, a long body gets almost the whole screen.
 
 ![A large window over the page, with a response body](shot:guide-request-window)
 
@@ -137,7 +137,7 @@ The window title has the step name and outcome. The tabs under it are the same a
 - a line-wrap icon;
 - the “Copy” icon: it copies the whole text of the view, folded parts included.
 
-A red line in the response body shows where the error reason was taken from. If there are several records or nested bodies, they stand as buttons above the text.
+A red line in the response body shows where the error reason was taken from. If there are several records or nested bodies, they stand as buttons above the text. A body written as a string inside a raw record also gets its own button and is shown indented.
 
 A long body opens folded: objects and arrays deeper than the second level or longer than 20 lines take one line, such as `{… 12 fields}` or `[… 5 items]`. A wrapper with a single nested object, like `data` or a SOAP envelope, does not count as a level. The arrow next to the line number, or the marker itself, expands and folds them. With the keyboard: `Tab` to an arrow, the up and down arrows move between them, right and left expand and fold. The value you searched for and the error reason line are always expanded.
 
