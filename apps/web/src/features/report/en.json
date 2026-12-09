@@ -1,5 +1,6 @@
 {
   "title": "Report a problem",
+  "titleGithub": "Report a problem on GitHub",
   "subtitle": "An error in Threadline, a wrong diagram or inaccurate text",
   "close": "Close",
   "description": "Description",
@@ -19,6 +20,18 @@
     "withLink": "The description and the short link were sent to support.",
     "noLink": "The description was sent to support, without a short link.",
     "closeButton": "Close"
+  },
+  "github": {
+    "warning": "Everyone can see an issue on GitHub. Do not paste personal data: card numbers, phone numbers, client names.",
+    "note": "A new issue in the Threadline repository opens in your browser, with the description, version and page already in it. You submit it with your own GitHub account.",
+    "open": "Open on GitHub",
+    "done": {
+      "title": "The issue is open in your browser",
+      "text": "Check the text and submit the issue on GitHub. The description stays in the form, you can copy it."
+    }
+  },
+  "contact": {
+    "text": "Sending messages from Threadline is not set up here. Contact support:"
   },
   "failure": {
     "notConfigured": "Sending messages is not configured here.",

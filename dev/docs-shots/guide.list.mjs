@@ -87,7 +87,8 @@ export default [
   {
     name: 'guide-start-screen',
     ...SUPPORT,
-    viewport: { width: 1280, height: 470 },
+    // Высота с карточками примеров: метка 8 стоит у их заголовка.
+    viewport: { width: 1280, height: 800 },
     async actions(page) {
       await page.getByTestId('search-example').first().waitFor();
       // Рисунок пути запроса приходит ленивым чанком: снимок только с ним.
@@ -100,7 +101,7 @@ export default [
         [page.getByRole('textbox', { name: 'Значения для поиска' }), '5', 'below', [0, 8]],
         [page.getByRole('group', { name: 'Период' }), '6', 'below', [0, 8]],
         [page.getByRole('button', { name: 'Найти', exact: true }), '7', 'below', [0, 8]],
-        [page.getByTestId('search-examples-try').locator('p').first(), '8', 'right', [16, 0]],
+        [page.getByTestId('search-example').first(), '8', 'tl'],
       ]);
     },
   },
@@ -700,6 +701,9 @@ export default [
     ...SUPPORT,
     viewport: { width: 1280, height: 620 },
     async actions(page) {
+      // Сервер снимков без Telegram: ответ контакта поддержки говорит, что отправка настроена, иначе пункт вёл бы к контакту или на GitHub.
+      await page.route('**/api/support-contact', (route) => route.fulfill({ json: { text: null, url: null, send: true } }));
+      await page.reload();
       await page.getByTestId('header-help').click();
       await page.getByRole('menuitem', { name: 'Сообщить о проблеме' }).click();
       await page.waitForTimeout(500);

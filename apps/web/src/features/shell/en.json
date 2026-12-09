@@ -14,6 +14,8 @@
     "about": "About Threadline",
     "keys": "Keyboard shortcuts",
     "report": "Report a problem",
+    "reportGithub": "Report a problem on GitHub",
+    "reportContact": "Contact support",
     "version": "version {{version}}"
   }
 }

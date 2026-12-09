@@ -49,6 +49,14 @@ export async function pickProject(page: Page, name: RegExp | string) {
   await projectMenu(page).getByRole('menuitem', { name }).click();
 }
 
+/**
+ * Сервер сквозных тестов без Telegram: «Сообщить о проблеме» на нём вело бы к контакту или его не было бы вовсе.
+ * Ответ контакта поддержки говорит, что отправка настроена, — пункт открывает форму. Вызывать до перехода на страницу.
+ */
+export async function reportSends(page: Page, contact: { text?: string | null; url?: string | null; send?: boolean } = {}) {
+  await page.route('**/api/support-contact', (route) => route.fulfill({ json: { text: null, url: null, send: true, ...contact } }));
+}
+
 export async function openHelpMenu(page: Page) {
   await helpButton(page).click();
   await expect(page.getByTestId('help-menu-content')).toBeVisible();

@@ -50,7 +50,7 @@ const SECTION_TITLE = 'text-[13px] font-[650] text-foreground';
 
 export function OperationRoute() {
   const { data, selection } = useLayout();
-  if (!data) return <PageSkeleton />;
+  if (!data) return <PageSkeleton data />;
   if (!selection) return <UnknownEnvironment />;
   return (
     <OperationPage

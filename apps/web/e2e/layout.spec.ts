@@ -140,31 +140,34 @@ test.describe('два режима раскладки', () => {
   });
 
   for (const width of [768, 1023, 1024, 1920, 2560]) {
-    test(`${width}px: одно поле страницы у шапки и всех страниц`, async ({ page }) => {
+    test(`${width}px: одно поле у шапки и данных, страницы с содержанием и документация — одной колонкой посередине`, async ({ page }) => {
       const gutter = width < 1024 ? 16 : 24;
       await page.setViewportSize({ width, height: 900 });
-      for (const [path, testId] of [
-        ['/pay/demo', 'search-panel'],
-        ['/pay/catalog', 'catalog-page'],
-        ['/admin/status', 'service-page'],
-        ['/about', 'help-page-about'],
+      // Колонка содержания (components/shell/Page.tsx): не шире 1280, у страницы-формы 880, посередине окна; где окно уже, край — поле страницы.
+      for (const [path, testId, max] of [
+        ['/pay/demo', 'search-panel', null],
+        ['/pay/demo', 'start-page', 1280],
+        ['/pay/catalog', 'catalog-page', 1280],
+        ['/admin/status', 'service-page', 880],
+        ['/about', 'help-page-about', 1280],
+        ['/docs/guide-search', 'docs-sidebar', 1280],
       ] as const) {
-        // От 1280 у зоны «Проект» слева боковое меню: поле страницы проверяется только у компактного режима.
+        // От 1280 у зоны «Проект» слева боковое меню: поле раздела проверяется только у компактного режима. Меню документации — от 1024.
         if (path === '/pay/catalog' && width >= 1280) continue;
+        if (path.startsWith('/docs') && width < 1024) continue;
         await page.goto(path);
         await expect(page.getByTestId(testId), path).toBeVisible();
         expect((await page.getByRole('link', { name: 'Threadline, на главную' }).boundingBox())!.x, path).toBe(gutter);
-        // Настройки сервиса — колонка 928 px посередине окна: где окно шире, поля по краям равны и не меньше общего.
-        if (path === '/admin/status' && width > 928) {
-          const column = (await page.getByTestId(testId).boundingBox())!;
-          expect(column.width, path).toBe(928);
-          expect(Math.abs(column.x - (width - column.x - column.width)), path).toBeLessThanOrEqual(1);
-          expect(column.x, path).toBeGreaterThanOrEqual(gutter);
+        const viewport = await page.evaluate(() => document.documentElement.clientWidth);
+        // Левый край содержимого: у строки поиска и меню документации сам элемент, у страницы — внутри её поля.
+        const left = await page.getByTestId(testId).evaluate((el) => el.getBoundingClientRect().x + (el.closest('[data-testid=search-panel], [data-testid=docs-sidebar]') ? 0 : parseFloat(getComputedStyle(el).paddingLeft)));
+        if (max === null) {
+          expect(left, path).toBe(gutter);
           continue;
         }
-        // У карточки поиска левый край сам стоит на поле, у страницы поле внутри.
-        const x = await page.getByTestId(testId).evaluate((el) => (el.getAttribute('data-testid') === 'search-panel' ? el.getBoundingClientRect().x : el.getBoundingClientRect().x + parseFloat(getComputedStyle(el).paddingLeft)));
-        expect(x, path).toBe(gutter);
+        const expected = Math.max(gutter, (viewport - max) / 2);
+        // У документации место под полосу прокрутки занято всегда (scrollbar-gutter): колонка левее на половину его ширины.
+        expect(Math.abs(left - expected), `${path}: левый край ${left}, ждали ${expected}`).toBeLessThanOrEqual(path.startsWith('/docs') ? 8 : 1);
       }
     });
   }

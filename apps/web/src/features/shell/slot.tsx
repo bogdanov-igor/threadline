@@ -4,6 +4,7 @@ import { lazy, Suspense, type ComponentType } from 'react';
 import { useLocation } from 'react-router';
 import { HelpButton, ProjectButton } from '@/components/shell/ProjectButton.tsx';
 import { loadBundle } from '@/i18n/bundles.ts';
+import { useSupportContact } from '@/features/report/contact.ts';
 import { useBuildInfo } from '@/lib/build-line.tsx';
 import type { ProjectMenuProps } from './menus.tsx';
 
@@ -30,8 +31,9 @@ export function ProjectMenuLazy(props: ProjectMenuProps) {
 
 export function HelpMenuLazy() {
   const current = HELP_PATH.test(useLocation().pathname);
-  // Версия для пункта «О Threadline» читается вместе с шапкой: открытие меню запросов не отправляет.
+  // Версия для пункта «О Threadline» и путь «Сообщить о проблеме» читаются вместе с шапкой: открытие меню запросов не отправляет.
   useBuildInfo();
+  useSupportContact();
   return (
     <Suspense fallback={<InertHelp current={current} />}>
       <Help current={current} />

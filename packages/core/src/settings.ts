@@ -72,10 +72,14 @@ export interface SettingSaveBody {
   updatedAt: string | null;
 }
 
-/** GET /api/support-contact: только эти два поля, пользователю без роли тоже. null — не задано. */
+/**
+ * GET /api/support-contact: как связаться с поддержкой, пользователю без роли тоже. text и url — контакт из настроек, null — не задано.
+ * send — сервер отправляет «Сообщить о проблеме» (Telegram настроен): тогда пункт открывает форму, иначе ведёт к контакту.
+ */
 export interface SupportContact {
   text: string | null;
   url: string | null;
+  send: boolean;
 }
 
 export type SettingErrorCode = 'setting-not-found' | 'setting-invalid' | 'setting-conflict' | 'settings-unavailable';

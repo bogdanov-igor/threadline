@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { helpButton, showAllSteps } from './helpers.ts';
+import { helpButton, reportSends, showAllSteps } from './helpers.ts';
 
 // Клавиатура и проверка полей: год из шести цифр (202333), порядок Tab, Enter, горячие клавиши.
 
@@ -348,6 +348,7 @@ test.describe('формы', () => {
   });
 
   test('сообщить о проблеме: фокус в поле, Tab на «Отправить», затем «Отмена», Esc возвращает фокус', async ({ page }) => {
+    await reportSends(page);
     await page.goto('/pay/demo');
     await helpButton(page).click();
     await page.getByTestId('header-report').click();

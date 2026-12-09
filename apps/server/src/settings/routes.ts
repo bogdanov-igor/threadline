@@ -1,4 +1,4 @@
-// API настроек сервиса: право editSettings. Контакт поддержки читает любой вошедший, ответ только из двух полей.
+// API настроек сервиса: право editSettings. Контакт поддержки читает любой вошедший: в ответе только контакт и признак отправки формы.
 
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { isSettingKey, SETTINGS, validSetting, type ServiceSettingsResponse, type SettingDef, type SettingErrorBody, type SettingErrorCode, type SupportContact } from '@threadline/core/settings';
@@ -22,10 +22,11 @@ function valueRule(def: SettingDef): string {
   return `${def.https ? 'ссылка https' : 'строка без управляющих символов'} до ${def.maxLength} символов, null — значение по умолчанию`;
 }
 
-export function registerSettingsRoutes(app: FastifyInstance, service: SettingsService): void {
+/** reportSend — «Сообщить о проблеме» уходит в Telegram: форма в интерфейсе работает. */
+export function registerSettingsRoutes(app: FastifyInstance, service: SettingsService, { reportSend }: { reportSend: boolean }): void {
   app.get('/api/settings', { config: { access: 'editSettings' } }, async (): Promise<ServiceSettingsResponse> => service.list());
 
-  app.get('/api/support-contact', { config: { access: 'signed-in' } }, async (): Promise<SupportContact> => service.supportContact());
+  app.get('/api/support-contact', { config: { access: 'signed-in' } }, async (): Promise<SupportContact> => ({ ...(await service.supportContact()), send: reportSend }));
 
   app.put<{ Params: { key: string } }>('/api/settings/:key', { bodyLimit: BODY_LIMIT, config: { access: 'editSettings' } }, async (req, reply) => {
     const { key } = req.params;

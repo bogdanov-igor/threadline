@@ -17,6 +17,7 @@ import { ProjectsSlot } from '@/features/projects/slot.tsx';
 import { formatInt } from '@/lib/format.ts';
 import { SEARCH_FIELD_ATTR } from '@/lib/hotkeys.ts';
 import { readableDetails } from '@/lib/server-text.ts';
+import { cn } from '@/lib/utils.ts';
 import { UnknownEnvironment } from '@/routes/UnknownPage.tsx';
 import { useLayout } from '@/routes/Layout.tsx';
 import type { CatalogResponse, SystemRow } from '@threadline/core/catalog';
@@ -32,7 +33,7 @@ import { MaskingAddField, MaskingProvider, MaskingSection } from './sections/Mas
 import { SearchView } from './sections/SearchView.tsx';
 import { SystemAddButton, SystemSection } from './sections/SystemSection.tsx';
 import { UnknownSection } from './sections/UnknownSection.tsx';
-import { EmptyList, Notice, ZONE_PAGE, ZoneHead } from './ui.tsx';
+import { EmptyList, Notice, ZONE_FRAME, ZONE_PAGE, ZoneHead } from './ui.tsx';
 import { SETTINGS_PAGES, ZoneCompactMenu, ZoneSideMenu, zonePath, type ZoneKey } from './zone.tsx';
 
 /** Что нужно зоне от проекта: скрытый проект приходит из настроек, а не из списка шапки. */
@@ -151,7 +152,7 @@ function Zone({ project, full }: { project: ZoneProject; full: boolean }) {
   const menu = { project: project.id, current, searching: !settingsPage && query.trim() !== '', snapshot, loading: full && catalog.isPending && !off && !state.isError, hidden, unknownCount, full, onPick: clearQuery };
   return (
     <EditorProvider project={project.id} readOnly={readOnly}>
-      <div className="flex min-h-[calc(100dvh-56px)] min-w-0 flex-col min-[1280px]:flex-row" data-testid="project-zone">
+      <div className={cn('flex min-h-[calc(100dvh-56px)] min-w-0 flex-col min-[1280px]:flex-row', ZONE_FRAME)} data-testid="project-zone">
         <ZoneSideMenu {...menu} />
         <div className="flex min-w-0 flex-1 flex-col">
           <ZoneCompactMenu {...menu} />

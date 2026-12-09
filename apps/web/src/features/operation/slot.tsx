@@ -13,7 +13,7 @@ const OperationRoute = lazy(() =>
 
 export function OperationSlot() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton data />}>
       <OperationRoute />
     </Suspense>
   );

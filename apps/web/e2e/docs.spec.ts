@@ -1,6 +1,6 @@
-// Страницы справки и «Сообщить о проблеме». Настоящего Telegram нет: сервер без токена, успешный ответ подставлен на адресе формы.
+// Страницы справки и «Сообщить о проблеме». Настоящего Telegram нет: сервер без токена, признак отправки и успешный ответ подставлены.
 import { chromium, expect, test, type Page } from '@playwright/test';
-import { closeMenu, helpButton, languageItem, openHelpMenu, openProjectMenu, openUserMenu, pickLanguage } from './helpers.ts';
+import { closeMenu, helpButton, languageItem, openHelpMenu, openProjectMenu, openUserMenu, pickLanguage, reportSends } from './helpers.ts';
 
 const PAGES = ['/docs/admin-variables', '/docs/admin-install', '/about', '/learn', '/credits'];
 
@@ -1143,6 +1143,10 @@ test.describe('картинка крупно', () => {
 });
 
 test.describe('сообщить о проблеме', () => {
+  test.beforeEach(async ({ page }) => {
+    await reportSends(page);
+  });
+
   test('в меню четыре пункта, форма предупреждает о персональных данных, отправить пустое нельзя, Escape возвращает фокус', async ({ page }) => {
     await page.goto('/about');
     await openReport(page);
@@ -1205,8 +1209,8 @@ test.describe('сообщить о проблеме', () => {
     expect(bodies).toEqual([{ text: 'Описание', link: null, page: '/pay/demo' }]);
   });
 
-  test('Telegram не настроен: настоящий ответ сервера, контакт поддержки, текст на экране', async ({ page }) => {
-    await page.route('**/api/support-contact', (route) => route.fulfill({ json: { text: 'Группа сопровождения', url: null } }));
+  test('отправка пропала после открытия страницы: настоящий ответ сервера, контакт поддержки, текст на экране', async ({ page }) => {
+    await reportSends(page, { text: 'Группа сопровождения' });
     await page.goto('/about');
     await openReport(page);
     await page.getByTestId('report-text').fill('Мой длинный текст');
@@ -1263,5 +1267,69 @@ test.describe('сообщить о проблеме', () => {
     await expect(page.getByTestId('report-dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('about-report')).toBeFocused();
+  });
+});
+
+test.describe('сообщить о проблеме без отправки с сервера', () => {
+  const menuItems = (page: Page) => page.getByTestId('help-menu-content').getByRole('menuitem');
+
+  test('сервер без отправки и контакта: пункта и кнопки нет, тупика нет', async ({ page }) => {
+    await page.goto('/about');
+    await expect(page.getByTestId('about-team')).toBeVisible();
+    await openHelpMenu(page);
+    await expect(menuItems(page)).toHaveText(['Документация', 'Обучение', /^О Threadline/, 'Горячие клавиши?']);
+    await expect(page.getByTestId('header-report')).toHaveCount(0);
+    await closeMenu(page);
+    await expect(page.getByTestId('about-report')).toHaveCount(0);
+  });
+
+  test('ссылка на контакт в настройках: пункт и кнопка «Написать в поддержку» открывают её в новой вкладке', async ({ page }) => {
+    await reportSends(page, { send: false, text: 'Дежурная смена', url: 'https://support.example/ask' });
+    await page.goto('/about');
+    await openHelpMenu(page);
+    const item = page.getByTestId('header-report');
+    await expect(item).toHaveText('Написать в поддержку');
+    await expect(item).toHaveAttribute('href', 'https://support.example/ask');
+    await expect(item).toHaveAttribute('target', '_blank');
+    await closeMenu(page);
+    await expect(page.getByTestId('about-report')).toHaveText('Написать в поддержку');
+    await expect(page.getByTestId('about-report')).toHaveAttribute('href', 'https://support.example/ask');
+  });
+
+  test('только текст контакта: форма показывает его вместо поля описания', async ({ page }) => {
+    await reportSends(page, { send: false, text: 'Дежурная смена, тел. 1234' });
+    await page.goto('/about');
+    await openReport(page);
+    await expect(page.getByTestId('report-contact')).toContainText('Дежурная смена, тел. 1234');
+    await expect(page.getByTestId('report-text')).toHaveCount(0);
+  });
+
+  test('локальный режим: «Сообщить о проблеме на GitHub», задача с описанием, версией и страницей без значений', async ({ page }) => {
+    await reportSends(page, { send: false });
+    await page.route('**/api/auth/me', async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...(await res.json()), local: true } });
+    });
+    await page.goto('/pay/demo/requests/0192f0a1-7b2c-7d3e-8f40-5a6b7c8d9e0f?from=1&to=2');
+    await openHelpMenu(page);
+    await expect(page.getByTestId('header-report')).toHaveText('Сообщить о проблеме на GitHub');
+    await page.getByTestId('header-report').click();
+    await expect(page.getByTestId('report-dialog')).toBeVisible();
+    await expect(page.getByTestId('report-warning')).toContainText('Не вставляйте персональные данные');
+    await expect(page.getByTestId('report-send')).toBeDisabled();
+    await page.getByTestId('report-text').fill('Схема показывает не тот шаг');
+    const send = page.getByTestId('report-send');
+    await expect(send).toHaveText('Открыть на GitHub');
+    const href = new URL((await send.getAttribute('href'))!);
+    expect(`${href.origin}${href.pathname}`).toBe('https://github.com/bogdanov-igor/threadline/issues/new');
+    expect(href.searchParams.get('title')).toBe('Схема показывает не тот шаг');
+    expect(href.searchParams.get('body')).toMatch(/^Схема показывает не тот шаг\n\n---\nThreadline \S+\nPage: \/pay\/demo\/requests\/\*\*\*$/);
+    await expect(send).toHaveAttribute('target', '_blank');
+    // Наружу тест не ходит: новая вкладка закрывается, форма говорит, что дальше.
+    const opened = page.context().waitForEvent('page');
+    await page.context().route('https://github.com/**', (route) => route.fulfill({ body: 'ok' }));
+    await send.click();
+    await (await opened).close();
+    await expect(page.getByTestId('report-handed-off')).toContainText('Задача открыта в браузере');
   });
 });

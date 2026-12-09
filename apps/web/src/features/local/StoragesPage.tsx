@@ -5,7 +5,7 @@ import { CircleAlert, CircleCheck, Loader2, RefreshCw, Save, ServerCrash, Trash2
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { Page } from '@/components/shell/Page.tsx';
+import { ContentPage } from '@/components/shell/Page.tsx';
 import { StateMessage } from '@/components/states/StateMessage.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { Card } from '@/components/ui/card.tsx';
@@ -101,14 +101,14 @@ export default function StoragesPage() {
   const [saved, setSaved] = useState<string | null>(null);
   if (!local) {
     return (
-      <Page className="flex flex-col gap-4" data-testid="local-storages-page">
+      <ContentPage narrow className="flex flex-col gap-4" data-testid="local-storages-page">
         <h1 className="text-title font-semibold text-heading">{t('local.page.title')}</h1>
         <Notice testId="local-not-local">{t('local.page.notLocal')}</Notice>
-      </Page>
+      </ContentPage>
     );
   }
   return (
-    <Page className="mx-auto flex max-w-[928px] flex-col gap-6" data-testid="local-storages-page">
+    <ContentPage narrow className="flex flex-col gap-6" data-testid="local-storages-page">
       <div className="flex min-w-0 flex-col gap-1">
         <h1 className="text-title font-semibold text-heading">{t('local.page.title')}</h1>
         <p className="max-w-[46rem] text-[13px] leading-[18px] text-muted-foreground">{t('local.page.lead')}</p>
@@ -156,7 +156,7 @@ export default function StoragesPage() {
           </Card>
         )}
       </section>
-    </Page>
+    </ContentPage>
   );
 }
 

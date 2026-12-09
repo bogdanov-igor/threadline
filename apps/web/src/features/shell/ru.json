@@ -14,6 +14,8 @@
     "about": "О Threadline",
     "keys": "Горячие клавиши",
     "report": "Сообщить о проблеме",
+    "reportGithub": "Сообщить о проблеме на GitHub",
+    "reportContact": "Написать в поддержку",
     "version": "версия {{version}}"
   }
 }

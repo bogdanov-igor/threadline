@@ -167,8 +167,14 @@ export function FormSection({ title, children, className }: { title: string; chi
 
 // ---------- Раздел зоны «Проект» ----------
 
+/**
+ * Зона целиком — колонка страниц с содержанием (components/shell/Page.tsx): боковое меню начинается у её левого края, раздел кончается у правого.
+ * Пока окно не шире колонки с полями (1328), справа у раздела поле страницы, как раньше.
+ */
+export const ZONE_FRAME = 'mx-auto w-full max-w-[var(--page-max)]';
+
 /** Содержимое раздела: одно поле страницы справа, слева больше от бокового меню, высота окна, чтобы подвал стоял внизу. */
-export const ZONE_PAGE = 'flex min-w-0 flex-1 flex-col gap-4 pt-5 pb-6 pr-[var(--page-gutter)] pl-[var(--page-gutter)] min-[1280px]:pl-8';
+export const ZONE_PAGE = 'flex min-w-0 flex-1 flex-col gap-4 pt-5 pb-6 pr-[var(--page-gutter)] pl-[var(--page-gutter)] min-[1280px]:pl-8 min-[1328px]:pr-0';
 
 /** Заголовок раздела: слева название и подпись, справа действия. Длинное название обрезается, действия не уезжают. */
 export function ZoneHead({ title, titleText, titleExtra, subtitle, subtitleText, actions, testId }: { title: ReactNode; titleText?: string; titleExtra?: ReactNode; subtitle?: ReactNode; subtitleText?: string; actions?: ReactNode; testId?: string }) {
@@ -195,7 +201,7 @@ export function ZoneHead({ title, titleText, titleExtra, subtitle, subtitleText,
 /** Подвал раздела настроек: прилипает к низу окна, линия идёт на всю ширину содержимого. */
 export function ZoneFooter({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
-    <div className="sticky bottom-0 z-10 -mr-[var(--page-gutter)] -mb-6 -ml-[var(--page-gutter)] mt-auto flex min-h-[57px] flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-background px-[var(--page-gutter)] py-3 min-[1280px]:-ml-8 min-[1280px]:pl-8" data-testid={testId}>
+    <div className="sticky bottom-0 z-10 -mr-[var(--page-gutter)] -mb-6 -ml-[var(--page-gutter)] mt-auto flex min-h-[57px] flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-background px-[var(--page-gutter)] py-3 min-[1280px]:-ml-8 min-[1280px]:pl-8 min-[1328px]:-mr-0 min-[1328px]:pr-0" data-testid={testId}>
       {children}
     </div>
   );

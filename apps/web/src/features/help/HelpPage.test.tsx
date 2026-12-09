@@ -34,6 +34,15 @@ describe('О Threadline', () => {
     expect(s).toContain('Автор идеи и продукт');
     expect(s).toContain('Благодарности');
   });
+
+  it('ссылки под названием: репозиторий, документация, лицензия и приложение для компьютера', () => {
+    const s = page('about');
+    expect(s).toMatch(/href="https:\/\/github\.com\/bogdanov-igor\/threadline"[^>]*data-testid="about-github"/);
+    expect(s).toMatch(/data-testid="about-docs"[^>]*href="\/docs"/);
+    expect(s).toMatch(/href="https:\/\/github\.com\/bogdanov-igor\/threadline\/blob\/main\/LICENSE"[^>]*data-testid="about-license"/);
+    expect(s).toMatch(/href="https:\/\/github\.com\/bogdanov-igor\/threadline-desktop"[^>]*data-testid="about-desktop"/);
+    expect(s).toContain('rel="noopener noreferrer"');
+  });
 });
 
 describe('Титры', () => {

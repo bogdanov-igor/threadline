@@ -6,7 +6,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui';
 import { use, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useParams } from 'react-router';
-import { Page } from '@/components/shell/Page.tsx';
+import { ContentPage, Page } from '@/components/shell/Page.tsx';
 import { useCopy } from '@/lib/clipboard.ts';
 import { cn } from '@/lib/utils.ts';
 import { UnknownPage } from '@/routes/UnknownPage.tsx';
@@ -224,12 +224,12 @@ function DocsArticle({ tree, id, page, groups, pages, headings, toc, tocIds, act
     if (first) return <Navigate to={`/${tree}/${first.id}`} replace />;
     // Текста ещё нет: сообщение вместо пустой страницы.
     return (
-      <Page data-docs-shell data-testid="docs-page">
+      <ContentPage data-docs-shell data-testid="docs-page">
         <h1 className="text-[20px] leading-7 font-semibold text-heading">{t(`docs.${tree}Title`)}</h1>
         <p className="mt-3 text-muted-foreground" data-testid="docs-preparing">
           {t('docs.preparing')}
         </p>
-      </Page>
+      </ContentPage>
     );
   }
   if (!page) return <UnknownPage />;

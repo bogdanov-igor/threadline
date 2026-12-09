@@ -56,7 +56,7 @@ export class SettingsService {
   }
 
   /** Контакт поддержки из базы, при сбое последние прочитанные значения, без базы пусто. Только два поля: ответ читает и пользователь без роли. */
-  async supportContact(): Promise<SupportContact> {
+  async supportContact(): Promise<Omit<SupportContact, 'send'>> {
     const db = this.#catalog.readDb();
     if (db) {
       try {

@@ -126,19 +126,19 @@ describe('Контакт поддержки', () => {
 
   it('значений нет: контакт пуст, отвечает и пользователю без роли', async () => {
     const res = await read('none');
-    expect([res.statusCode, res.json()]).toEqual([200, { text: null, url: null }]);
+    expect([res.statusCode, res.json()]).toEqual([200, { text: null, url: null, send: false }]);
   });
 
-  it('без входа 401, ответ только из двух полей, хранилище не читается', async () => {
+  it('без входа 401, в ответе только контакт и признак отправки, хранилище не читается', async () => {
     const before = r.reads();
     expect((await r.app.inject({ url: '/api/support-contact' })).statusCode).toBe(401);
     const saved = (await put(TEXT, 'Дежурная смена, 1234')).json() as ServiceSetting;
     const link = (await put(LINK, 'https://support.corp.example/ask?x=1')).json() as ServiceSetting;
-    for (const role of ['none', 'business', 'admin']) expect((await read(role)).json() as SupportContact).toEqual({ text: 'Дежурная смена, 1234', url: 'https://support.corp.example/ask?x=1' });
+    for (const role of ['none', 'business', 'admin']) expect((await read(role)).json() as SupportContact).toEqual({ text: 'Дежурная смена, 1234', url: 'https://support.corp.example/ask?x=1', send: false });
     expect(r.reads()).toBe(before);
     expect((await put(TEXT, null, saved.updatedAt)).statusCode).toBe(200);
     expect((await put(LINK, null, link.updatedAt)).statusCode).toBe(200);
-    expect((await read('none')).json()).toEqual({ text: null, url: null });
+    expect((await read('none')).json()).toEqual({ text: null, url: null, send: false });
   });
 
   it.each([['x'.repeat(201)], ['строка\nвторая'], [''], ['  поля  '], [5]])('текст %j отклонён', async (value) => {
@@ -160,7 +160,7 @@ describe('Контакт поддержки', () => {
   it('запись в базе не проходит проверку: контакта нет, страница называет это, запись на месте', async () => {
     const db = r.catalog.db();
     await db.query(`insert into service_setting (key, value) values ('support.contactUrl', '"javascript:alert(1)"'::jsonb)`);
-    expect((await read('none')).json()).toEqual({ text: null, url: null });
+    expect((await read('none')).json()).toEqual({ text: null, url: null, send: false });
     expect((await list()).settings.find((s) => s.key === 'support.contactUrl')).toMatchObject({ value: '', invalidStored: true });
     expect(await db.query(`select value from service_setting where key = 'support.contactUrl'`)).toEqual([{ value: 'javascript:alert(1)' }]);
     await db.query(`delete from service_setting where key = 'support.contactUrl'`);
@@ -170,7 +170,7 @@ describe('Контакт поддержки', () => {
     const off = await shareRig({ databaseUrl: '' });
     try {
       const res = await off.app.inject({ url: '/api/support-contact', headers: as('none') });
-      expect([res.statusCode, res.json()]).toEqual([200, { text: null, url: null }]);
+      expect([res.statusCode, res.json()]).toEqual([200, { text: null, url: null, send: false }]);
     } finally {
       await off.close();
     }

@@ -209,6 +209,12 @@ test.describe('подписи в конце страницы нет', () => {
         await expect(page.getByTestId('page-skeleton')).toHaveCount(0);
         await expect(page.getByRole('contentinfo')).toHaveCount(0);
         await expect(page.getByText('Powered by', { exact: true })).toHaveCount(0);
+        // Стартовая страница в компактном режиме длиннее окна: примеры и виды значений карточками. Пустого хвоста под ней нет.
+        if (path === '/pay/demo' && width < 1280) {
+          const tail = await page.evaluate(() => document.documentElement.scrollHeight - window.scrollY - document.querySelector('[data-testid=start-page]')!.getBoundingClientRect().bottom);
+          expect(tail, path).toBeLessThanOrEqual(24);
+          continue;
+        }
         expect(await verticalOverflow(page), path).toBeLessThanOrEqual(0);
       }
     });

@@ -5,7 +5,7 @@ import { Database, Loader2, LogIn, RefreshCw, RotateCcw, Server, ServerCrash, ty
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
-import { Page } from '@/components/shell/Page.tsx';
+import { ContentPage } from '@/components/shell/Page.tsx';
 import { connectionText } from '@/components/shell/status.ts';
 import { StateMessage } from '@/components/states/StateMessage.tsx';
 import { Button } from '@/components/ui/button.tsx';
@@ -92,7 +92,7 @@ export default function ServicePage() {
   }
   const data = settings.data;
   return (
-    <Page className="mx-auto flex max-w-[928px] flex-col gap-[34px] lg:pt-8 lg:pb-11" data-testid="service-page">
+    <ContentPage narrow className="flex flex-col gap-[34px] lg:pb-11" data-testid="service-page">
       <h1 className="text-title font-semibold tracking-[-0.015em] text-heading">{t('service.title')}</h1>
       {toSettings && !admin && (
         <Notice tone="warning" testId="service-settings-closed">
@@ -101,7 +101,7 @@ export default function ServicePage() {
       )}
       <Status data={data} />
       {admin && (data.state === 'off' ? <Notice testId="service-no-settings">{t('service.noSettings')}</Notice> : <SettingsSection scrollTo={toSettings} />)}
-    </Page>
+    </ContentPage>
   );
 }
 
@@ -320,7 +320,7 @@ function CheckDetail({ check }: { check: StoreCheck | undefined }) {
 /** Заготовка тех же размеров, что страница: заголовок, список состояния, форма. */
 function ServiceSkeleton({ shown }: { shown: boolean }) {
   return (
-    <Page className="mx-auto flex max-w-[928px] flex-col gap-[34px] lg:pt-8 lg:pb-11" aria-busy="true" data-testid="page-skeleton">
+    <ContentPage narrow className="flex flex-col gap-[34px] lg:pb-11" aria-busy="true" data-testid="page-skeleton">
       {shown && (
         <>
           <Skeleton className="h-[26px] w-48" />
@@ -330,6 +330,6 @@ function ServiceSkeleton({ shown }: { shown: boolean }) {
           </div>
         </>
       )}
-    </Page>
+    </ContentPage>
   );
 }

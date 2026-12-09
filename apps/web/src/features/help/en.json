@@ -39,6 +39,16 @@
     },
     "version": "Version {{version}}",
     "built": "built {{date}}",
-    "report": "Report a problem"
+    "report": "Report a problem",
+    "reportGithub": "Report a problem on GitHub",
+    "reportContact": "Contact support",
+    "feedback": "Found an error in Threadline, a wrong diagram or inaccurate text? Tell us and we will fix it.",
+    "links": {
+      "label": "Links",
+      "github": "GitHub",
+      "docs": "Documentation",
+      "license": "Licence",
+      "desktop": "Desktop app"
+    }
   }
 }

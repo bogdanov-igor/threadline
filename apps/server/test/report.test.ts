@@ -280,3 +280,15 @@ describe('пределы', () => {
     expect(limiter.take('новый')).toBeGreaterThan(0);
   });
 });
+
+describe('признак отправки для интерфейса', () => {
+  it('контакт поддержки говорит, работает ли форма: с Telegram send true, без него false', async () => {
+    const tg = await fakeTelegram();
+    const on = await server(telegramFromEnv({ THREADLINE_TELEGRAM_BOT_TOKEN: TOKEN, THREADLINE_TELEGRAM_CHAT_ID: CHAT }, { apiBase: tg.base }));
+    const off = await server(null);
+    const read = (app: Awaited<ReturnType<typeof server>>) => app.inject({ url: '/api/support-contact', headers: { 'x-test-role': 'business' } });
+    expect((await read(on)).json()).toEqual({ text: null, url: null, send: true });
+    expect((await read(off)).json()).toEqual({ text: null, url: null, send: false });
+    expect(tg.seen).toEqual([]);
+  });
+});
