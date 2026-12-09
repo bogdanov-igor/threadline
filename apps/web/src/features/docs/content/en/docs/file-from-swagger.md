@@ -2,7 +2,7 @@
 
 This page gives the exact order of actions: what to take from the document, where to put it and how to check it.
 
-> The main rule: do not guess. What the document does not have, or where it contradicts itself, does not go into the file. It goes into the list of questions. An inexact name only looks bad, but a wrong outcome rule turns good requests red or hides real errors.
+> The main rule: do not guess. If the document lacks something or contradicts itself, do not move it into the file: put it on the list of questions. An inexact name only looks bad, but a wrong outcome rule turns good requests red or hides real errors.
 
 ## Step 1. Collect the materials
 
@@ -108,7 +108,7 @@ Keep a list next to the file, one line per question: method or code, what is unc
 | A status value without a meaning | The value is not in the dictionary |
 | The form cannot be expressed: array, part of a path | No record |
 
-Everything else from the document gets loaded. The list goes to the project owner, and the answers go into a new version of the file.
+Everything else from the document goes into the file. Give the list to the project owner, and the answers go into a new version of the file.
 
 ## Full example
 
@@ -196,7 +196,7 @@ What was decided here and why:
 
 ## How to check the file
 
-It is easy to make a mistake while moving things over, even when the text looks good. The check is required.
+The check is required: it is easy to make a mistake while moving things over, even when the text looks good.
 
 1. **Put the file on the page.** Click “Upload file” or paste the text. The project does not change.
 2. **Fix errors by the paths from the check.** “Check messages” explains each one. Read the warnings too: they name fields that have no effect.
@@ -209,7 +209,7 @@ It is easy to make a mistake while moving things over, even when the text looks 
 9. **Apply.** Without “Replace manual edits”: analysts' edits stay.
 10. **Check on the logs.** Search over the same period, open a request, look at the “Outcome” block. Then open the catalog's “Unknown” section: the most frequent items not yet described are at the top.
 
-You can write the file in an editor with the format schema: the “Format schema” button on the file page, save it as `catalog.schema.json`. The schema catches the form of a record, but not everything: only the server checks references to ID types, the HTTP range, `regex` parsing, the project system's key and a card number in text. So step 1 is needed even when the schema is green.
+You can write the file in an editor with the format schema: open it with the “Format schema” button on the file page and save it as `catalog.schema.json`. The schema catches the form of a record, but not everything: only the server checks references to ID types, the HTTP range, `regex` parsing, the project system's key and a card number in text. So the first item, the check on the page, is needed even when the schema is green.
 
 ## The “Unknown” section
 

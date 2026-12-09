@@ -11,6 +11,7 @@ How to read it:
 - A string value of an optional text field can also be `null`: this is the same as no field.
 
 The table is compared with the schema `config/catalog/catalog.schema.json` on every test run: a new field without a description fails them.
+
 ## Top of the file
 
 Record: the file itself.

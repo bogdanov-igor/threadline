@@ -1,6 +1,6 @@
 # Check messages
 
-Here are all the messages the file check can show, and what to do about them. Find yours by its text: browser search works.
+Here are all the messages the file check can show, and what to do about them. Find yours by its text with the browser's search.
 
 A message consists of a path and text. The path says where the error is: `systems.1.methods.3.path` means the second system, the fourth method, the `path` field. Counting starts from zero.
 
@@ -221,7 +221,7 @@ The server can also refuse a whole role: `The server refused: your role does not
 
 ## Warnings
 
-The file applies. The field is accepted, but it does not work as you might think. Warnings show next to errors, if there are any. Hidden records give no warnings.
+A file with warnings applies. The field is accepted, but it does not work the way you might expect. Warnings show next to errors, if there are any. Hidden records give no warnings.
 
 | Message | What to do |
 |---|---|
