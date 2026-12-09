@@ -5,7 +5,7 @@ Logs have addresses and codes, but no words for people. The catalog stores these
 - what a method is called;
 - what a system is called;
 - what an error means and what to do about it;
-- when to count a response as success and when as an error.
+- when to count a response as success and when as an error or a decline.
 
 Search works without the catalog too. But then steps are labeled with addresses, errors are shown as in the log, and the Business role sees general words.
 
@@ -59,7 +59,7 @@ Before:
 
 After:
 
-![The same bar with clear text and a “what to do” button](shot:guide-catalog-after)
+![The same bar with clear text and the “What to do” line under it](shot:guide-catalog-after)
 
 1. In “Unknown” choose the “Errors” filter and click “Add” in the row you need. The form opens already filled: the code and system are set.
 2. Fill in “Error text” and “What to do”.
@@ -90,7 +90,7 @@ The form does not accept a card number, phone or other values that the mask hide
 The “Where it applies” field decides which steps the record affects. The form chooses the right value itself. Leave it as it is.
 
 - **The system is described.** The form sets it.
-- **The red bar says “System not described”.** The form chooses “General rules” and fills “Text substring” from the example. A record on another system, including the project itself, does not change this step.
+- **The bar above the diagram says “System not described”.** The form chooses “General rules” and fills “Text substring” from the example. A record on another system, including the project itself, does not change this step.
 
 ![Error form: “General rules” is selected in the “Where it applies” field](shot:guide-catalog-general)
 
@@ -100,7 +100,7 @@ Case, extra spaces and line breaks in a substring do not matter: `error: duplica
 
 ### Other form fields
 
-- **“Severity”.** “Error”, “Decline” or “Not an error”. “Decline” is a business decline (payment cancelled, insufficient funds): the step is amber, and a request decided by such a step is “Declined”. “Not an error” removes the failure from a step. Use it if this is a normal situation.
+- **“Severity”.** “Failure”, “Decline” or “Not an error”. “Decline” is a business decline (payment cancelled, insufficient funds): the step is amber, and a request decided by such a step is a “Decline”. “Not an error” removes the failure from a step. Use it if this is a normal situation.
 - **“Partner code”.** The code the partner gets according to the registry. Optional.
 - **“Method”.** If a method is selected, the record applies only to it.
 

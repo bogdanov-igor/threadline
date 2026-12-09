@@ -16,7 +16,9 @@
 
 4. The row leaves “Unknown”. Steps with this error show the new text at once, including in requests already found.
 
-   ![Request page: the new text and “What to do” in the red bar](shot:learn-describe-after)
+   ![Request page: the new text and “What to do” in the bar above the diagram](shot:learn-describe-after)
+
+If the error has neither a code nor a text and the response body is empty, it cannot be described by conditions. Ask a developer to look into it.
 
 ## What you should get
 

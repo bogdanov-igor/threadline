@@ -46,6 +46,8 @@ Press «Connect a storage». The same page opens from the «Storages» item in t
 5. Press «Check». Threadline queries the storage with the same request as the «Check» button in the storage row on the «Service settings» page.
 6. Press «Save». The storage works right away, no restart needed.
 
+![The «New storage» form: Grafana, the «Username and password» sign-in, the username and password fields and the hint under them](shot:admin-local-grafana)
+
 ## Step 4. Create a project
 
 After saving, press «Create project». Give it a name and an environment, pick the storage you just connected, and set the environment condition to equality on the environment label, for example `namespace = shop`. From here search works as on a server.

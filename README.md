@@ -168,7 +168,7 @@ pnpm local -- --data ~/threadline-work    # your own data folder, same as THREAD
 
 The first run builds the interface if it is missing and writes a configuration
 with Demo Pay on a simulated storage into `~/.threadline` (mode `0700`):
-`threadline.yaml`, `storages.json` with storage addresses and tokens (mode
+`threadline.yaml`, `storages.json` with storage addresses, tokens and passwords (mode
 `0600`), an embedded PGlite database in `db/` with the same migrations, which
 `pnpm local` applies itself, `catalog/` and `logos/`. Connect your Grafana or
 Loki on the "Connect a storage" page, `/admin/storages`: "Check", then "Save",
@@ -177,8 +177,8 @@ no restart. Then create a project and an environment on the project pages.
 - It listens on `127.0.0.1` only, every request runs with administrator
   rights, and it ignores `HOST`, `PORT` and the server's `THREADLINE_*`
   variables.
-- Tokens stay in `storages.json`: the browser only sees "token set", and they
-  never reach the log.
+- Tokens and passwords stay in `storages.json`: the browser only sees "token
+  set" or "username and password set", and they never reach the log.
 - A second `pnpm local` with the same folder opens the running copy instead of
   starting another. Ctrl+C stops it; `rm -rf ~/.threadline` starts over.
 - After `git pull`: `pnpm install && pnpm build`, then `pnpm local`. The
@@ -449,8 +449,8 @@ post-logout `<THREADLINE_PUBLIC_URL>/logged-out`. Roles are read from
 `realm_access.roles` by default, as Keycloak puts them; for other providers set
 `THREADLINE_OIDC_ROLE_CLAIM`, usually `groups` or `roles`.
 
-**Storages.** `loki-grafana` goes through Grafana's data source proxy and gives
-an "Open in Grafana" link; `loki` talks to the Loki HTTP API directly, with no
+**Storages.** `loki-grafana` goes through Grafana's data source proxy with a
+token or a Grafana user's login and password, and gives an "Open in Grafana" link; `loki` talks to the Loki HTTP API directly, with no
 sign-in, a Bearer token or Basic user and password, and `tenant` for
 `X-Scope-OrgID`. Tokens and passwords never go into the file, only the names of
 the variables that hold them.

@@ -11,26 +11,30 @@ Pick the period at the top: 24 hours, 7 days (the default) or 30 days. A summary
 
 ## What is in the table
 
+![A 7-day summary: the words about the period, the read part and the table of methods by the number of failures](shot:guide-summary-page)
+
 One row is one system method from the catalog. Calls to methods that are not in the catalog are collected into one row per system host: “Methods not in the catalog”. Rows are ordered by the number of failures.
 
 | Column | What it means |
 |---|---|
 | Calls | How many calls were seen in the read part of the period. Below the number: how many still await a response |
-| Failures | How many calls failed |
+| Failures | How many calls failed. Below the number, in amber: how many declines |
 | Failure share | Failures divided by calls |
 | By hour, by day | A bar per hour (for 24 hours) or per day. Grey is calls, red is failures. A short yellow dash at the bottom means this part of the period was not read in time. The tooltip over a bar names the time and the numbers |
 | Frequent causes | Up to three failure causes with a count |
 | Examples | Up to three requests, failed ones first. The link opens the request page |
 
-The “Download CSV” button saves the table as a file.
+The “Download CSV” button saves the table as a file. Declines have their own column there.
 
 ## What counts as a failure
 
 Threadline decides the result of a call the same way as on the request page:
 
-1. A catalog outcome rule. The “error” outcome is a failure. “Processing” is not a failure, the call awaits a response. “Success” and “not an error” are a success.
-2. Without a rule, the response signs: HTTP status 400 or higher, or an error in the body. An error rule marked “not an error” makes the call a success.
+1. A catalog outcome rule. The “failure” outcome is a failure, “decline” is a decline. “Processing” is not a failure, the call awaits a response. “Success” and “not an error” are a success.
+2. Without a rule, the response signs: HTTP status 400 or higher, or an error in the body. An error rule marked “not an error” makes the call a success, one marked “decline” makes it a decline.
 3. A request without a response is a “No response received” failure. If less than 30 seconds are left until the end of the period, the response may still come: such a call awaits a response.
+
+A decline is a normal answer of the system, not a breakdown. So the summary counts declines separately: they are not part of failures, the failure share or frequent causes.
 
 The failure cause is the catalog rule title. Without a rule, Support sees the HTTP status or the code from the response, Business sees “Not described in the catalog”.
 

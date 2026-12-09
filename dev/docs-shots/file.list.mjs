@@ -36,8 +36,8 @@ async function applyFile(page, text) {
 
 const exportJson = async (page) => (await page.request.get(`${API}/catalog/export?format=json`)).json();
 
-/** Правка справочника на время снимка. change получает копию файла и возвращает записи, которые надо скрыть при возврате. */
-async function withCatalog(page, change, shoot) {
+/** Правка справочника на время снимка. change получает копию файла и возвращает записи, которые надо скрыть при возврате. Её берут и другие списки. */
+export async function withCatalog(page, change, shoot) {
   const before = await exportJson(page);
   const edited = structuredClone(before);
   const added = change(edited);
@@ -52,7 +52,7 @@ async function withCatalog(page, change, shoot) {
   await applyFile(page, JSON.stringify(back));
 }
 
-const system = (file, key) => file.systems.find((s) => s.key === key);
+export const system = (file, key) => file.systems.find((s) => s.key === key);
 
 /** Значения маленького примера со страницы «С чего начать», на данных имитации. */
 function exampleFile(file) {
@@ -68,6 +68,8 @@ function exampleFile(file) {
   error.title = 'Недостаточно средств';
   error.action = 'Предложите клиенту другую карту';
   delete error.partnerCode;
+  // В примере страницы важности нет: шаг красный, даже если в справочнике прогона этот код — отказ.
+  delete error.severity;
   file.idTypes.find((t) => t.key === 'user').name = 'Клиент';
   file.idTypes.find((t) => t.key === 'payment').name = 'Платёж';
   return (back) => system(back, 'pay').methods.push({ ...entry, hidden: true });

@@ -10,7 +10,7 @@
 
 2. Click “Find” and read the list. The status and the “Outcome” column show how each request ended.
 
-   ![Requests found by card: successful ones and ones with an error, one marked “inexact match”](shot:learn-card-results)
+   ![Requests found by card: successful ones and failed ones, one marked “inexact match”](shot:learn-card-results)
 
    The “inexact match” mark means that the full number is not in these records, only its first and last digits. Another card may have the same first and last digits.
 

@@ -26,6 +26,7 @@ For people who need to understand what happened without technical details.
 |---|---|
 | Search | Yes, the same values |
 | Request list, operation | Yes, in brief form |
+| “Summary” | Yes, through the link on the environment page. No hosts, HTTP statuses or codes |
 | Request page | Its own simple screen: status, name, start and duration, steps in order. A step with no name in the catalog is labeled with the system name. A request with no name reads “Unnamed request”. There is no diagram, timeline or step panel |
 | Error reason | One sentence: what the request did, which system responded what at which step, and how it ended. The words of the catalog and “What to do”. If the error is not described: which step failed, general words and a request to pass the link to support |
 | Technical details | No |
@@ -41,7 +42,7 @@ For second-line and client support.
 
 | What | For this role |
 |---|---|
-| Search, requests, operations | Yes, all |
+| Search, requests, operations, “Summary” | Yes, all |
 | Technical details | Yes |
 | Personal data and card number | Masked. Opened with the button on one request |
 | Secrets | Masked. Cannot be opened |
@@ -130,7 +131,7 @@ The hint on the button says what stays masked.
 
 What you opened is hidden again when you click “Hide”, go to another request or leave the page. A link does not carry this state.
 
-**What always stays masked:** the request list, the red bar with the reason, steps on the diagram, step titles, the catalog form, the ticket text, the operation page, the “All records” tab.
+**What always stays masked:** the request list, the bar with the reason above the diagram, steps on the diagram, step titles, the catalog form, the ticket text, the operation page, the “All records” tab.
 
 **When there is no button:**
 

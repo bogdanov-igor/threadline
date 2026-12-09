@@ -29,7 +29,7 @@ Sign-in lasts up to 12 hours. When it ends, Threadline shows “Your session has
 
 ![The top of the Threadline page, with numbers marking the project, help, the profile menu, the search field and the examples](shot:guide-start-screen)
 
-1. **Project.** The system whose logs you are viewing. Click it to go to search and the catalog. The number next to it counts what Threadline has not recognized yet.
+1. **Project.** The system whose logs you are viewing. Click it to go to search, the summary and the catalog. The number next to it counts what Threadline has not recognized yet.
 2. **Help.** Documentation, training, keyboard shortcuts and “Report a problem”.
 3. **You.** Your name and role, language, theme and “Sign out”. “Service settings” is here too: the page that shows whether Threadline is working. The Business role does not have this item.
 4. **Environment.** Production, test and others. Search runs in the selected environment. Boxes in the list add more environments.
@@ -62,11 +62,11 @@ Five steps. Most support cases are solved this way.
 
    ![List of found requests: status, time, name, outcome, duration](shot:guide-start-results)
 
-4. **Click the row of the request you need.** The red “Error” status means that something went wrong in the request. The “Outcome” column names the reason right away.
+4. **Click the row of the request you need.** The red “Failure” status means that something went wrong in the request. The amber “Decline” means that a system refused for a business reason, for example there was not enough money. The “Outcome” column names the reason right away.
 
-5. **Read the reason.** The red bar at the top of the page says what happened. The red step on the diagram shows where it happened. The panel on the right shows the details of this step.
+5. **Read the reason.** The bar at the top of the page says what happened in one sentence, with “What to do” under it. The red step on the diagram shows where it happened. The panel on the right shows the details of this step.
 
-   ![Request page: red bar with the reason, diagram with a red step, details panel on the right](shot:guide-start-request)
+   ![Request page: red bar with the request sentence, diagram with a red step, details panel on the right](shot:guide-start-request)
 
 To pass the case to a colleague, click “Share”.
 

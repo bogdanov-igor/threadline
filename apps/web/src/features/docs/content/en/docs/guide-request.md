@@ -8,9 +8,11 @@ The page answers five questions. Read it from top to bottom.
 
 1. **What came in.** The request name in the title. If the catalog has no name for it, the address is shown.
 2. **Where it went.** The chain of systems under the title. It is called “Request path”.
-3. **Where it broke.** The bar under the title tells the request in one sentence: what it did, which system responded what at which step, and how it ended. For example: “QR payment → system “Payment gateway” responded “cancelled” at step 5 of 6 → the request did not go through”. Click the part about the step to select that step. On the right it says whose error it is: “External system error”, an error of the project itself or “System not described”. Other errors open with the “N more errors” button. A request without errors gets a calm bar: “all 6 steps passed in 1.2 s”. If a step is still waiting, the sentence says so: “waiting for a response from system …”.
+3. **Where it broke.** The bar under the title tells the request in one sentence: what it did, which system responded what at which step, and how it ended. For example: “QR payment → system “Payment gateway” responded “cancelled” at step 5 of 6 → the operation was declined”. This is how a decline ends, and the bar is amber then. For a failure the bar is red, and the sentence ends with “the request did not go through”. Click the part about the step to select that step. On the right it says whose error it is: “External system error”, an error of the project itself or “System not described”. Other errors open with the “N more errors” button. If there is such a button or a “what to do” button on the right, the note on whose error it is shows in the opened bar. A request without errors gets a calm bar: “all 6 steps passed in 1.2 s”. If a step is still waiting, the sentence says so: “waiting for a response from system …”.
 4. **How long it took.** “Total” and “External”, that is, in external systems. The difference between them is the time of the service itself.
-5. **What it means.** The “What to do” line right under the sentence. People write its text in the catalog. A long text is cut to four lines, and “More” shows all of it. If there is no such line, nobody has described the error yet.
+5. **What it means.** The “What to do” line right under the sentence. People write its text in the catalog. A long text is cut to four lines, and “More” shows all of it. If there is no such line, nobody has described the error yet: the “what to do” button on the right opens a request to pass the link to support.
+
+![The opened bar above the diagram: the request sentence, the other errors and whose error it is](shot:guide-request-story)
 
 A few more useful things are nearby:
 
@@ -32,19 +34,22 @@ Threadline selects the step that decided the outcome itself: the first step with
 
 ![One step with labels for its parts: top line, name, outcome, time bar, icons on the frame](diagram:guide-step)
 
-The first step is the entry to the service. It shows the outcome of the whole request, for example “Outcome: error” or “Outcome: declined”. Threadline works this out from the request steps: the response that left the service is not visible in the logs. The panel of this step says the same.
+The first step is the entry to the service. It shows the outcome of the whole request, for example “Outcome: failure” or “Outcome: decline”. Threadline works this out from the request steps: the response that left the service is not visible in the logs. The panel of this step says the same.
 
 ### Colors
 
 | What you see | What it means |
 |---|---|
 | Green icon, “Success” | The step passed. |
-| Red frame and red text | The step that decided the request outcome: an error. Its text is written on the step. There is only one such red step. |
-| The amber word “Declined” | A business decline per the catalog: payment cancelled, insufficient funds. |
+| Red frame and red text | The step that decided the request outcome: a failure. Its text is written on the step. There is only one such red step. |
+| Amber frame and the word “Decline” | A business decline per the catalog: payment cancelled, insufficient funds. |
 | Amber text without a frame | Another failure of the request: it stays visible, but it did not decide the outcome. |
+| The grey word “Retry” | An attempt failed, and the same call right after it succeeded. |
 | Hatching, “response not found in logs” | There is an outgoing call but no response. |
 | Clock, “no response yet” | The outgoing call happened shortly before the end of the period. This is not an error. |
 | Blue double frame | This step is selected. Its details are in the panel on the right. |
+
+![A declined request: an amber bar “… → the operation was declined” and an amber “Decline” step on the diagram](shot:guide-request-decline)
 
 ### Icons on the step frame
 
@@ -71,7 +76,7 @@ The list of attempts is in the panel on the right. Click a row or a cell to see 
 
 Failed attempts before a successful one are a neutral “Retry”, both in the cells and in the attempts list.
 
-> The request stays an “Error” even if the last attempt passed. The error still happened.
+> The request stays a “Failure” even if the last attempt passed. The error still happened. If the request has no other failures, there is no red step on the diagram.
 
 ### Parallel steps
 
@@ -141,6 +146,8 @@ Notes can stand under the text:
 - “Masked: card token, phone”: which values are hidden in this body. After “Show hidden” it lists what stays hidden from you;
 - “The JSON could not be parsed: shown indented by brackets”: the body is cut off or broken but readable line by line. The same goes for XML.
 
+![The big window: the “error” block folded into “{… 2 fields}”, the note “Masked: phone” under the text](shot:guide-request-body)
+
 - The arrows in the title and the `J` and `K` keys open the next or previous step. The same step is selected on the page.
 - `/` puts the cursor into the text search.
 - Close it with the cross or the `Esc` key.
@@ -174,7 +181,7 @@ cURL is a command that repeats a request. Postman accepts it. After you click, t
 
 **“Timeline”.** The same steps on a common time axis. Here you can see where the time went. Two or more passed steps in a row share one row, for example “4 steps passed · 0.8 s”: the step with the error, the entry and steps waiting for a response stay in view. Click the row or press Enter on it to show the steps. The next time you open the request, the rows are collected again.
 
-![Timeline: steps as colored bars on a time axis](shot:guide-request-timeline)
+![Timeline: steps as colored bars on a time axis, passed steps in a row collected into one row](shot:guide-request-timeline)
 
 **“Records”.** All records of the request in order. On the left is the time from the start of the request. The first record with an error is expanded. “To response” and “To outgoing call” move between the two records of a pair.
 

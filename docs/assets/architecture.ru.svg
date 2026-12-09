@@ -107,7 +107,7 @@
   <g fill="none" stroke="#74a6ff" stroke-width="2" stroke-linecap="round"><path d="M940 380.33 a15 15 0 1 1 30 0"/><path d="M955 378.33 l7 -9"/></g>
   <text x="986" y="377.33" class="ct">Grafana</text>
   <text x="938" y="415.33" class="b" style="font-size:17px">Прокси источника,</text>
-  <text x="938" y="439.33" class="b" style="font-size:17px">токен роли Viewer.</text>
+  <text x="938" y="439.33" class="b" style="font-size:17px">токен или пароль Viewer.</text>
   <rect x="916" y="490.67" width="244" height="129.33" rx="14" class="ghost"/>
   <path d="M938 525.67 L970 512.67 L962 538.67 L952 530.67 Z M952 530.67 L970 512.67" fill="none" stroke="#5b7fbf" stroke-width="1.9" stroke-linejoin="round"/>
   <text x="986" y="532.67" class="ct">Telegram</text>

@@ -12,6 +12,7 @@ Threadline helps you sort out a case: open it, enter a value, see the reason, le
 
 - **The whole request.** In a log, a request is split into separate lines. Threadline brings them together and shows the path of the request as steps.
 - **The reason in plain view.** The list shows the outcome and the error reason next to the request status.
+- **Summary.** Which methods of which systems fail and how often: over a day, a week or a month.
 - **Clear names.** The catalog gives methods, systems and errors clear names and suggests what to do.
 - **Hidden data.** Card numbers, secrets and personal data are hidden by a mask: asterisks replace part of the value. The server applies it before sending data to the browser, so logs can be shown to a wider group of employees.
 

@@ -6,7 +6,7 @@
       { "section": "systems", "what": "key, name, hosts", "where": "System name on a step", "detail": "instead of the host: diagram, list, reasons" },
       { "section": "systems[].methods", "what": "address and name", "where": "Step name", "detail": "instead of the path: diagram, list, request title" },
       { "section": "systems[].errors", "what": "code and plain text", "where": "Error text and “What to do”", "detail": "error reasons, “Outcome” block" },
-      { "section": "systems[].outcomes", "what": "how to treat the response", "where": "Step color and request status", "detail": "green, red, clock" },
+      { "section": "systems[].outcomes", "what": "how to treat the response", "where": "Step color and request status", "detail": "green, red, amber, clock" },
       { "section": "general", "what": "errors and outcome for the whole project", "where": "The same for all systems", "detail": "including unrecognized ones" },
       { "section": "masking", "what": "which data to hide", "where": "Asterisks in record details", "detail": "and masks in reasons and the “Outcome” block" }
     ]

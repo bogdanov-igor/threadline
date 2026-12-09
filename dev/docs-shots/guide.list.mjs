@@ -1,10 +1,13 @@
 // Снимки раздела «Как пользоваться» (content/ru/docs/guide-*.md). Только демо-среда и её синтетические записи.
 // Формат списка: dev/docs-shots/README.md. Цифры на снимках ставит mark: текст страницы объясняет их по номерам.
+import { system, withCatalog } from './file.list.mjs';
 import { search } from './helpers.mjs';
 
 const DEMO = '/pay/demo';
 const CARD = '4111111234557893';
 const TRANSFER = '5b0e6c3a-2f4d-4a71-9c8e-1d2f3a4b5c6d';
+// Запрос со списанием с карты: в ответе вложенный блок error и телефон под маской.
+const WITHDRAW = 'd3e4f5a6-7b8c-4d9e-a0b1-2c3d4e5f6a7b';
 const SUPPORT = { path: DEMO, role: 'support' };
 const ROW_HIT = { position: { x: 8, y: 8 } };
 
@@ -72,6 +75,12 @@ export const openCardNotFound = (page) => openRow(page, ['getCard'], 'Card not f
 export const openInsufficient = (page) => openRow(page, ['ledger.pay.example'], "Not enough money in the customer's account");
 const stepDetails = (page) => page.getByTestId('step-details');
 const nodes = (page) => page.locator('button[data-node]');
+
+/** Код 12 «Not enough money» на время снимка — отказ: в справочнике снимков отказов нет. Правка справочника идёт без роли: вход выключен, права администратора. */
+function declineInsufficient(file) {
+  system(file, 'ledger').errors.find((e) => e.code === '12').severity = 'decline';
+  return () => {};
+}
 
 export async function openTransfer(page) {
   await openRow(page, [TRANSFER], 'Payout network callback');
@@ -198,6 +207,20 @@ export default [
     crop: (page) => page.getByTestId('search-results'),
   },
   {
+    name: 'guide-search-status',
+    path: DEMO,
+    viewport: { width: 1280, height: 520 },
+    async actions(page) {
+      await withCatalog(page, declineInsufficient, async () => {
+        await search(page, ['ledger.pay.example']);
+        await page.getByTestId('status-filter-decline').click();
+        await page.locator('[data-testid="status-filter-decline"][aria-pressed="true"]').waitFor();
+        await page.waitForTimeout(300);
+      });
+    },
+    crop: (page) => page.getByTestId('search-results'),
+  },
+  {
     name: 'guide-search-empty',
     ...SUPPORT,
     viewport: { width: 1280, height: 400 },
@@ -225,8 +248,7 @@ export default [
     viewport: { width: 1280, height: 760 },
     async actions(page) {
       await openInsufficient(page);
-      // «Что делать» и чья ошибка видны в раскрытой полосе причин.
-      await page.getByTestId('reasons-more').click();
+      // «Что делать» стоит сразу под фразой о запросе.
       await page.getByTestId('reason-action').waitFor();
       await mark(page, [
         [page.getByTestId('request-header').getByTestId('param-chip').first(), '1', 'right', [6, 0]],
@@ -236,6 +258,29 @@ export default [
         [page.getByTestId('reason-action'), '5', 'left', [-8, 0]],
       ]);
     },
+  },
+  {
+    name: 'guide-request-story',
+    ...SUPPORT,
+    viewport: { width: 1280, height: 720 },
+    async actions(page) {
+      // Запрос с несколькими ошибками: кнопка справа раскрывает остальные и подпись, чья ошибка.
+      await openRow(page, ['v1/cards/sync']);
+      await page.getByTestId('reasons-more').click();
+      await page.getByTestId('reasons-body').waitFor();
+      await page.waitForTimeout(300);
+    },
+    crop: (page) => page.getByTestId('request-reasons'),
+    pad: 8,
+  },
+  {
+    name: 'guide-request-decline',
+    path: DEMO,
+    viewport: { width: 1280, height: 620 },
+    async actions(page) {
+      await withCatalog(page, declineInsufficient, () => openInsufficient(page));
+    },
+    crop: (page) => page.getByTestId('request-page'),
   },
   {
     name: 'guide-request-scheme',
@@ -308,6 +353,22 @@ export default [
     },
   },
   {
+    name: 'guide-request-body',
+    ...SUPPORT,
+    viewport: { width: 1280, height: 560 },
+    async actions(page) {
+      await openRow(page, [WITHDRAW]);
+      await stepDetails(page).locator('[data-testid="data-row"][data-item="response"]').click();
+      await page.getByTestId('viewer-title').waitFor();
+      // «Свернуть всё»: блок error становится отметкой «{… 2 поля}», под текстом пометка о маске.
+      await page.getByTestId('body-viewer').getByTestId('code-fold-all').click();
+      await page.getByTestId('body-viewer').getByTestId('fold-marker').first().waitFor();
+      await page.getByTestId('body-viewer').getByTestId('code-masked').waitFor();
+      await page.waitForTimeout(300);
+    },
+    crop: (page) => page.getByTestId('body-viewer'),
+  },
+  {
     name: 'guide-request-collapsed',
     ...SUPPORT,
     viewport: { width: 1280, height: 620 },
@@ -373,6 +434,18 @@ export default [
       await page.waitForTimeout(1200);
     },
     crop: (page) => page.getByTestId('operation-flows'),
+  },
+
+  // ---- guide-summary
+  {
+    name: 'guide-summary-page',
+    path: `${DEMO}/summary`,
+    role: 'support',
+    viewport: { width: 1280, height: 820 },
+    async actions(page) {
+      await page.locator('[data-testid="digest-body"][data-status="done"]').waitFor({ timeout: 60_000 });
+      await page.waitForTimeout(400);
+    },
   },
 
   // ---- guide-share

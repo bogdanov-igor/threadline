@@ -1,6 +1,6 @@
 # Outcome rules
 
-An outcome rule decides how a response ended: success, error, decline, processing or a response that does not count as an error. This is the strongest rule in the file: it colors the step and changes the request status.
+An outcome rule decides how a response ended: success, failure, decline, processing or a response that does not count as an error. This is the strongest rule in the file: it colors the step and changes the request status.
 
 ## Why an HTTP code guarantees nothing
 
@@ -44,15 +44,15 @@ If the response record itself has level WARNING or higher, the reason based on t
 | `method` | no | Reference to a method of this system. Only in `systems` |
 | `hidden` | no | `true`: the rule has no effect |
 
-`text` shows in the “Outcome” block, and for `error` and `decline` also in the error reason and on the diagram. `action` shows in the “What to do” line. `when` and `priority` are not visible on screen.
+`text` shows in the “Outcome” block, and for `error` and `decline` also in the error reason and on the diagram. `action` shows in the “What to do” line under the request sentence and in the step panel. `when` and `priority` are not visible on screen.
 
 ## What each outcome means
 
 | `outcome` | What it means | Step | Request |
 |---|---|---|---|
 | `success` | The operation succeeded | Green, “success · by system outcome rule” | No error reason |
-| `error` | An error: the operation failed because something broke | Red, the rule's text | Status “Error” |
-| `decline` | A business decline: payment cancelled, insufficient funds | Amber with the word “Declined”, the rule's text | Status “Declined” |
+| `error` | A failure: the operation failed because something broke | Red, the rule's text | Status “Failure” |
+| `decline` | A business decline: payment cancelled, insufficient funds | Amber with the word “Decline”, the rule's text | Status “Decline” |
 | `pending` | Still in progress | Neutral with a clock, “processing” | Not an error |
 | `ignore` | The response is negative, but this is normal | Not red, “not an error per catalog” | Not an error |
 
@@ -60,12 +60,12 @@ The “Outcome” block of the step panel has a note saying which rule decided: 
 
 ### Only the deciding step is red
 
-One step decides the request status: the first failed call, or, if no call failed, the first record with an error. Only this step is red if it is an error, or amber “Declined” if it is a decline.
+One step decides the request status: the first failed call, or, if no call failed, the first record with an error. Only this step is red if it is a failure, or amber “Decline” if it is a decline.
 
-- An attempt failed, and a retry of the same call right after it succeeded: the failed attempt is a neutral “Retry”. It does not affect the request status.
+- An attempt failed, and a retry of the same call right after it succeeded: the failed attempt is a neutral “Retry”. It decides the request status only if there are no other failures: then the request is still a “Failure”, but no step is red.
 - Other failures of the request are amber: they stay visible, but they did not decide the outcome.
 
-![“Outcome” block in the step panel: “error · by method outcome rule · HTTP 200”, text with a placeholder from the response body, and “What to do”](shot:file-outcome-step)
+![“Outcome” block in the step panel: “Failure” with the rule text and a placeholder from the response body, HTTP 200, the “By method outcome rule” note and “What to do”](shot:file-outcome-step)
 
 ## Conditions
 

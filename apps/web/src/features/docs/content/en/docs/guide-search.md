@@ -81,7 +81,7 @@ The environment selector then shows, for example, “Prod +1”. The full list i
 - The results come as one list. Each row has a label with its environment.
 - The same request ID in two environments gives two rows: each has its own records and its own outcome.
 - A row opens the request in its own environment. “To results” returns to the common list.
-- Under the summary there is a line of environments: how many requests each one found or what happened to it.
+- Under the line with the number found there is a line of environments: how many requests each one found or what happened to it.
 - If one environment did not answer, what was found in the others stays on the screen. The message names the environment, and “Retry” runs the search in all environments again.
 - The “All records” tab shows the lines of one environment. Choose the environment above the lines.
 - A short link keeps all environments of the search.
@@ -106,14 +106,17 @@ Also important:
 - You can use up to five values, each with at least 2 characters.
 - The value must not match what you are searching for: the result would be empty.
 - An open request is shown in full: the condition does not apply to it. Its status, steps and link are the same as without the condition.
+- The search does not read records far from the found lines: if the value is only in such a record, the request stays in the list.
 - A short link to the results keeps the condition and works the same way.
 
 ## Result filters
 
 Filters are above the list and work only on what was already found. Nothing goes to the log storage.
 
-- **“Errors” and “Declines”.** Chips with the number of requests: “Errors” keeps requests with an error, “Declines” keeps declined ones, both together keep both. A chip with no such requests is unavailable.
+- **“Failures” and “Declines”.** Chips with the number of requests: “Failures” keeps requests with a failure, “Declines” keeps declined ones, both together keep both. A chip with no such requests is unavailable.
 - **“Filter”.** Method, system, component. A component is the part of the service that wrote the record.
+
+![The “Declines” chip is pressed above the list: only requests with the “Decline” status are left](shot:guide-search-status)
 
 While a filter is active, “Hidden by filters: N” appears above the list. The “Reset” button brings everything back.
 
@@ -130,7 +133,7 @@ The question mark icon next to the filters is called “How the status is determ
 - the response body has an error sign;
 - an outgoing call got no response for more than 30 seconds.
 
-One such failure decides the status: the first failed call, or, without failed calls, the first record with an error. If the catalog calls it a decline (payment cancelled, insufficient funds), the status is “Declined”, amber. Otherwise it is “Error”, red. With no failures the status is “Success”. The catalog can decide differently: it is described on its own page.
+One such failure decides the status: the first failed call, or, without failed calls, the first record with an error. A failed attempt followed by a successful retry of the same call is a retry: it decides the status only if there are no other failures. If the catalog calls it a decline (payment cancelled, insufficient funds), the status is “Decline”, amber. Otherwise it is “Failure”, red. With no failures the status is “Success”. The catalog can decide differently: it is described on its own page.
 
 The response the partner finally received is not written to the logs. So it is not here.
 

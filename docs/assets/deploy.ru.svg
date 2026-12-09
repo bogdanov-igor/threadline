@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 782" width="1200" height="782" role="img" aria-label="Три способа запустить Threadline. Локальный режим, pnpm local: один процесс Node на 127.0.0.1 со встроенной базой PGlite в домашней папке, без входа, для одного человека; читает имитацию Demo Pay или ваши Loki и Grafana. Быстрый старт в Docker, docker compose up -d: Threadline, шаг миграций, PostgreSQL 16, Loki и генератор демо-логов на 127.0.0.1, без входа, Grafana только с профилем, чтобы попробовать на настоящем Loki. Установка для команды: один образ и два запуска, сначала Job миграций, потом одна копия сервера за Ingress с https, PostgreSQL 16, вход и роли от вашего провайдера OIDC, чтение вашего Loki напрямую или через Grafana с токеном Viewer.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 782" width="1200" height="782" role="img" aria-label="Три способа запустить Threadline. Локальный режим, pnpm local: один процесс Node на 127.0.0.1 со встроенной базой PGlite в домашней папке, без входа, для одного человека; читает имитацию Demo Pay или ваши Loki и Grafana. Быстрый старт в Docker, docker compose up -d: Threadline, шаг миграций, PostgreSQL 16, Loki и генератор демо-логов на 127.0.0.1, без входа, Grafana только с профилем, чтобы попробовать на настоящем Loki. Установка для команды: один образ и два запуска, сначала Job миграций, потом одна копия сервера за Ingress с https, PostgreSQL 16, вход и роли от вашего провайдера OIDC, чтение вашего Loki напрямую или через Grafana с токеном Viewer или логином и паролем.">
   <!-- three ways to run it: local mode, the Docker quick start, a team installation -->
   <defs>
     <linearGradient id="fibre" x1="0" y1="0" x2="0" y2="1">
@@ -79,7 +79,7 @@
   <line x1="64" y1="622" x2="376" y2="622" class="rule"/>
   <circle cx="69" cy="650.5" r="3" fill="#4c8dff"/><text x="84" y="656" class="b" style="font-size:17px">Node 24 и pnpm, без Docker</text>
   <circle cx="69" cy="678.5" r="3" fill="#4c8dff"/><text x="84" y="684" class="b" style="font-size:17px">без входа, права администратора</text>
-  <circle cx="69" cy="706.5" r="3" fill="#4c8dff"/><text x="84" y="712" class="b" style="font-size:17px">токены в storages.json, 0600</text>
+  <circle cx="69" cy="706.5" r="3" fill="#4c8dff"/><text x="84" y="712" class="b" style="font-size:17px">секреты в storages.json, 0600</text>
 
   <!-- quick start -->
   <rect x="420" y="180" width="360" height="562" rx="16" class="card"/>
