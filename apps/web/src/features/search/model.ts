@@ -194,12 +194,18 @@ export const errorCount = (requests: RequestSummary[]) => requests.reduce((n, r)
 export const newestFirst = (requests: RequestSummary[], envOrder: readonly string[] = []) =>
   [...requests].sort((a, b) => b.firstMs - a.firstMs || a.correlationId.localeCompare(b.correlationId) || envOrder.indexOf(a.env ?? '') - envOrder.indexOf(b.env ?? ''));
 
-export type Notice = 'too-many' | 'error' | 'cancelled' | 'truncated' | 'empty' | 'only-lines';
+export type Notice = 'picking' | 'too-many' | 'error' | 'cancelled' | 'truncated' | 'empty' | 'only-lines';
+
+/**
+ * Подсчёт упёрся в предел запросов, а самые свежие из них ещё выбираются: newest появится, когда выбор кончится. «Слишком много» здесь
+ * неправда — список будет, только ещё не известно, сколько в нём строк.
+ */
+export const pickingNewest = (s: Pick<SearchState, 'status' | 'tooMany' | 'newest'>) => s.status === 'running' && s.tooMany && s.newest === undefined;
 
 /** Какие сообщения показать над результатом, в порядке важности. */
 export function noticesOf(s: SearchState): Notice[] {
   const out: Notice[] = [];
-  if (s.tooMany) out.push('too-many');
+  if (s.tooMany) out.push(pickingNewest(s) ? 'picking' : 'too-many');
   if (s.error) out.push('error');
   if (s.status === 'cancelled') out.push('cancelled');
   if (s.truncated) out.push('truncated');
@@ -220,7 +226,7 @@ export interface MultiNotices {
 export function multiNoticesOf(s: SearchState): MultiNotices {
   const parts = (s.envs ?? []).map((part) => {
     const notices: Notice[] = [];
-    if (part.tooMany) notices.push('too-many');
+    if (part.tooMany) notices.push(pickingNewest(part) ? 'picking' : 'too-many');
     if (part.error) notices.push('error');
     if (part.truncated) notices.push('truncated');
     return { part, notices };

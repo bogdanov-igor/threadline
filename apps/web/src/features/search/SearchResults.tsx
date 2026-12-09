@@ -466,6 +466,15 @@ function SearchNotice({ kind, s, c, env, envId }: { kind: NoticeKind; s: SearchS
   ) : undefined;
   const tz = c.selection.project.timezone;
   switch (kind) {
+    case 'picking': {
+      // Подсчёт остановился на пределе, самые свежие запросы ещё выбираются: спокойная полоса того же вида, что итоговая «Показаны последние».
+      const span = formatSpan(s.period.toMs - (s.scannedFromMs ?? s.period.fromMs));
+      return (
+        <Notice tone="info" icon={Info} name={kind} env={envId} title={titled(t('results.notice.picking.title'))}>
+          <p>{s.found !== null ? t('results.notice.picking.text', { span, found: t('common.requests', { count: s.found }) }) : t('results.notice.picking.textNoCount')}</p>
+        </Notice>
+      );
+    }
     case 'too-many': {
       const span = formatSpan(s.period.toMs - (s.scannedFromMs ?? s.period.fromMs));
       // Сверх предела список показывает самые свежие запросы периода. Пока они читаются, число — сколько выбрано; после — сколько в списке.

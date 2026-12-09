@@ -199,6 +199,25 @@ describe('сверх предела — самые свежие запросы',
     expect(t).toContain('Это число только за 1 час с конца периода');
   });
 
+  it('подсчёт упёрся в предел, самые свежие ещё выбираются: спокойная полоса «загружаем», без «Слишком много»', () => {
+    const picking = { status: 'running' as const, stage: 'count' as const, period: { fromMs: NOW - 6 * H, toMs: NOW, preset: '6h' as const }, scannedFromMs: NOW - H, tooMany: true, found: 250, progress: { chunksDone: 1, chunksTotal: 6, batchesDone: 0, batchesTotal: 0 } };
+    const html = render(state(picking));
+    expect(html).not.toContain('data-notice="too-many"');
+    const t = text(notice(html, 'picking'));
+    expect(t).toContain('Загружаем самые свежие запросы');
+    expect(t).toContain('За 1 час с конца периода найдено 250 запросов — больше, чем помещается в список.');
+    expect(t).not.toContain('Слишком много');
+    expect(t).not.toContain('Сузьте период');
+    expect(html).toMatch(/data-notice="picking"[^>]*bg-accent/);
+    // Таблица ещё не построена: заготовка строк на месте.
+    expect(text(html)).toContain('Ищем');
+    const noCount = text(notice(render(state({ ...picking, found: null })), 'picking'));
+    expect(noCount).toContain('Запросов больше, чем помещается в список');
+    // Выбор кончился, второй проход читает: итоговая полоса.
+    const fetching = text(notice(render(state({ ...picking, stage: 'fetch', newest: 200, requests: polls(40), requestsTotal: 40 })), 'too-many'));
+    expect(fetching).toContain('Показаны последние 200 из 250 запросов');
+  });
+
   it('лимит рядов: сколько всего, неизвестно', () => {
     const html = render(state({ tooMany: true, found: null, newest: 200, scannedFromMs: NOW - H, requests: polls(200), requestsTotal: 200 }));
     const t = text(notice(html, 'too-many'));
