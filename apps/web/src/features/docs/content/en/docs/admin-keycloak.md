@@ -2,11 +2,11 @@
 
 Sign-in and roles come from an OIDC provider, for example Keycloak. Any provider with discovery at `.well-known/openid-configuration` works: Keycloak, Authentik, Okta, Microsoft Entra ID, Zitadel, Dex. You create users and their roles at the provider. They are not in Threadline.
 
-The server does not start without sign-in set up. So this must be done before the first start in a cluster.
+The server does not start without sign-in set up, so set it up before the first start in a cluster.
 
 ## Step 1. Create a client
 
-Ask the provider administrator to create a client with these settings. Here and below `threadline.corp.example` is an example, so use the real service address. The Keycloak names of the settings are in brackets.
+Ask the provider administrator to create a client with these settings. Here and below `threadline.corp.example` is an example: use the real service address. The Keycloak names of the settings are in brackets.
 
 | Setting | Value |
 |---|---|
@@ -47,7 +47,7 @@ Threadline looks for roles in the token field named by `roleClaim`. By default i
 | Zitadel | `urn:zitadel:iam:org:project:roles` | roles on sign-in (Assert Roles on Authentication) |
 | Dex | `groups` | the `groups` scope |
 
-Set another field in `THREADLINE_OIDC_ROLE_CLAIM` in step 3. If the role names are different too, do step 5. Otherwise skip it.
+Set another field in `THREADLINE_OIDC_ROLE_CLAIM` in step 3. If the role names differ too, do step 5; otherwise skip it.
 
 ## Step 3. Set the variables
 

@@ -135,7 +135,7 @@ Do not set these variables in a cluster.
 
 2. If something is missing or a value failed the check, the server does not start. The `Threadline не запущен` record names all such variables at once, but not their values.
 
-3. Open the profile menu on the right of the header and choose “Service settings”. About a token it says only whether it is set. The values themselves are not shown there.
+3. Open the profile menu on the right of the header and choose “Service settings”. For a token, the page says only whether it is set. The values themselves are not shown there.
 
 ## What to read next
 

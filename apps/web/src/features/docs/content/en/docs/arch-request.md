@@ -1,6 +1,6 @@
 # What happens after “Find”
 
-This page explains how Threadline searches. You do not need to know this for your work, but it shows why search works this way and where its limits come from.
+You can use search without knowing how it works inside. But the inner workings explain why search behaves the way it does and where its limits come from.
 
 ## The whole path on one diagram
 
@@ -14,7 +14,7 @@ After that the server works by itself, and the browser keeps asking what is read
 
 ## First pass: which requests match
 
-The server counts the records that contain your value. It does not read the records themselves at this point. It only finds out which requests occurred. A request is recognized by a field in the logs, `correlation_id`. On the screen this is the “Request ID”.
+The server counts the records that contain your value but does not read the records themselves: it only finds out which requests occurred. A request is recognized by a field in the logs, `correlation_id`, shown on the screen as the “Request ID”.
 
 It counts in chunks of one hour, from newest to oldest. A search over 6 hours is 6 counting requests. Up to three go at once: one fewer than the storage limit, so a place stays free for others. The server adds up the results in the order of the hours, so the result is the same as counting one by one. A search in several environments counts one hour at a time in each environment: the environments already run at the same time.
 
@@ -43,7 +43,7 @@ Other measures of the same kind:
 
 Once the records arrive, the server parses them and groups them into requests. For each request it determines the status and the reason. The catalog from the database adds clear names of methods and errors.
 
-The server applies masks at this same point, before sending anything to the browser. The reason is simple: anything that reaches the browser can be read in its developer tools. Hiding a value on the screen is not enough. It must not be sent at all.
+The server applies masks at this same point, before sending anything to the browser, because anything that reaches the browser can be read in its developer tools. Hiding a value on the screen is not enough: it must not be sent at all.
 
 This is why an open card number or password does not appear in record lines, in addresses or in error texts.
 
@@ -75,13 +75,11 @@ If a result has already been removed from memory and you come back to it, the pa
 
 ## Why only one server copy runs
 
-Search results and sign-in sessions live in the memory of one process. A second copy knows nothing about them.
-
-Imagine two copies behind a load balancer. The first one accepted a search, and the question “what is ready” reached the second one. The second one answers that no such search exists. A session is lost in the same way.
+Search results and sign-in sessions live in the memory of one process, and a second copy knows nothing about them. With two copies behind a load balancer, the first one may accept a search while the question “what is ready” reaches the second, which answers that no such search exists. A session is lost in the same way.
 
 This is why exactly one copy runs in Kubernetes: `replicas: 1`. The update is rolling, `RollingUpdate` with `maxSurge: 1` and `maxUnavailable: 0`: the new copy takes requests once it is ready, and only then the old one leaves. For a few seconds they work together, and a question may land on either.
 
-The price is small: no downtime, and a restart loses sessions and results that are easy to get again.
+This costs little: there is no downtime, and the sessions and results lost on a restart are easy to get again.
 
 ## What to read next
 

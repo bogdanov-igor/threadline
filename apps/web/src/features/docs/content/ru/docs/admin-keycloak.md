@@ -2,11 +2,11 @@
 
 Вход и роли даёт провайдер OIDC, например Keycloak. Подойдёт любой провайдер с discovery по адресу `.well-known/openid-configuration`: Keycloak, Authentik, Okta, Microsoft Entra ID, Zitadel, Dex. Пользователей и их роли вы заводите у провайдера, в Threadline их нет.
 
-Без настроенного входа сервер не запускается. Поэтому это нужно сделать до первого запуска в кластере.
+Без настроенного входа сервер не запускается, поэтому настройте вход до первого запуска в кластере.
 
 ## Шаг 1. Создайте клиента
 
-Попросите администратора провайдера создать клиента с такими настройками. Здесь и дальше `threadline.corp.example` это пример, подставьте настоящий адрес сервиса. В скобках названия настроек в Keycloak.
+Попросите администратора провайдера создать клиента с такими настройками. Здесь и дальше `threadline.corp.example` — пример, подставьте настоящий адрес сервиса. В скобках названия настроек в Keycloak.
 
 | Настройка | Значение |
 |---|---|
@@ -47,7 +47,7 @@ Threadline ищет роли в поле токена из `roleClaim`. По у�
 | Zitadel | `urn:zitadel:iam:org:project:roles` | передача ролей при входе (Assert Roles on Authentication) |
 | Dex | `groups` | область `groups` |
 
-Другое поле задайте в `THREADLINE_OIDC_ROLE_CLAIM` на шаге 3. Если другие и имена ролей, сделайте шаг 5. Иначе пропустите его.
+Другое поле задайте в `THREADLINE_OIDC_ROLE_CLAIM` на шаге 3. Если имена ролей тоже другие, сделайте шаг 5, иначе пропустите его.
 
 ## Шаг 3. Задайте переменные
 
@@ -67,7 +67,7 @@ THREADLINE_OIDC_CLIENT_SECRET: <секрет клиента от провайд�
 THREADLINE_SESSION_SECRET: <результат openssl rand -hex 32>
 ```
 
-`THREADLINE_OIDC_ISSUER` это адрес issuer провайдера: от него Threadline читает `.well-known/openid-configuration`. У Keycloak это адрес realm.
+`THREADLINE_OIDC_ISSUER` — адрес issuer провайдера: от него Threadline читает `.well-known/openid-configuration`. У Keycloak это адрес realm.
 
 Если сертификат провайдера выпущен внутренним центром сертификации, смонтируйте корневой сертификат файлом и укажите путь в `THREADLINE_CA_FILE`, например `/etc/threadline/certs/root-ca.pem`.
 
