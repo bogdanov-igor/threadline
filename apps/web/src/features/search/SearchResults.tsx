@@ -356,6 +356,8 @@ function summaryOf(t: T, s: SearchState, counts: Record<RequestStatus, number>):
     const declines = counts.decline > 0 ? t('results.withDeclines', { count: counts.decline }) : null;
     return { main, errors, declines, text: [main, errors, declines].filter(Boolean).join(' · ') };
   }
+  // Пока поиск идёт, «сбоев нет» ещё не известно: сбой может прийти со следующими записями.
+  if (s.status === 'running') return plain(main);
   return plain(`${main} · ${t('results.noErrors')}`);
 }
 
