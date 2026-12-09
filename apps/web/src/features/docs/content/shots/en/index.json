@@ -12,27 +12,27 @@
     "height": 50
   },
   "admin-status": {
-    "width": 1100,
-    "height": 879
+    "width": 1085,
+    "height": 895
   },
   "file-outcome-step": {
     "width": 368,
     "height": 118
   },
   "file-page": {
-    "width": 1032,
+    "width": 961,
     "height": 664
   },
   "file-page-conflict": {
-    "width": 992,
+    "width": 945,
     "height": 98
   },
   "file-page-error": {
-    "width": 1032,
+    "width": 961,
     "height": 664
   },
   "file-page-report": {
-    "width": 1032,
+    "width": 961,
     "height": 664
   },
   "file-start-request": {
@@ -88,8 +88,8 @@
     "height": 820
   },
   "guide-operation-row": {
-    "width": 1232,
-    "height": 504
+    "width": 1215,
+    "height": 519
   },
   "guide-request-attempts": {
     "width": 360,
@@ -364,11 +364,11 @@
     "height": 594
   },
   "learn-transfer-row": {
-    "width": 1248,
-    "height": 512
+    "width": 1231,
+    "height": 527
   },
   "learn-transfer-table": {
-    "width": 1248,
-    "height": 232
+    "width": 1231,
+    "height": 235
   }
 }

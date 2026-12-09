@@ -194,7 +194,7 @@ export function DocsHome({ language }: { language: string }) {
   const { t } = useTranslation();
   return (
     <Page data-docs-shell data-docs-home className="py-0 lg:py-0" data-testid="docs-page">
-      <div data-docs-home-body className={cn(CONTENT_COLUMN, 'pt-8 pb-20 lg:pt-10')}>
+      <div data-docs-home-body className={cn(CONTENT_COLUMN, 'pt-8 pb-20 lg:pt-6')}>
         {/* Без overflow-hidden: список поиска выходит за край подложки поверх карточек. Узор обрезан своим скруглением. */}
         <section className="relative rounded-[20px] border border-border bg-sub px-6 py-12 md:px-12 md:py-14" data-testid="docs-home-hero">
           <div aria-hidden className="docs-hero-dots pointer-events-none absolute inset-0 rounded-[inherit]" />

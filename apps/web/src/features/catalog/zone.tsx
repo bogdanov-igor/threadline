@@ -1,4 +1,5 @@
 // Боковое меню зоны «Проект»: группы «Справочник» и «Настройки», уже 1280 выпадающий список над содержимым.
+// Меню от левого края колонки страниц, ширина --page-side, как у меню документации (components/shell/Page.tsx).
 import { Lock, Plus } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -104,9 +105,9 @@ export function ZoneSideMenu(props: MenuProps) {
   }, [current, systems.length]);
 
   return (
-    <aside className="hidden w-[248px] shrink-0 border-r border-border min-[1280px]:block">
+    <aside className="hidden w-[var(--page-side)] shrink-0 border-r border-border min-[1280px]:block">
       <nav aria-label={t('catalog.sections')} className="sticky top-14">
-        <ul ref={list} className="flex max-h-[calc(100dvh-56px)] flex-col gap-px overflow-y-auto py-4 pr-3 pl-4" data-testid="catalog-sections">
+        <ul ref={list} className="flex max-h-[calc(100dvh-56px)] flex-col gap-px overflow-y-auto pt-6 pr-5 pb-4" data-testid="catalog-sections">
           {full && (
             <>
               <li className={GROUP}>{t('catalog.zone.catalog')}</li>
@@ -192,7 +193,7 @@ export function ZoneCompactMenu({ project, current, snapshot, hidden, unknownCou
     </SelectPrimitive.Group>
   );
   return (
-    <div className="flex min-w-0 items-center gap-2 px-[var(--page-gutter)] pt-4 min-[1280px]:hidden">
+    <div className="flex min-w-0 items-center gap-2 pt-4 min-[1280px]:hidden">
       <Select
         value={current}
         onValueChange={(v) => {

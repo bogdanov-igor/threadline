@@ -1,6 +1,8 @@
 // Таблица запросов операции: строка 56 px,
 // буква, название с ролью, кто позвал, начало, длительность, общая шкала, итог. Опросы партнёра одной строкой, больше 50 строк
 // показываются кнопкой. Название ведёт на запрос, остальная строка раскрывает шаги потока: код графа грузится при первом раскрытии.
+// Таблица — одна поверхность в рамке: строки разделены линией 1px, раскрытая часть стоит внутри своей строки без своего скругления,
+// поэтому две раскрытые строки подряд не сливаются.
 import type { FlowRole, OperationFlow, OperationGroup, OperationItem, OperationView } from '@threadline/core/flow';
 import type { SearchState } from '@threadline/core/search';
 import type { ViewMode } from '@threadline/core/view';
@@ -39,7 +41,9 @@ export const ROW_LIMIT = 50;
 // Шкала 200–360 px растёт вместе с центром. В компактном режиме шкалы и «Кто позвал» нет.
 const GRID =
   'grid items-center gap-x-4 px-5 [grid-template-columns:28px_minmax(0,1.2fr)_minmax(0,1fr)_var(--op-start)_var(--op-dur)_clamp(200px,14vw,360px)_minmax(0,1.4fr)_24px] compact:gap-x-3 compact:px-3 compact:[grid-template-columns:28px_minmax(0,1.2fr)_var(--op-start)_var(--op-dur)_minmax(0,1fr)_24px]';
-const ROW = 'h-14 border-b border-border transition-colors';
+const ROW = 'h-14 transition-colors';
+/** Строки и раскрытые части разделены линией: соседние раскрытые строки не сливаются ни в одной теме. */
+const ROWS = 'flex min-w-0 flex-col divide-y divide-border';
 const SUBLINE = 'block min-w-0 truncate text-[12px] leading-4 text-muted-foreground';
 
 const statusName = (s: { name: string | null; raw: string; value: string }) => s.name ?? (s.raw || s.value);
@@ -74,7 +78,7 @@ export function OperationFlows({
   const context: RowContext = { op, s, selection, link, tz, mode, multiDay, scale, letters: flows };
   const columns = { '--op-start': multiDay ? '92px' : '72px', '--op-dur': '76px' } as CSSProperties;
   return (
-    <div className="min-w-0" style={columns}>
+    <div className="min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-border" style={columns}>
       {/* Подписи колонок только для глаза: каждая строка читается сама. */}
       <div aria-hidden className={cn(GRID, 'h-8 border-b border-border text-[12px] leading-4 font-medium text-muted-foreground')}>
         <span />
@@ -86,7 +90,7 @@ export function OperationFlows({
         <span className="truncate">{t('operation.table.outcome')}</span>
         <span />
       </div>
-      <ol className="flex min-w-0 flex-col" data-testid="operation-flows">
+      <ol className={ROWS} data-testid="operation-flows">
         {/* Пока поиск идёт и потоков нет, пустая таблица читалась бы как вывод: заготовки той же высоты. */}
         {!done &&
           op.items.length === 0 &&
@@ -101,7 +105,7 @@ export function OperationFlows({
         ))}
       </ol>
       {!all && op.items.length > ROW_LIMIT && (
-        <div className="flex justify-center pt-3">
+        <div className="flex justify-center border-t border-border py-3">
           <Button variant="secondary" onClick={() => setAll(true)} data-testid="operation-show-all">
             {t('operation.table.showAll', { count: op.items.length })}
           </Button>
@@ -160,7 +164,7 @@ function Track({ scale, label, bars, selected }: { scale: OperationScale | null;
               className={cn(
                 'absolute top-1 block h-3 min-w-1',
                 cut.start && cut.end ? 'rounded-none' : cut.start ? 'rounded-r-[3px]' : cut.end ? 'rounded-l-[3px]' : 'rounded-[3px]',
-                b.tone === 'error' ? 'bg-danger' : b.tone === 'decline' ? 'bg-warning' : b.tone === 'neutral' ? 'bg-input/50' : 'bg-muted-foreground',
+                b.tone === 'error' ? 'bg-danger' : b.tone === 'decline' ? 'bg-warning-fill' : b.tone === 'neutral' ? 'bg-input/50' : 'bg-muted-foreground',
                 selected && 'shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--ring)]',
               )}
               style={{ left: `min(${left}%, calc(100% - 4px))`, width: `${width}%`, maskImage: openMask(cut) }}
@@ -267,7 +271,7 @@ function ItemRow({ item, first, letter, ...p }: RowContext & { item: OperationIt
 
   if (item.kind === 'unread') {
     return (
-      <li className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-warning-bg/50 px-5 py-2 text-[13px] compact:px-3" data-kind="unread">
+      <li className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 bg-warning-bg/50 px-5 py-2 text-[13px] compact:px-3" data-kind="unread">
         <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden />
         <span className="font-medium text-warning">
           {t('operation.unread.title', { count: item.count, from: clock(item.fromMs), to: clock(item.toMs) })}
@@ -321,7 +325,7 @@ function ItemRow({ item, first, letter, ...p }: RowContext & { item: OperationIt
         <Expand open={open} label={t(open ? 'operation.row.collapse' : 'operation.row.expand', { title: shownTitle })} onToggle={toggle} />
       </div>
       {open && (
-        <ol className="min-w-0 bg-sub">
+        <ol className={cn(ROWS, 'border-t border-border bg-sub')}>
           {item.flows.map((f) => (
             <li key={flowKey(f)}>
               <FlowRow flow={f} letter={p.letters.get(flowKey(f)) ?? ''} gap="" {...p} nested />

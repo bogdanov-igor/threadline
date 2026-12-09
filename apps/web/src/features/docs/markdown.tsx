@@ -111,7 +111,7 @@ function Picture({ src, caption, joined }: { src: string; caption: string; joine
 const CALLOUTS: Readonly<Record<CalloutKind, { icon: LucideIcon; box: string; tone: string }>> = {
   note: { icon: Info, box: 'border-accent-line/70 bg-accent/50', tone: 'text-primary' },
   tip: { icon: Lightbulb, box: 'border-success/25 bg-success-bg/70', tone: 'text-success' },
-  warning: { icon: TriangleAlert, box: 'border-warning/30 bg-warning-bg/80', tone: 'text-warning' },
+  warning: { icon: TriangleAlert, box: 'border-warning-line bg-warning-bg/80', tone: 'text-warning' },
   danger: { icon: OctagonAlert, box: 'border-danger/25 bg-danger-bg/80', tone: 'text-danger' },
 };
 

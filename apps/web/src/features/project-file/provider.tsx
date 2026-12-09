@@ -5,9 +5,11 @@ import { Download } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useBlocker } from 'react-router';
+import { PAGE_FRAME } from '@/components/shell/Page.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { useUnsavedInput } from '@/features/auth/session.ts';
 import { Notice } from '@/features/catalog/ui.tsx';
+import { cn } from '@/lib/utils.ts';
 import { saveText } from './download.ts';
 
 export interface FileSessionController {
@@ -109,7 +111,7 @@ export function ProjectFileProvider({ children }: { children: ReactNode }) {
     <Context.Provider value={session}>
       {dirty && <LeaveGuard onLeave={drop} />}
       {dirty && !mounted && c && (
-        <div className="px-[var(--page-gutter)] pt-4">
+        <div className={cn(PAGE_FRAME, 'pt-4')}>
           <Notice
             tone="warning"
             testId="file-draft-kept"

@@ -292,8 +292,8 @@ const LOOK_WORD = {
 /** Полоса неудачи: красная — решающий сбой, жёлтая — отказ, бледно-жёлтая — другая неудача, серая — повтор. */
 const BAR_FILL: Record<FailureLook, string> = {
   danger: 'bg-danger',
-  decline: 'bg-warning',
-  minor: 'bg-warning/55',
+  decline: 'bg-warning-fill',
+  minor: 'bg-warning-fill/55',
   retry: 'bg-muted-foreground/45',
 };
 

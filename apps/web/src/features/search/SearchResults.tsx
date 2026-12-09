@@ -355,7 +355,7 @@ function summaryOf(t: T, s: SearchState, counts: Record<RequestStatus, number>):
   return plain(`${main} · ${t('results.noErrors')}`);
 }
 
-const CHIP_ON = { error: 'border-danger/30 bg-danger-bg text-danger', decline: 'border-warning/30 bg-warning-bg text-warning' } as const;
+const CHIP_ON = { error: 'border-danger/30 bg-danger-bg text-danger', decline: 'border-warning-line bg-warning-bg text-warning' } as const;
 const CHIP_ICON = { error: CircleAlert, decline: TriangleAlert } as const;
 
 /**

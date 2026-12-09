@@ -106,7 +106,7 @@ export default function ServicePage() {
 }
 
 const ROW = 'grid min-h-[60px] min-w-0 items-center gap-x-3.5 gap-y-1 border-t border-border px-4 py-2 first:border-t-0 grid-cols-[32px_minmax(0,1fr)_auto] md:grid-cols-[32px_minmax(0,1fr)_minmax(0,300px)_112px]';
-const DOT = { ok: 'bg-success', warn: 'bg-warning', bad: 'bg-danger', muted: 'bg-muted-foreground/60' } as const;
+const DOT = { ok: 'bg-success', warn: 'bg-warning-fill', bad: 'bg-danger', muted: 'bg-muted-foreground/60' } as const;
 const TONE = { ok: 'text-success', warn: 'text-warning', bad: 'text-danger', muted: 'text-foreground-2' } as const;
 type Tone = keyof typeof DOT;
 

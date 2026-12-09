@@ -152,7 +152,7 @@ function Zone({ project, full }: { project: ZoneProject; full: boolean }) {
   const menu = { project: project.id, current, searching: !settingsPage && query.trim() !== '', snapshot, loading: full && catalog.isPending && !off && !state.isError, hidden, unknownCount, full, onPick: clearQuery };
   return (
     <EditorProvider project={project.id} readOnly={readOnly}>
-      <div className={cn('flex min-h-[calc(100dvh-56px)] min-w-0 flex-col min-[1280px]:flex-row', ZONE_FRAME)} data-testid="project-zone">
+      <div data-content-page className={cn('flex min-h-[calc(100dvh-56px)] min-w-0 flex-col min-[1280px]:flex-row', ZONE_FRAME)} data-testid="project-zone">
         <ZoneSideMenu {...menu} />
         <div className="flex min-w-0 flex-1 flex-col">
           <ZoneCompactMenu {...menu} />

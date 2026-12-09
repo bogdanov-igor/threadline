@@ -8,7 +8,7 @@ const TONES: Record<ChipTone, string> = {
   accent: 'border-primary/20 bg-accent text-accent-foreground',
   success: 'border-success/25 bg-success-bg text-success',
   danger: 'border-danger/30 bg-danger-bg text-danger',
-  warning: 'border-warning/30 bg-warning-bg text-warning',
+  warning: 'border-warning-line bg-warning-bg text-warning',
 };
 
 /** Метка: статус, вид записи, пометка. Зелёный — только успех, красный — только ошибка. */

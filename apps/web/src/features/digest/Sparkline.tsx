@@ -37,7 +37,7 @@ export function Sparkline({ points, hourly, timeZone, className }: { points: rea
             <g key={i} data-unread>
               <title>{title}</title>
               <rect x={x} y={0} width={bar} height={H} className="fill-transparent" />
-              <rect x={x} y={H - 3} width={bar} height={3} className="fill-warning" />
+              <rect x={x} y={H - 3} width={bar} height={3} className="fill-warning-fill" />
             </g>
           );
         }

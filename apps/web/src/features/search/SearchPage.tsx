@@ -18,9 +18,12 @@ import { useSearchController } from './useSearchController.ts';
 
 type OnEnvOutOfView = (hidden: boolean) => void;
 
-/** Под строкой поиска: в рабочем режиме занимает остаток окна, прокручивают его части. */
+/**
+ * Под строкой поиска: в рабочем режиме занимает остаток окна, прокручивают его части. Своя прокрутка стартовой страницы держит
+ * место под полосу, как страницы с содержанием (components/shell/Page.tsx): колонка стоит там же, где у них.
+ */
 function SearchBody({ scroll = false, children }: { scroll?: boolean; children: ReactNode }) {
-  return <div className={cn('flex min-h-0 flex-1 flex-col py-4', GUTTERS, scroll && 'work:overflow-y-auto')}>{children}</div>;
+  return <div className={cn('flex min-h-0 flex-1 flex-col py-4', GUTTERS, scroll && 'work:overflow-y-auto work:[scrollbar-gutter:stable]')}>{children}</div>;
 }
 
 /** Страница среды — страница поиска. */

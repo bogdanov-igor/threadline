@@ -53,7 +53,8 @@ export function FlowPreview({
   const open = useCallback(() => void navigate(target.to, { state: target.state }), [navigate, target.to, target.state]);
 
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-b-[12px] bg-accent px-3 pt-1 pb-4" data-testid="operation-flow-preview">
+    // Внутри своей строки таблицы: без скругления, фон приглушённый, а не выбранной строки — граница с соседней строкой видна.
+    <div className="flex min-w-0 flex-col gap-3 bg-sub px-5 pt-3 pb-4 compact:px-3" data-testid="operation-flow-preview">
       <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         {/* «Открыть запрос» не зависит от загрузки графа: при сбое ссылка работает. */}
         <Button asChild variant="secondary">

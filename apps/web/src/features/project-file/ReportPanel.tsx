@@ -130,7 +130,7 @@ export function ReportPanel({
           )}
 
           {model.warnings.length > 0 && (
-            <div className="flex flex-col gap-1 rounded-[10px] border border-warning/30 bg-warning-bg px-3 py-2 text-[12.5px] leading-5" data-testid="import-warnings">
+            <div className="flex flex-col gap-1 rounded-[10px] border border-warning-line bg-warning-bg px-3 py-2 text-[12.5px] leading-5" data-testid="import-warnings">
               <p>{t('project-file.report.warnings')}</p>
               <ul className="flex flex-col gap-1">
                 {model.warnings.slice(0, LIMIT).map((w, i) => (

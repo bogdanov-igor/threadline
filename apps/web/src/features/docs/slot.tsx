@@ -12,12 +12,17 @@ const DocsPage = lazy(() => loadBundle('docs').then(() => import('./DocsPage.tsx
 
 /**
  * Сетка страницы: меню, текст, «На странице». Третья колонка есть и у страницы без списка, поэтому текст стоит на одном месте.
- * Сетка в колонке страниц с содержанием (CONTENT_COLUMN): края меню и списка совпадают с краями остальных страниц.
+ * Сетка в колонке страниц с содержанием (CONTENT_COLUMN): меню шириной --page-side от её левого края, как у зоны «Проект»,
+ * «На странице» у правого. Текст начинается на 32px правее меню, там же, где раздел справочника и настроек.
  */
-export const DOCS_GRID = cn(CONTENT_COLUMN, 'lg:grid lg:grid-cols-[256px_minmax(0,1fr)] xl:grid-cols-[256px_minmax(0,1fr)_224px]');
+export const DOCS_GRID = cn(CONTENT_COLUMN, 'lg:grid lg:grid-cols-[var(--page-side)_minmax(0,1fr)] xl:grid-cols-[var(--page-side)_minmax(0,1fr)_224px]');
 /** Меню закреплено под шапкой на всю высоту окна; прокручивается само, только когда выше окна. На 1 меньше окна: дробная высота текста в конце страницы не поджимает колонку вверх. */
 export const DOCS_SIDEBAR = 'max-lg:hidden lg:sticky lg:top-14 lg:h-[calc(100dvh-57px)] lg:self-start lg:border-r lg:border-border';
-export const DOCS_MAIN = 'min-w-0 pb-24 lg:px-10 xl:px-12';
+export const DOCS_MAIN = 'min-w-0 pb-24 lg:pl-8 xl:pr-12';
+/** Текст страницы: не шире удобного чтения, у левого края своей колонки. */
+export const DOCS_TEXT = 'w-full max-w-[768px] pt-8 lg:pt-6';
+/** Полоса над текстом уже 1280: во всю ширину колонки текста, от границы меню. */
+export const DOCS_BAR = '-mx-[var(--page-gutter)] h-12 border-b border-border px-[var(--page-gutter)] lg:mr-0 lg:-ml-8 lg:pr-0 lg:pl-8 xl:hidden';
 export const DOCS_TOC = 'max-xl:hidden xl:sticky xl:top-14 xl:self-start';
 
 /** Заготовка в той же сетке: когда приходит чанк, колонки уже стоят на своих местах. */
@@ -27,7 +32,7 @@ function DocsSkeleton({ home }: { home: boolean }) {
     return (
       <Page aria-busy="true" data-docs-shell className="py-0 lg:py-0" data-testid="page-skeleton">
         {shown && (
-          <div className={cn(CONTENT_COLUMN, 'pt-8 lg:pt-10')}>
+          <div className={cn(CONTENT_COLUMN, 'pt-8 lg:pt-6')}>
             <Skeleton className="h-[264px] w-full rounded-[20px]" />
             <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-6">
               {[3, 3, 2, 2, 2].map((span, i) => (
@@ -51,8 +56,8 @@ function DocsSkeleton({ home }: { home: boolean }) {
             <Skeleton className="ml-6 h-4 w-40" />
           </div>
           <div className={DOCS_MAIN}>
-            <div className="-mx-[var(--page-gutter)] h-12 border-b border-border lg:-mx-10 xl:hidden" />
-            <div className="mx-auto flex w-full max-w-[768px] flex-col gap-3 pt-8 lg:pt-10">
+            <div className={DOCS_BAR} />
+            <div className={cn(DOCS_TEXT, 'flex flex-col gap-3')}>
               <Skeleton className="h-4 w-48" />
               <Skeleton className="mt-2 h-9 w-[min(62%,28rem)]" />
               <Skeleton className="mt-4 h-4 w-full" />
