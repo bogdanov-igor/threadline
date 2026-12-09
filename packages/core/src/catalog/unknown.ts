@@ -2,8 +2,9 @@
 // Значений из пути и тела в примере нет: путь — шаблон, сегменты с данными заменены подстановкой;
 // код, действие, хост и текст — после маскирования и нормализации. Ключ считается уже от этих значений.
 
-import { isPanName, isSecretName, maskText } from '../search/masking.ts';
-import { BUILTIN_MASKING, maskKindsText, type MaskPolicy } from '../search/mask-pass.ts';
+import { isPanName, isSecretName } from '../search/masking.ts';
+import { BUILTIN_MASKING, type MaskPolicy } from '../search/mask-pass.ts';
+import { maskKindsText, maskText } from '../search/mask-gate.ts';
 import { pairExchanges, sortRecords, WARNING_LEVEL, type ParsedRecord } from '../search/records.ts';
 import { analyze, type StepRecord } from './annotate.ts';
 import { hiddenPart } from './general-rule.ts';

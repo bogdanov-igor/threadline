@@ -5,7 +5,8 @@ import { readField, readQuery, scalarText, type ParsedBody } from './body.ts';
 import { templateValues, type TemplateSegment } from './path.ts';
 import { maskField } from './secure.ts';
 import type { CatalogId, CatalogStatus } from '../search/api.ts';
-import { BUILTIN_MASKING, formatKind, placeholderKind, type MaskPolicy } from '../search/mask-pass.ts';
+import { BUILTIN_MASKING, placeholderKind, type MaskPolicy } from '../search/mask-pass.ts';
+import { formatKind } from '../search/mask-gate.ts';
 import type { IdField, IdTypeData, StatusAt } from './schema.ts';
 
 export type { CatalogId, CatalogStatus };

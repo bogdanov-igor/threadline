@@ -4,7 +4,7 @@
 import type { MaskedKinds, ViewRecord } from './api.ts';
 import { MASK_KIND_CODES } from './mask-kinds.ts';
 import { sectionHits, type SectionHits } from './mask-pass.ts';
-import { maskDeepOpeningCards } from './masking.ts';
+import { maskDeepOpeningCards } from './mask-gate.ts';
 
 /** Тело и payload в том же месте записи, что при проходе всей записи: имена полей по пути те же. */
 const part = (r: ViewRecord) => ({ sections: { body: r.sections.body, payload: r.sections.payload } });

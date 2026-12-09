@@ -1,8 +1,8 @@
 // Признаки бизнес-ошибки в теле ответа внешней системы.
 // Отдельный модуль: им пользуются и records.ts (isError записи), и status.ts (причины запроса).
 import { withoutHtml } from './html-text.ts';
-import { maskText } from './masking.ts';
-import { BUILTIN_MASKING, maskKindsText } from './mask-pass.ts';
+import { maskKindsText, maskText } from './mask-gate.ts';
+import { BUILTIN_MASKING } from './mask-pass.ts';
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);

@@ -1,8 +1,9 @@
 // Значения полей для правил справочника: один путь чтения для id, статуса и шаблона текста.
 // Значение уходит наружу без своего ключа, поэтому маскирование по имени поля применяется здесь, а не на выходе.
 
-import { isAuthName, isPanName, isSecretName as isSecretKey, maskDeep, maskText } from '../search/masking.ts';
-import { BUILTIN_MASKING, formatKind, maskKindsText, normalizeFieldName, type MaskPolicy } from '../search/mask-pass.ts';
+import { isAuthName, isPanName, isSecretName as isSecretKey } from '../search/masking.ts';
+import { BUILTIN_MASKING, normalizeFieldName, type MaskPolicy } from '../search/mask-pass.ts';
+import { formatKind, maskDeep, maskKindsText, maskText } from '../search/mask-gate.ts';
 
 const NO_KEEP: ReadonlySet<string> = new Set();
 

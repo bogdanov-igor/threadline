@@ -2,8 +2,8 @@
 import type { Filter } from '../backend/index.ts';
 import { luhnValid } from '../luhn.ts';
 import type { TermKind } from './api.ts';
-import { maskPan, maskText } from './masking.ts';
-import { BUILTIN_MASKING, maskKindsText, regionalMatch, type MaskPolicy } from './mask-pass.ts';
+import { maskKindsText, maskPan, maskText } from './mask-gate.ts';
+import { BUILTIN_MASKING, regionalMatch, type MaskPolicy } from './mask-pass.ts';
 import { isNationalDigits, parsePhone, phonePattern, phoneTailPattern } from './phone.ts';
 import { regional } from './regional.ts';
 

@@ -6,8 +6,9 @@ import type { ParsedRecord } from '../profile/types.ts';
 import type { ViewRecord } from './api.ts';
 import { businessError } from './business.ts';
 import { withoutHtml } from './html-text.ts';
-import { maskText, withoutCredentials } from './masking.ts';
-import { BUILTIN_MASKING, maskKindsText, type MaskPolicy } from './mask-pass.ts';
+import { withoutCredentials } from './masking.ts';
+import { BUILTIN_MASKING, type MaskPolicy } from './mask-pass.ts';
+import { maskKindsText, maskText } from './mask-gate.ts';
 import { WARNING_LEVEL } from '../profile/values.ts';
 
 export type { ParsedRecord } from '../profile/types.ts';
