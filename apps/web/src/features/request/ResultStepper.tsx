@@ -49,7 +49,7 @@ export function ResultStepper({ searchId, cid, selection, state, gone, inHeader 
   const prevButton = useRef<HTMLButtonElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
 
-  const { onlyErrors, filters, openedCid } = session.ui(searchId);
+  const { onlyErrors, onlyDeclines, filters, openedCid } = session.ui(searchId);
   const brief = mode === 'brief';
   const hasComponent = visibleColumns(view, mode).includes('component');
   const requests = state?.requests;
@@ -57,7 +57,7 @@ export function ResultStepper({ searchId, cid, selection, state, gone, inHeader 
   const envKey = state?.envs?.map((p) => p.env).join(',') ?? '';
   const key = envKey ? `${selection.env.id}/${cid}` : cid;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- значения фильтра включают подпись шаблона пути на языке интерфейса
-  const rows = useMemo(() => (requests ? listRows(requests, { onlyErrors, filters }, { brief, hasComponent }, envKey ? envKey.split(',') : []) : []), [requests, onlyErrors, filters, brief, hasComponent, i18n.language, envKey]);
+  const rows = useMemo(() => (requests ? listRows(requests, { onlyErrors, onlyDeclines, filters }, { brief, hasComponent }, envKey ? envKey.split(',') : []) : []), [requests, onlyErrors, onlyDeclines, filters, brief, hasComponent, i18n.language, envKey]);
   // Выбор человека живёт только в памяти: после перезагрузки его нет, показать тот самый список нечем.
   const place = !gone && openedCid !== undefined ? placeInList(rows, key) : null;
   const shown = place !== null;

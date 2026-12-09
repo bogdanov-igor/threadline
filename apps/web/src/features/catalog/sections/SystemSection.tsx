@@ -294,7 +294,7 @@ function ErrorList({ snapshot, rows, hidden, zone }: { snapshot: CatalogResponse
             <Cell text={e.action ?? ''} className="text-foreground-2 max-lg:hidden">
               {e.action || '—'}
             </Cell>
-            <Chip tone={e.severity === 'ok' ? 'success' : 'neutral'} className="justify-self-start">
+            <Chip tone={SEVERITY_TONE[e.severity]} className="justify-self-start">
               {t(`catalog.severity.${e.severity}`)}
             </Chip>
             <Changed at={e.updatedAt} zone={zone} />
@@ -306,7 +306,9 @@ function ErrorList({ snapshot, rows, hidden, zone }: { snapshot: CatalogResponse
   );
 }
 
-const OUTCOME_TONE = { success: 'success', error: 'danger', pending: 'neutral', ignore: 'neutral' } as const;
+// Отказ — жёлтый, как на странице запроса: не путается со сбоем.
+const SEVERITY_TONE = { error: 'neutral', decline: 'warning', ok: 'success' } as const;
+const OUTCOME_TONE = { success: 'success', error: 'danger', decline: 'warning', pending: 'neutral', ignore: 'neutral' } as const;
 
 // Приоритет, условия, текст и метод, итог, дата, значок правки. На планшете текст второй строкой под условиями.
 const OUTCOMES_GRID = 'grid-cols-[64px_minmax(0,1fr)_110px_52px] lg:grid-cols-[76px_minmax(0,1.6fr)_minmax(0,1.2fr)_110px_72px_52px]';

@@ -163,7 +163,7 @@ Fields with `method` exist only in `systems`.
 | `text` | string | no | no condition | Condition: substring of the error text, from 3 to 200 characters, ignoring case, extra spaces and line breaks |
 | `title` | string | yes |  | Clear error text, up to 200 characters |
 | `action` | string | no | empty | “What to do”, up to 500 characters |
-| `severity` | one of: `error`, `ok` | no | `error` | `error`: an error. `ok`: the step is not red, “not an error per catalog” |
+| `severity` | one of: `error`, `decline`, `ok` | no | `error` | `error`: an error. `decline`: a decline, the step is amber with the word “Declined”. `ok`: the step is not red, “not an error per catalog” |
 | `partnerCode` | string | no | empty | The code the partner gets from the project, up to 64 characters |
 | `hidden` | `true` or `false` | no | `false` | `true`: the rule has no effect |
 
@@ -191,7 +191,7 @@ Fields with `method` exist only in `systems`.
 | `when.fields[].oneOf` | list | no | no test | One of the values, up to 50 |
 | `when.fields[].exists` | `true` or `false` | no | no test | `true`: the field is there and not `null`. `false`: the field is missing or `null` |
 | `when.fields[].regex` | string | no | no test | An expression on the field value, up to 200 characters. Case matters. Flags go only at the start: `(?i)`, `(?s)` or `(?is)` |
-| `outcome` | one of: `success`, `error`, `pending`, `ignore` | yes |  | `success`: success. `error`: an error. `pending`: processing. `ignore`: not an error |
+| `outcome` | one of: `success`, `error`, `decline`, `pending`, `ignore` | yes |  | `success`: success. `error`: an error. `decline`: a decline. `pending`: processing. `ignore`: not an error |
 | `text` | string | no | empty | Your own text or a template with `{path}`, up to 5 placeholders, up to 200 characters |
 | `action` | string | no | empty | “What to do”, up to 500 characters |
 | `hidden` | `true` or `false` | no | `false` | `true`: the rule has no effect |

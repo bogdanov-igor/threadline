@@ -37,7 +37,7 @@ export const isDigestPeriod = (v: unknown): v is DigestPeriod => typeof v === 's
 export type DigestOutcome = Exclude<CatalogOutcomeKind, 'ignore'>;
 
 /** Виды итога в порядке показа. */
-export const DIGEST_OUTCOMES: readonly DigestOutcome[] = ['success', 'error', 'pending'];
+export const DIGEST_OUTCOMES: readonly DigestOutcome[] = ['success', 'error', 'decline', 'pending'];
 
 /** Виды итога, которые таблица считает сбоем. */
 export const DIGEST_FAILURES: ReadonlySet<DigestOutcome> = new Set<DigestOutcome>(['error']);

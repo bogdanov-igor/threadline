@@ -1,7 +1,8 @@
 // Блок «Итог» в подробностях шага: итог по справочнику,
 // название, источник, текст и «что делать», исходные код и текст, операция и статус, действия справочника.
-import type { TraceStep, ViewRecord } from '@threadline/core/search';
-import { CircleCheck, CircleX, Clock, Pencil, Plus, Scale, type LucideIcon } from 'lucide-react';
+import type { FailureLook } from '@threadline/core/flow';
+import type { RequestStatus, TraceStep, ViewRecord } from '@threadline/core/search';
+import { CircleCheck, CircleX, Clock, Pencil, Plus, RotateCcw, Scale, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button.tsx';
@@ -14,11 +15,15 @@ import { kindLabelKey, stepVerdict, type StepCatalog, type StepVerdict } from '.
 import { stepActions } from './prefill.ts';
 import { useCatalogState } from './queries.ts';
 
+/** Итог шага в блоке: итог по справочнику и признакам; повтор — неудачная попытка, после которой тот же вызов прошёл. */
+export type DisplayVerdict = StepVerdict | 'retry';
+
 /**
- * Итог шага для блока: по правилу итога, по отметке «не ошибка», иначе по признакам шага.
+ * Итог шага для блока: повтор, затем по правилу итога, по отметке «не ошибка», иначе по признакам шага.
  * У входа своего итога в логах нет: те же слова, что на его узле, итог всего запроса.
  */
-export function displayVerdict(step: TraceStep, c: StepCatalog, requestStatus?: 'error' | 'success'): StepVerdict {
+export function displayVerdict(step: TraceStep, c: StepCatalog, requestStatus?: RequestStatus, look: FailureLook | null = null): DisplayVerdict {
+  if (look === 'retry') return 'retry';
   const v = stepVerdict(step, c);
   if (v) return v;
   if (step.noResponse) return step.pending ? 'pending' : 'error';
@@ -26,12 +31,16 @@ export function displayVerdict(step: TraceStep, c: StepCatalog, requestStatus?: 
   return step.isError ? 'error' : 'success';
 }
 
-const VERDICT: Record<StepVerdict, { icon: LucideIcon; color: string }> = {
+const VERDICT: Record<DisplayVerdict, { icon: LucideIcon; color: string }> = {
   success: { icon: CircleCheck, color: 'text-success' },
   ignored: { icon: CircleCheck, color: 'text-muted-foreground' },
   pending: { icon: Clock, color: 'text-muted-foreground' },
   error: { icon: CircleX, color: 'text-danger' },
+  decline: { icon: TriangleAlert, color: 'text-warning' },
+  retry: { icon: RotateCcw, color: 'text-muted-foreground' },
 };
+/** Сбой, который не решил итог запроса: красным он не показывается. */
+const MINOR = { icon: TriangleAlert, color: 'text-warning' };
 
 type StepOutcomeProps = {
   project: string;
@@ -45,34 +54,38 @@ type StepOutcomeProps = {
   /** Текст метки итога в строке line: та же причина второй строкой не повторяется. */
   lineText?: string | null;
   /** Итог всего запроса: у входа нет своего. */
-  requestStatus?: 'error' | 'success' | undefined;
+  requestStatus?: RequestStatus | undefined;
+  /** Вид неудачи шага по итогу страницы: красный — только у решающего шага. */
+  look?: FailureLook | null | undefined;
 };
 
 export function StepOutcome(props: StepOutcomeProps) {
   // Страница ссылки только читает: действий справочника нет, и опроса его состояния тоже.
   if (useShareMode()) {
-    const { step, catalog: c, records, brief = false, line, lineText, requestStatus } = props;
-    return c ? <OutcomeBlock step={step} c={c} records={records} editable={false} brief={brief} line={line} lineText={lineText} requestStatus={requestStatus} /> : line;
+    const { step, catalog: c, records, brief = false, line, lineText, requestStatus, look } = props;
+    return c ? <OutcomeBlock step={step} c={c} records={records} editable={false} brief={brief} line={line} lineText={lineText} requestStatus={requestStatus} look={look} /> : line;
   }
   return <EditableOutcome {...props} />;
 }
 
-function EditableOutcome({ project, step, catalog: c, records, brief = false, line, lineText, requestStatus }: StepOutcomeProps) {
+function EditableOutcome({ project, step, catalog: c, records, brief = false, line, lineText, requestStatus, look }: StepOutcomeProps) {
   const state = useCatalogState();
   if (!c) return line;
   const editable = state.data?.state === 'ok' && !brief;
   return (
     <EditorProvider project={project} readOnly={!editable}>
-      <OutcomeBlock step={step} c={c} records={records} editable={editable} brief={brief} line={line} lineText={lineText} requestStatus={requestStatus} />
+      <OutcomeBlock step={step} c={c} records={records} editable={editable} brief={brief} line={line} lineText={lineText} requestStatus={requestStatus} look={look} />
     </EditorProvider>
   );
 }
 
-function OutcomeBlock({ step, c, records, editable, brief, line, lineText, requestStatus }: { step: TraceStep; c: StepCatalog; records: readonly ViewRecord[]; editable: boolean; brief: boolean; line?: ReactNode; lineText?: string | null; requestStatus?: 'error' | 'success' | undefined }) {
+function OutcomeBlock({ step, c, records, editable, brief, line, lineText, requestStatus, look = null }: { step: TraceStep; c: StepCatalog; records: readonly ViewRecord[]; editable: boolean; brief: boolean; line?: ReactNode; lineText?: string | null; requestStatus?: RequestStatus | undefined; look?: FailureLook | null | undefined }) {
   const { t } = useTranslation();
   const { open, canEdit } = useEditor();
-  const verdict = displayVerdict(step, c, requestStatus);
-  const { icon: Icon, color } = VERDICT[verdict];
+  const verdict = displayVerdict(step, c, requestStatus, look);
+  const minor = look === 'minor' && verdict === 'error';
+  const { icon: Icon, color } = minor ? MINOR : VERDICT[verdict];
+  const verdictText = minor ? `${t('catalog.verdict.error')} · ${t('catalog.verdict.minor')}` : t(`catalog.verdict.${verdict}`);
   const source = c.error?.source ?? c.name?.source ?? 'unknown';
   const name = [c.name?.system?.name, c.name?.method?.name].filter(Boolean).join(' · ');
   const byRule = c.outcome && !brief ? t(`catalog.verdict.byRule.${c.outcome.rule.level}`) : null;
@@ -127,16 +140,16 @@ function OutcomeBlock({ step, c, records, editable, brief, line, lineText, reque
         </div>
       )}
       {/* Что известно об итоге — одной тихой строкой, полный текст в подсказке. */}
-      <p className="min-w-0 truncate text-muted-foreground" title={[t(`catalog.verdict.${verdict}`), byRule, http, name, op, rawText, partner].filter(Boolean).join(' · ')}>
+      <p className="min-w-0 truncate text-muted-foreground" title={[verdictText, byRule, http, name, op, rawText, partner].filter(Boolean).join(' · ')}>
         {chip ? (
           <span className="sr-only" data-testid="step-verdict">
-            {t(`catalog.verdict.${verdict}`)}
+            {verdictText}
           </span>
         ) : (
           <>
             <Icon className={cn('mr-1 inline size-3.5 align-[-3px]', color)} aria-hidden />
             <span className={cn('font-medium', color)} data-testid="step-verdict">
-              {t(`catalog.verdict.${verdict}`)}
+              {verdictText}
             </span>
           </>
         )}
@@ -170,7 +183,7 @@ function OutcomeBlock({ step, c, records, editable, brief, line, lineText, reque
         )}
       </p>
       {showText && (
-        <p className={cn('line-clamp-2 min-w-0 text-[12.5px] leading-[18px] break-words', verdict === 'error' ? 'text-danger' : 'text-foreground')} title={text} data-testid="step-catalog-text">
+        <p className={cn('line-clamp-2 min-w-0 text-[12.5px] leading-[18px] break-words', verdict === 'error' && !minor ? 'text-danger' : verdict === 'decline' || minor ? 'text-warning' : 'text-foreground')} title={text} data-testid="step-catalog-text">
           {text}
         </p>
       )}

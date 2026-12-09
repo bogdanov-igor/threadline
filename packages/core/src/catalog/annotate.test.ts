@@ -87,3 +87,69 @@ describe('обращение к базе по подсказке профиля'
     expect(annotateRecords(markPending(buildView(plain, { withOffsets: true }), OPTS), resolver).find((v) => v.kind === 'log')!.catalog).toBeUndefined();
   });
 });
+
+describe('отказ и повтор', () => {
+  const eps = {
+    key: 'eps',
+    name: 'Эквайринг',
+    hosts: ['eps.local'],
+    methods: [{ http: 'POST', path: '/pay', name: 'Оплата' }],
+    errors: [{ code: '51', title: 'Не хватает средств', severity: 'decline' }],
+    outcomes: [
+      { when: { http: 200, fields: [{ path: 'status', equals: 'error' }] }, outcome: 'error' },
+      { when: { http: 200, fields: [{ path: 'status', equals: 'cancelled' }] }, outcome: 'decline', text: 'Платёж отменён' },
+    ],
+  };
+  const r = resolverFromFile({ ...TEST_FILE, systems: [...(TEST_FILE.systems as unknown[]), eps] });
+  const final = (records: ParsedRecord[]) => finalizeSummary(summarize(CID, records, OPTS), records, r, OPTS);
+  const view = (records: ParsedRecord[]) => annotateRecords(markPending(buildView(records, { withOffsets: true }), OPTS), r);
+
+  it('правило итога decline: запрос и шаг — отказ', () => {
+    const records = [incoming(T0, 'POST', '/v1/users'), ...exchange(T0 + 10, 'http://eps.local/pay', { resp: { status: 'cancelled' } })];
+    const s = final(records);
+    expect(s.status).toBe('decline');
+    expect(s.reasons).toEqual([expect.objectContaining({ kind: 'outcome', error: expect.objectContaining({ severity: 'decline', title: 'Платёж отменён' }) })]);
+    const resp = view(records).find((v) => v.kind === 'response')!;
+    expect(resp.catalog).toMatchObject({ outcome: { kind: 'decline', text: 'Платёж отменён' }, error: { severity: 'decline' } });
+  });
+
+  it('правило итога error с ошибкой decline — отказ; та же ошибка без правила итога — тоже', () => {
+    const byOutcome = [incoming(T0, 'POST', '/v1/users'), ...exchange(T0 + 10, 'http://eps.local/pay', { resp: { status: 'error', error: { code: 51, message: 'Insufficient funds' } } })];
+    expect(final(byOutcome).status).toBe('decline');
+    expect(view(byOutcome).find((v) => v.kind === 'response')!.catalog).toMatchObject({ outcome: { kind: 'error' }, error: { severity: 'decline', title: 'Не хватает средств' } });
+    const byCode = [incoming(T0, 'POST', '/v1/users'), ...exchange(T0 + 10, 'http://eps.local/pay', { status: 402, resp: { error: { code: 51, message: 'Insufficient funds' } } })];
+    expect(final(byCode).status).toBe('decline');
+  });
+
+  it('решает первая неудача обмена: сбой раньше отказа — сбой, отказ раньше записи WARNING — отказ', () => {
+    const errorFirst = [incoming(T0, 'POST', '/v1/users'), ...exchange(T0 + 10, 'http://delta.local/pay', { status: 500 }), ...exchange(T0 + 100, 'http://eps.local/pay', { resp: { status: 'cancelled' } })];
+    expect(final(errorFirst).status).toBe('error');
+    const declineFirst = [incoming(T0, 'POST', '/v1/users'), warn(T0 + 5, 'slow config read'), ...exchange(T0 + 10, 'http://eps.local/pay', { resp: { status: 'cancelled' } }), warn(T0 + 200, 'payment declined')];
+    const s = final(declineFirst);
+    expect(s.status).toBe('decline');
+    expect(s.reasons).toHaveLength(3);
+  });
+
+  it('ошибка попытки, после которой тот же вызов прошёл, — повтор: в причинах с отметкой, решает, только если других нет', () => {
+    const records = [incoming(T0, 'POST', '/v1/users'), ...exchange(T0 + 10, 'http://eps.local/pay', { status: 503 }), ...exchange(T0 + 200, 'http://eps.local/pay', { resp: { status: 'ok' } })];
+    // Ошибка всё равно была: запрос «Сбой», причина помечена повтором.
+    expect(summarize(CID, records, OPTS)).toMatchObject({ status: 'error', reasons: [expect.objectContaining({ kind: 'http', retried: true })] });
+    expect(final(records)).toMatchObject({ status: 'error', reasons: [expect.objectContaining({ kind: 'outcome', retried: true })] });
+    // После удачного повтора другой вызов отказал: решает отказ, а не ошибка повтора.
+    const declined = final([...records, ...exchange(T0 + 400, 'http://eps.local/cancel', { resp: { status: 'cancelled' } })]);
+    expect(declined.status).toBe('decline');
+    expect(declined.reasons.map((x) => x.retried ?? false)).toEqual([true, false]);
+    // Последняя попытка тоже упала: повтора не было, решает первая ошибка.
+    const failed = [...records.slice(0, 3), ...exchange(T0 + 200, 'http://eps.local/pay', { status: 503 })];
+    expect(final(failed).status).toBe('error');
+    expect(final(failed).reasons.every((x) => !x.retried)).toBe(true);
+  });
+
+  it('одновременные вызовы одного метода — не повторы', () => {
+    const a = exchange(T0 + 10, 'http://eps.local/pay', { status: 503 });
+    const b = exchange(T0 + 20, 'http://eps.local/pay', { resp: { status: 'ok' } });
+    // Вторая отправка ушла раньше ответа первой.
+    const records = [incoming(T0, 'POST', '/v1/users'), a[0]!, b[0]!, a[1]!, b[1]!];
+    expect(final(records).status).toBe('error');
+  });
+});

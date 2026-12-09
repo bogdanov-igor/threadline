@@ -22,6 +22,8 @@
   "step": {
     "ok": "Прошёл",
     "failed": "Не прошёл",
+    "declined": "Отказ",
+    "retry": "Повтор",
     "noAnswer": "Нет ответа",
     "pending": "Ждём ответа",
     "waited": "ждали {{duration}}",

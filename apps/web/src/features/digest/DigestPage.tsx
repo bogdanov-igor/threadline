@@ -421,6 +421,7 @@ function Row({ r, s, selection, hourly }: { r: DigestRow; s: DigestState; select
   const name = rowName(t, r);
   const share = shareOf(r.failures, r.total);
   const pending = r.counts.pending ?? 0;
+  const declined = r.counts.decline ?? 0;
   return (
     <tr className="border-b border-border last:border-b-0" data-testid="digest-row" data-key={r.key}>
       <td className={cn(TD, 'min-w-[220px]')}>
@@ -449,7 +450,14 @@ function Row({ r, s, selection, hourly }: { r: DigestRow; s: DigestState; select
         <div>{formatInt(r.total)}</div>
         {pending > 0 && <div className="text-[12px] text-muted-foreground">{t('digest.row.pending', { count: pending })}</div>}
       </td>
-      <td className={cn(TD, 'text-right whitespace-nowrap tabular-nums', r.failures > 0 ? 'font-semibold text-danger' : 'text-muted-foreground')}>{formatInt(r.failures)}</td>
+      <td className={cn(TD, 'text-right whitespace-nowrap tabular-nums')}>
+        <div className={r.failures > 0 ? 'font-semibold text-danger' : 'text-muted-foreground'}>{formatInt(r.failures)}</div>
+        {declined > 0 && (
+          <div className="text-[12px] text-warning" data-testid="digest-declines">
+            {t('digest.row.declines', { count: declined })}
+          </div>
+        )}
+      </td>
       <td className={cn(TD, 'whitespace-nowrap')}>
         <div className="flex items-center gap-2">
           <span className="w-12 text-right tabular-nums">{percent(share)}</span>

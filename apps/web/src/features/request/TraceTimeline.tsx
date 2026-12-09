@@ -1,4 +1,5 @@
 import type { Trace, TraceStep, ViewRecord } from '@threadline/core/search';
+import type { FailureLook } from '@threadline/core/flow';
 import { ArrowLeftRight, ChevronRight, Clock, LogIn, MessageSquareText, SquareFunction, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
@@ -9,7 +10,7 @@ import { noAnswerKey } from '@/lib/error-text.ts';
 import { formatDuration, shortDuration, upperFirst } from '@/lib/format.ts';
 import { cn } from '@/lib/utils.ts';
 import { systemLabel } from '@/lib/systems.ts';
-import { methodName, stepCatalog, stepIsError, stepVerdict, systemName, type StepCatalog, type StepVerdict } from '@/features/catalog/names.ts';
+import { methodName, stepCatalog, stepIsError, stepLook, stepVerdict, systemName, type StepCatalog, type StepVerdict } from '@/features/catalog/names.ts';
 import { briefMethod, briefSystem } from '@/features/view/brief.ts';
 import { useView } from '@/features/view/context.tsx';
 import { titleText } from './record-title.ts';
@@ -143,6 +144,7 @@ export function TraceTimeline({
               record={byId.get(row.step.recordIds[0] ?? '')}
               host={row.step.kind === 'exchange' ? exchangeHost(row.step, byId) : null}
               catalog={stepCatalog(row.step, byId)}
+              look={stepLook(row.step, trace, byId)}
               selected={row.step.id === selected}
               tabIndex={i === focusable ? 0 : -1}
               onSelect={() => onSelect(row.step.id)}
@@ -189,6 +191,7 @@ function StepRow({
   record,
   host,
   catalog,
+  look,
   selected,
   tabIndex,
   onSelect,
@@ -199,6 +202,8 @@ function StepRow({
   host: string | null;
   /** Разметка справочника: имя системы и метода, итог по правилу. */
   catalog: StepCatalog | null;
+  /** Вид неудачи по итогу страницы: красный — только решающий шаг. */
+  look: FailureLook | null;
   selected: boolean;
   tabIndex: number;
   onSelect: () => void;
@@ -208,7 +213,8 @@ function StepRow({
   const Icon = ICONS[s.kind];
   const op = operationOf(s, trace);
   const isError = stepIsError(s, catalog);
-  const tone = isError ? 'text-danger' : 'text-foreground';
+  // Название красное у решающего сбоя, жёлтое у отказа; другая неудача и повтор отмечены только значком и полосой.
+  const tone = look === 'danger' ? 'text-danger' : look === 'decline' ? 'text-warning' : 'text-foreground';
   // Имена справочника вместо хоста и пути; без справочника — как раньше.
   const sysName = systemName(catalog) ?? (brief ? briefSystem(s.system) : s.system ? systemLabel(s.system) : '—');
   const method = methodName(catalog);
@@ -225,6 +231,7 @@ function StepRow({
       data-step={s.id}
       data-kind={s.kind}
       data-error={isError || undefined}
+      data-look={look ?? undefined}
       data-no-response={s.noResponse || undefined}
       onClick={onSelect}
       className={cn(
@@ -234,7 +241,7 @@ function StepRow({
       )}
     >
       <div className="flex h-8 min-w-0 items-center gap-1.5 pr-2" style={{ paddingLeft: 12 + s.depth * 14 }}>
-        <Icon className={cn('size-3.5 shrink-0', isError ? 'text-danger' : 'text-muted-foreground')} role="img" aria-label={t(`trace.kind.${s.kind}`)} />
+        <Icon className={cn('size-3.5 shrink-0', ICON_TONE[look ?? 'none'])} role="img" aria-label={look ? `${t(`trace.kind.${s.kind}`)}, ${t(LOOK_WORD[look])}` : t(`trace.kind.${s.kind}`)} />
         {/* Одна строка при любой ширине: обмен — операцией или системой, за ней приглушённо система или путь. */}
         {s.kind === 'exchange' ? (
           <span className="min-w-0 flex-1 truncate text-[13px]" title={(brief ? [op, sysName, op ? null : briefPath] : [op, method, systemName(catalog), host, s.title]).filter(Boolean).join(' · ')} data-testid="step-row-title">
@@ -261,17 +268,39 @@ function StepRow({
         )}
       </div>
       <div className="relative mx-3 h-8 bg-[linear-gradient(to_right,var(--color-border)_1px,transparent_1px)] bg-[length:25%_100%] shadow-[inset_-1px_0_0_var(--color-border)]">
-        <Bar step={s} trace={trace} orphan={s.kind === 'exchange' && record?.kind === 'response'} verdict={stepVerdict(s, catalog)} />
+        <Bar step={s} trace={trace} orphan={s.kind === 'exchange' && record?.kind === 'response'} verdict={stepVerdict(s, catalog)} look={look} />
       </div>
     </li>
   );
 }
 
+const ICON_TONE: Record<FailureLook | 'none', string> = {
+  danger: 'text-danger',
+  decline: 'text-warning',
+  minor: 'text-warning',
+  retry: 'text-muted-foreground',
+  none: 'text-muted-foreground',
+};
+/** Слово неудачи для диктора: цвет значка без него ничего не говорит. */
+const LOOK_WORD = {
+  danger: 'flow.outcome.error',
+  decline: 'flow.outcome.decline',
+  minor: 'flow.outcome.error',
+  retry: 'flow.outcome.retry',
+} as const;
+/** Полоса неудачи: красная — решающий сбой, жёлтая — отказ, бледно-жёлтая — другая неудача, серая — повтор. */
+const BAR_FILL: Record<FailureLook, string> = {
+  danger: 'bg-danger',
+  decline: 'bg-warning',
+  minor: 'bg-warning/55',
+  retry: 'bg-muted-foreground/45',
+};
+
 const hatch = (color: string): CSSProperties => ({
   backgroundImage: `repeating-linear-gradient(135deg, ${color} 0 2px, transparent 2px 6px)`,
 });
 
-function Bar({ step: s, trace, orphan, verdict }: { step: TraceStep; trace: Trace; orphan: boolean; verdict: StepVerdict | null }) {
+function Bar({ step: s, trace, orphan, verdict, look }: { step: TraceStep; trace: Trace; orphan: boolean; verdict: StepVerdict | null; look: FailureLook | null }) {
   const { t } = useTranslation();
   const p0 = percent(s.startMs, trace.totalMs);
   const p1 = percent(s.endMs, trace.totalMs);
@@ -279,7 +308,7 @@ function Bar({ step: s, trace, orphan, verdict }: { step: TraceStep; trace: Trac
   if (s.kind === 'log') {
     return (
       <span
-        className={cn('absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card', (verdict ? verdict === 'error' : s.isError) ? 'bg-danger' : 'bg-muted-foreground/60')}
+        className={cn('absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-card', look ? BAR_FILL[look] : 'bg-muted-foreground/60')}
         style={{ left: `${p0}%` }}
         data-testid="step-bar"
       />
@@ -294,22 +323,27 @@ function Bar({ step: s, trace, orphan, verdict }: { step: TraceStep; trace: Trac
     solid = false;
   } else if (s.kind === 'call') fill = 'bg-primary/75';
   else if (s.noResponse) {
-    const color = s.pending ? 'var(--color-muted-foreground)' : 'var(--color-danger)';
-    fill = cn('border border-dashed bg-card', s.pending ? 'border-muted-foreground/60' : 'border-danger/60');
+    // Без ответа: штриховка красная только у решающего шага, у повтора и других неудач — серая.
+    const loud = !s.pending && (look === 'danger' || look === null);
+    const color = loud ? 'var(--color-danger)' : 'var(--color-muted-foreground)';
+    fill = cn('border border-dashed bg-card', loud ? 'border-danger/60' : 'border-muted-foreground/60');
     style = hatch(color);
     solid = false;
-  } else if (verdict === 'error' || (verdict === null && s.isError)) fill = 'bg-danger';
+  } else if (look) fill = BAR_FILL[look];
+  else if (verdict === 'error' || (verdict === null && s.isError)) fill = 'bg-danger';
   // Справочник: «в обработке» — нейтрально с часами, «успех» — зелёный, «не ошибка» — нейтрально.
   else if (verdict === 'pending' || verdict === 'ignored') fill = 'bg-muted-foreground/50';
   else if (verdict === 'success' || (s.status !== null && s.status >= 200 && s.status < 300)) fill = 'bg-success';
 
-  const label = s.noResponse
+  const base = s.noResponse
     ? t(noAnswerKey(s))
     : orphan
       ? t('trace.noSend')
       : s.durationMs !== null
         ? formatDuration(s.durationMs)
         : null;
+  // Повтор подписан словом: серая полоса сама не говорит, что попытка упала.
+  const label = look === 'retry' ? [t('flow.outcome.retry'), base].filter(Boolean).join(' · ') : base;
 
   // Подпись — справа от полосы, если есть место; иначе слева; полоса почти во всю шкалу — внутри неё.
   let labelStyle: CSSProperties;

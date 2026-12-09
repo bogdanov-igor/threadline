@@ -32,14 +32,16 @@ Threadline selects the step that decided the outcome itself: the first step with
 
 ![One step with labels for its parts: top line, name, outcome, time bar, icons on the frame](diagram:guide-step)
 
-The first step is the entry to the service. It shows the outcome of the whole request, for example “Outcome: error”. Threadline works this out from the request steps: the response that left the service is not visible in the logs. The panel of this step says the same.
+The first step is the entry to the service. It shows the outcome of the whole request, for example “Outcome: error” or “Outcome: declined”. Threadline works this out from the request steps: the response that left the service is not visible in the logs. The panel of this step says the same.
 
 ### Colors
 
 | What you see | What it means |
 |---|---|
 | Green icon, “Success” | The step passed. |
-| Red frame and red text | A step with an error. The error text is written on the step. |
+| Red frame and red text | The step that decided the request outcome: an error. Its text is written on the step. There is only one such red step. |
+| The amber word “Declined” | A business decline per the catalog: payment cancelled, insufficient funds. |
+| Amber text without a frame | Another failure of the request: it stays visible, but it did not decide the outcome. |
 | Hatching, “response not found in logs” | There is an outgoing call but no response. |
 | Clock, “no response yet” | The outgoing call happened shortly before the end of the period. This is not an error. |
 | Blue double frame | This step is selected. Its details are in the panel on the right. |
@@ -67,7 +69,9 @@ The list of attempts is in the panel on the right. Click a row or a cell to see 
 
 ![The attempts table: number, start, pause, duration, outcome](shot:guide-request-attempts)
 
-> The request stays red even if the last attempt passed. The error still happened.
+Failed attempts before a successful one are a neutral “Retry”, both in the cells and in the attempts list.
+
+> The request stays an “Error” even if the last attempt passed. The error still happened.
 
 ### Parallel steps
 

@@ -46,8 +46,11 @@ export const rowKey = (r: Pick<RequestSummary, 'correlationId' | 'env'>): string
 export type SearchStatus = 'running' | 'done' | 'failed' | 'cancelled';
 export type SearchStage = 'count' | 'fetch' | 'done';
 
+/** Итог запроса: error — сбой, decline — отказ (решающий шаг — деловой отказ по справочнику), success — успех. */
+export type RequestStatus = 'error' | 'decline' | 'success';
+
 export interface ErrorReason {
-  /** pending — отправка без ответа, когда записи могут быть неполными; на статус не влияет. outcome — ошибка по правилу итога справочника. */
+  /** pending — отправка без ответа, когда записи могут быть неполными; на статус не влияет. outcome — сбой или отказ по правилу итога справочника. */
   kind: 'level' | 'http' | 'business' | 'no-response' | 'pending' | 'outcome';
   /** Как без справочника; у outcome — текст правила или «HTTP N». */
   text: string;
@@ -55,6 +58,8 @@ export interface ErrorReason {
   name?: CatalogName | null;
   /** Справочник: разрешённая ошибка. */
   error?: CatalogError | null;
+  /** Причина попытки, после которой тот же вызов прошёл (search/verdict.ts). Статус она решает, только если других причин нет. */
+  retried?: true;
 }
 
 export interface RequestSummary {
@@ -65,7 +70,8 @@ export interface RequestSummary {
   incoming: { method: string; path: string } | null;
   component: string | null;
   recordCount: number;
-  status: 'error' | 'success';
+  /** Итог по решающей причине (search/verdict.ts). Ошибка, после которой повтор прошёл, решает его, только если других причин нет: ошибка всё равно была. */
+  status: RequestStatus;
   kind: 'incoming' | 'background' | 'maybe-cached';
   reasons: ErrorReason[];
   match: 'exact' | 'inexact';
@@ -275,7 +281,7 @@ export type CatalogSource = 'project' | 'external' | 'unknown';
 export type CatalogSystemType = 'service' | 'database' | 'queue';
 export type CatalogMethodKind = 'call' | 'start' | 'status' | 'callback';
 export type CatalogStatusOutcome = 'pending' | 'success' | 'failure';
-export type CatalogOutcomeKind = 'success' | 'error' | 'pending' | 'ignore';
+export type CatalogOutcomeKind = 'success' | 'error' | 'decline' | 'pending' | 'ignore';
 export type CatalogRuleLevel = 'method' | 'system' | 'general';
 
 /** Система и метод шага по справочнику. */
@@ -318,8 +324,8 @@ export interface CatalogError {
   rule: { id: number; level: CatalogRuleLevel; kind: 'error' | 'outcome' } | null;
   title: string | null;
   action: string | null;
-  /** ok — «не ошибка»: от правила ошибки или от правила итога ignore. */
-  severity: 'error' | 'ok';
+  /** ok — «не ошибка»: от правила ошибки или от правила итога ignore. decline — отказ: от правила итога decline или от правила ошибки. */
+  severity: 'error' | 'decline' | 'ok';
   partnerCode: string | null;
   raw: { http: number | null; code: string | null; text: string | null };
   /** Только у ошибки по правилу итога: заголовок без значений из ответа. title там может быть текстом ответа, это читает вид для Бизнеса. */

@@ -292,6 +292,7 @@ systems:
       - code: "8"
         text: PRC-ERR-0031
         title: Card is blocked
+        severity: decline
       - code: "8"
         title: Processor rejected the request
     outcomes:
@@ -418,6 +419,7 @@ systems:
       - code: "12"
         title: Not enough money in the customer's account
         action: Offer the customer another card
+        severity: decline
         partnerCode: "1002"
       - code: "51"
         title: Not enough money for the installment payment

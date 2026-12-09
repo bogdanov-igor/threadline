@@ -35,10 +35,11 @@ systems:
       - { http: POST, path: /api/charge, name: Charge }
       - { http: POST, path: /api/refund, name: Refund }
     errors:
-      # A rule for the whole system
+      # A rule for the whole system. Not enough money is a business decline, not an error
       - code: '12'
         title: Insufficient funds
         action: Offer the customer another card
+        severity: decline
         partnerCode: '150'
       # A rule for one method: beats the system rule
       - method: { http: POST, path: /api/refund }
@@ -71,7 +72,7 @@ general:
 | `text` | condition | Substring of the error text, from 3 to 200 characters | Condition |
 | `title` | yes | Clear text, up to 200 characters | Error reason, diagram, “Outcome” block, list row |
 | `action` | no | What to do, up to 500 characters | “What to do” line in the step panel |
-| `severity` | no | `error` or `ok`. The default is `error` | `ok`: the step is not red, with the note “not an error per catalog” |
+| `severity` | no | `error`, `decline` or `ok`. The default is `error` | `decline`: a decline, the step is amber with the word “Declined”. `ok`: the step is not red, with the note “not an error per catalog” |
 | `partnerCode` | no | The code the partner gets from the project, in quotes | “the partner will get code 150 per the registry” in the “Outcome” block |
 | `method` | no | Reference to a method of this system. Only in `systems` | Makes the rule a method rule |
 | `hidden` | no | `true`: the rule has no effect | |
@@ -146,6 +147,21 @@ For an unrecognized system, only general rules are checked.
 
 Application records belong to the project's system and to the entry method of this request.
 
+## Decline: severity decline
+
+Not every failure is an error. A payment cancelled, insufficient funds, a blocked card: the system worked correctly and refused for a business reason. Mark such an error as a decline.
+
+```yaml part
+errors:
+  - { code: '12', title: Insufficient funds, severity: decline }
+```
+
+The step turns amber with the word “Declined”. If this step decided the request outcome, the request in the list and on the request page is “Declined” too, amber rather than a red “Error”. In the request list, the “Declines” chip collects such requests.
+
+A decline also refines an outcome rule: if an `error` outcome rule matched the response and the error rule of that response has `decline`, the step is a decline. The outcome rule says the step failed, the error rule says it is a decline. If the condition is not about a code but about HTTP or another field, you need an outcome rule with `outcome: decline`.
+
+> A decline is only what the system's document calls a decline or what is clear from the meaning: a cancellation, insufficient funds, a block. Unavailability, a timeout and an internal error are errors.
+
 ## Not an error: severity ok
 
 Sometimes a sign fires when nothing is wrong. For example, a system always returns `error: { code: "00", message: "Approved" }`. Without a rule, this response is red.
@@ -155,7 +171,7 @@ errors:
   - { code: '00', title: Operation approved, severity: ok }
 ```
 
-The step is no longer red, and a request with no other reasons becomes successful. The text stays visible in the step panel with the note “not an error per catalog”.
+The step is no longer a failure, and a request with no other reasons becomes successful. The text stays visible in the step panel with the note “not an error per catalog”. An `error` outcome rule beats this mark: if it matches, the step stays an error.
 
 > `severity: ok` can hide a real error. Write it only when the document says so directly.
 

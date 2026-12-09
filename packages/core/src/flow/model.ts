@@ -1,6 +1,7 @@
 // Модель графа потока: узлы, рёбра, группы, видимая часть.
 // Режима «Технические детали» и ширины окна в модели нет: режим меняет только текст внутри узла.
 import type { FlowCatalogStatus } from './catalog.ts';
+import type { FailureLook } from './verdict.ts';
 
 /** pause — долгая пауза отдельным узлом: шага за ней нет, клавиатура её проходит, как слияние. */
 export type FlowNodeKind = 'entry' | 'fn' | 'exchange' | 'db' | 'wait' | 'async-start' | 'group' | 'flow-ref' | 'junction' | 'pause';
@@ -22,6 +23,33 @@ export interface FlowOutcome {
   pending: boolean;
   /** Ответ без отправки: «отправка в логах не найдена». */
   noSend: boolean;
+  /**
+   * Вид неудачи у tone error (flow/verdict.ts): decline — отказ, retry — повтор, после которого вызов прошёл, minor — неудача,
+   * не решившая итог. Поля нет — решающий сбой: красный на странице только он.
+   */
+  look?: Exclude<FailureLook, 'danger'>;
+}
+
+/** Вид итога узла или попытки: null — не неудача. */
+export const failureLook = (o: { tone: FlowTone; look?: Exclude<FailureLook, 'danger'> | undefined }): FailureLook | null => (o.tone === 'error' ? (o.look ?? 'danger') : null);
+
+/** Неудача, которая считается ошибкой узла и группы: повтор, после которого вызов прошёл, ошибкой не считается. */
+export const countsAsError = (o: FlowOutcome): boolean => o.tone === 'error' && o.look !== 'retry';
+
+const LOOK_RANK: Record<FailureLook, number> = { danger: 0, decline: 1, minor: 2, retry: 3 };
+
+/** Самая заметная неудача списка: решающий сбой, отказ, другая неудача, повтор. Без неудач — undefined. */
+export function loudestFailure<T extends { node: { outcome: FlowOutcome } } | { outcome: FlowOutcome }>(list: readonly T[]): T | undefined {
+  let best: T | undefined;
+  let rank = Infinity;
+  for (const x of list) {
+    const look = failureLook('node' in x ? x.node.outcome : x.outcome);
+    if (look !== null && LOOK_RANK[look] < rank) {
+      best = x;
+      rank = LOOK_RANK[look];
+    }
+  }
+  return best;
 }
 
 /** Пометка строки итога. Текст — markText. */
@@ -166,6 +194,8 @@ export interface FlowOptions {
 export interface FlowAttemptCell {
   stepId: string;
   tone: FlowTone;
+  /** Вид неудачи попытки, как у FlowOutcome. */
+  look?: Exclude<FailureLook, 'danger'>;
 }
 
 export interface FlowViewNode extends FlowNode {

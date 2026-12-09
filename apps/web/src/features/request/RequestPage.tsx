@@ -1,4 +1,4 @@
-import { buildTrace, type OperationKey, type RequestDetail, type RequestSummary, type SearchState, type Trace, type ViewRecord } from '@threadline/core/search';
+import { buildTrace, decisiveReason, type OperationKey, type RequestDetail, type RequestStatus, type RequestSummary, type SearchState, type Trace, type ViewRecord } from '@threadline/core/search';
 import { buildFlowGraph, logsByStep, recordError, stepGroups, stepOrder, type OperationView } from '@threadline/core/flow';
 import { anyDetailBlock, blockVisible, shownTab, visibleTabs, type RequestTab } from '@threadline/core/view';
 import { ArrowLeft, ChevronDown, CircleCheck, CircleX, Ellipsis, FileQuestion, Info, PanelRightOpen, RotateCcw, Search, ServerCrash, Unlink } from 'lucide-react';
@@ -724,7 +724,7 @@ const SOURCE_ICON = { external: CircleX, project: CircleX, unknown: CircleX, pen
 /** Что записать в ссылку на запрос: correlation_id и границы самого запроса. У сегмента без correlation_id ссылки нет: поделиться можно самой операцией. */
 /** Первая причина для текста тикета: те же слова, что в блоке «Что случилось» и в том же режиме. */
 export function firstReasonText(s: RequestSummary, trace: Trace, byId: ReadonlyMap<string, ViewRecord>, brief: boolean): { text: string | null; where: string | null } {
-  const reason = s.reasons.find((r) => r.kind !== 'pending');
+  const reason = decisiveReason(s.reasons);
   if (!reason) return { text: null, where: null };
   const v = catalogReasonView(reason);
   const operation = (v.target && operationsByTarget(trace, byId).get(v.target)) || null;
@@ -803,6 +803,8 @@ export function Reasons({
   const undescribed = reasons.some(undescribedReason);
   const expandable = rest > 0 || undescribed;
   const errors = story.kind === 'error';
+  // Решающая неудача — отказ: блок жёлтый, а не красный.
+  const failTone = s.status === 'decline' ? 'text-warning' : 'text-danger';
   const Icon = story.kind === 'success' ? CircleCheck : story.kind === 'pending' ? Info : CircleX;
   const line = ({ view: v, count }: ReasonRow, i: number) => {
     const RowIcon = SOURCE_ICON[v.source];
@@ -813,10 +815,10 @@ export function Reasons({
     const tail = short ? where : [where, ...v.codes].filter(Boolean).join(' · ');
     return (
       <li key={i} className="flex h-[26px] min-w-0 shrink-0 items-center gap-2.5" data-source={v.source}>
-        <RowIcon className={cn('size-4 shrink-0', v.source === 'pending' ? 'text-muted-foreground' : 'text-danger')} aria-hidden />
+        <RowIcon className={cn('size-4 shrink-0', v.source === 'pending' ? 'text-muted-foreground' : failTone)} aria-hidden />
         <span className="min-w-0 flex-1 truncate" title={short ? short.title : v.raw}>
           <span className="text-foreground">{v.message}</span>
-          {count > 1 && <span className={cn('tabular', v.source !== 'pending' && 'text-danger')}> ×{count}</span>}
+          {count > 1 && <span className={cn('tabular', v.source !== 'pending' && failTone)}> ×{count}</span>}
           {tail && <span className="text-[12.5px] text-muted-foreground"> · {tail}</span>}
         </span>
         <span className="shrink-0 text-[12px] leading-4 whitespace-nowrap text-muted-foreground max-md:hidden">{t(`request.source.${v.label}`, { name: projectName })}</span>
@@ -832,7 +834,7 @@ export function Reasons({
       data-testid={story.kind === 'success' ? 'request-success' : 'request-reasons'}
       data-kind={story.kind}
       data-open={open || undefined}
-      className={cn('min-w-0 rounded-[10px]', errors ? 'bg-danger-bg' : 'bg-muted/50')}
+      className={cn('min-w-0 rounded-[10px]', !errors ? 'bg-muted/50' : s.status === 'decline' ? 'bg-warning-bg' : 'bg-danger-bg')}
     >
       <h2 id="request-reasons-title" className="sr-only">
         {errors ? t('request.reasons') : story.kind === 'pending' ? t('request.notes') : t('request.story.label')}
@@ -843,7 +845,7 @@ export function Reasons({
         data-source={story.source ?? undefined}
         onClick={expandable ? (e) => !(e.target as Element).closest('button, a, [role=button]') && setOpen(!open) : undefined}
       >
-        <Icon className={cn('mt-[11px] size-4 shrink-0', story.kind === 'success' ? 'text-success' : story.kind === 'pending' ? 'text-muted-foreground' : 'text-danger')} aria-hidden />
+        <Icon className={cn('mt-[11px] size-4 shrink-0', story.kind === 'success' ? 'text-success' : story.kind === 'pending' ? 'text-muted-foreground' : failTone)} aria-hidden />
         <div className="min-w-0 flex-1 py-[9px] text-[13px] leading-5">
           <div className="grid min-w-0 *:col-start-1 *:row-start-1">
             <p className="[overflow-wrap:anywhere] text-foreground" data-testid="request-story">

@@ -7,7 +7,7 @@ import i18n from '@/i18n/index.ts';
 import { errorParts, meaningOf } from '@/lib/error-text.ts';
 import { readableTitle } from '@/lib/path-template.ts';
 import { systemLabel } from '@/lib/systems.ts';
-import { groupReasons, reasonsOverCap, rowAction, type ReasonRow } from './reasons.ts';
+import { decisiveFirst, groupReasons, reasonsOverCap, rowAction, type ReasonRow } from './reasons.ts';
 import { defaultSelection, stepOutcome } from './trace-model.ts';
 
 // ---------- Решающий шаг ----------
@@ -129,6 +129,7 @@ export function stepPhrase(s: StoryStep): string {
 /** Итог запроса после решающего шага: текст правила итога у входа, иначе общие слова по статусу. */
 export function resultWords(status: RequestSummary['status'], entryText: string | null = null): string {
   if (status === 'error') return entryText ?? i18n.t('request.story.result.error');
+  if (status === 'decline') return entryText ?? i18n.t('request.story.result.decline');
   return i18n.t('request.story.result.success');
 }
 
@@ -179,7 +180,7 @@ export interface StoryInput {
 
 /** Причины в порядке блока: ошибки, сверх обрезки сервера, ожидание. */
 export function orderedReasons(s: RequestSummary, records: Iterable<ViewRecord>, restricted: boolean): ErrorReason[] {
-  return [...s.reasons.filter((r) => r.kind !== 'pending'), ...reasonsOverCap(s, records, restricted), ...s.reasons.filter((r) => r.kind === 'pending')];
+  return [...decisiveFirst(s.reasons.filter((r) => r.kind !== 'pending')), ...reasonsOverCap(s, records, restricted), ...s.reasons.filter((r) => r.kind === 'pending')];
 }
 
 /**
@@ -190,7 +191,7 @@ export function requestStory({ s, trace, byId, brief, decisive, stepNumber, oper
   const step = decisive ? (trace.steps.find((x) => x.id === decisive) ?? null) : null;
   const total = stepNumber?.total ?? trace.steps.filter((x) => x.kind !== 'log').length;
   const index = step ? (stepNumber?.order.get(step.id) ?? null) : null;
-  const errors = views.some((v) => v.source !== 'pending') || s.status === 'error' || (step !== null && failed(step, byId));
+  const errors = views.some((v) => v.source !== 'pending') || s.status === 'error' || s.status === 'decline' || (step !== null && failed(step, byId));
   const base = { codes: [] as string[], count: 1, action: null as string | null, row: -1, label: null, source: null, passed: total };
   const target = step ? targetOf(step, byId) : null;
   const match = target ? rows.findIndex((r) => r.view.target === target) : -1;

@@ -182,8 +182,8 @@ const OUTCOME_EXAMPLES: Record<string, (file: unknown) => void> = {
     expect(r.title ?? null).toBeNull();
   },
   'Код лежит в своём поле': (f) => {
-    expect(seen(f, call('https://acq.pay.example/pay', 200, { resultCode: '51' }))).toMatchObject({ without: 'success', status: 'error', title: 'Недостаточно средств', outcome: { action: 'Предложите клиенту другую карту' } });
-    expect(seen(f, call('https://acq.pay.example/pay', 200, { resultCode: '54' }))).toMatchObject({ status: 'error', title: 'Истёк срок действия карты' });
+    expect(seen(f, call('https://acq.pay.example/pay', 200, { resultCode: '51' }))).toMatchObject({ without: 'success', status: 'decline', severity: 'decline', title: 'Недостаточно средств', outcome: { kind: 'decline', action: 'Предложите клиенту другую карту' } });
+    expect(seen(f, call('https://acq.pay.example/pay', 200, { resultCode: '54' }))).toMatchObject({ status: 'decline', title: 'Истёк срок действия карты' });
   },
   'SOAP и XML': (f) => {
     const xml = '<soap:Envelope xmlns:soap="s"><soap:Body><ns2:r xmlns:ns2="n"><ns2:response_code>0</ns2:response_code></ns2:r></soap:Body></soap:Envelope>';

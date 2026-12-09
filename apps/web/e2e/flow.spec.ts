@@ -244,18 +244,24 @@ test.describe('граф потока: узлы и рёбра', () => {
     await expect(page.getByTestId('app-logs')).toHaveAttribute('aria-pressed', 'true');
     await expect(pressed(page)).toHaveCount(0);
     await expect(details(page)).toContainText('Логи приложения');
-    // Клик по свёрнутой группе: выбрана первая неудачная попытка, панель показывает список.
+    // Клик по свёрнутой группе: третья попытка прошла, упавшие — повтор; выбрана удачная попытка, панель показывает список.
     await group.click();
     await expect(group).toHaveAttribute('aria-pressed', 'true');
-    await expect(group).toHaveAttribute('aria-label', /шаг 1 из 3/);
-    await expect(group.getByTestId('node-attempt').first()).toHaveAttribute('data-current', 'true');
+    await expect(group).toHaveAttribute('aria-label', /шаг 3 из 3/);
+    await expect(group.getByTestId('node-attempt').last()).toHaveAttribute('data-current', 'true');
+    await expect(group.getByTestId('node-attempt').first()).toHaveAttribute('data-look', 'retry');
     const list = details(page).getByTestId('step-attempts');
     await expect(list.getByTestId('attempt-row')).toHaveCount(3);
-    await expect(list.getByTestId('attempt-row').nth(0)).toHaveAttribute('aria-current', 'true');
+    await expect(list.getByTestId('attempt-row').nth(2)).toHaveAttribute('aria-current', 'true');
+    await expect(list.getByTestId('attempt-row').nth(0)).toContainText('Повтор');
     // У второй попытки пауза перед ней, у первой нет.
     await expect(list.getByTestId('attempt-pause').nth(0)).toHaveText('—');
     await expect(list.getByTestId('attempt-pause').nth(1)).not.toHaveText('—');
     // Строка списка и клетка полоски выбирают попытку, узел на месте, пробел не раскрывает.
+    await list.getByTestId('attempt-row').nth(0).click();
+    await expect(group.getByTestId('node-attempt').first()).toHaveAttribute('data-current', 'true');
+    await expect(details(page).getByTestId('step-outcome')).toHaveAttribute('data-tone', 'neutral');
+    await expect(details(page).getByTestId('step-word')).toHaveText(/Повтор/);
     await list.getByTestId('attempt-row').nth(2).click();
     await expect(group.getByTestId('node-attempt').last()).toHaveAttribute('data-current', 'true');
     await expect(details(page).getByTestId('step-outcome')).toHaveAttribute('data-tone', 'success');

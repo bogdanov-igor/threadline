@@ -1,4 +1,4 @@
-import { rowKey, type ErrorReason, type RequestSummary } from '@threadline/core/search';
+import { decisiveReason, rowKey, type ErrorReason, type RequestStatus, type RequestSummary } from '@threadline/core/search';
 import { visibleColumns, type ListColumn } from '@threadline/core/view';
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -267,7 +267,8 @@ const Row = memo(function Row({ r, selection, searchId, current }: { r: RequestS
   const { has, place, brief, endPad } = useColumns();
   // В строке время без миллисекунд, они в подсказке: дата уже в разделителе дня.
   const parts = validTime(r.firstMs) ? timeParts(r.firstMs, selection.project.timezone) : null;
-  const firstError = r.status === 'error' ? r.reasons.find((x) => x.kind !== 'pending') : undefined;
+  // Причина в строке — решающая: та, что определила сбой или отказ.
+  const firstError = r.status !== 'success' ? (decisiveReason(r.reasons) ?? undefined) : undefined;
   const pendingOnly = r.status === 'success' && r.reasons.some((x) => x.kind === 'pending');
   const pendingText = t('requests.pending');
   const duration = formatDuration(r.durationMs);
@@ -362,7 +363,7 @@ const Row = memo(function Row({ r, selection, searchId, current }: { r: RequestS
           </span>
         )}
         <span style={place('outcome')} className={cn('col-[5/6] row-[2/3] flex h-5 min-w-0 items-center overflow-hidden text-[12px] xl:h-6 xl:text-[13.5px]', AT)}>
-          {firstError && <Reason reason={firstError} brief={brief} />}
+          {firstError && <Reason reason={firstError} brief={brief} declined={r.status === 'decline'} />}
           {pendingOnly && (
             <span className="min-w-0 truncate text-muted-foreground" title={pendingText}>
               {pendingText}
@@ -389,8 +390,9 @@ const Row = memo(function Row({ r, selection, searchId, current }: { r: RequestS
   );
 });
 
-/** Причина: что случилось красным, за ним приглушённо — система и коды. Полный текст — в подсказке. */
-function Reason({ reason, brief = false }: { reason: ErrorReason; brief?: boolean }) {
+/** Причина: что случилось красным (у отказа — жёлтым), за ним приглушённо — система и коды. Полный текст — в подсказке. */
+function Reason({ reason, brief = false, declined = false }: { reason: ErrorReason; brief?: boolean; declined?: boolean }) {
+  const tone = declined ? 'text-warning' : 'text-danger';
   const v = catalogReasonView(reason);
   const short = brief ? briefReason(v) : null;
   const system = short ? short.system : v.system;
@@ -401,13 +403,13 @@ function Reason({ reason, brief = false }: { reason: ErrorReason; brief?: boolea
     return (
       <span className="min-w-0 truncate" data-testid="request-reason" data-source={v.source} title={hint}>
         {system && <span className="text-muted-foreground">{system} · </span>}
-        <span className="text-danger">{v.message}</span>
+        <span className={tone}>{v.message}</span>
       </span>
     );
   }
   return (
     <span className="min-w-0 truncate" data-testid="request-reason" data-source={v.source} title={hint}>
-      <span className="text-danger">{v.message}</span>
+      <span className={tone}>{v.message}</span>
       {rest && <span className="text-muted-foreground"> · {rest}</span>}
     </span>
   );

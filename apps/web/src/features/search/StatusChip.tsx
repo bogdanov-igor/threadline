@@ -1,4 +1,5 @@
-import { CircleAlert, CircleCheck, CircleHelp } from 'lucide-react';
+import type { RequestStatus } from '@threadline/core/search';
+import { CircleAlert, CircleCheck, CircleHelp, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button.tsx';
 import { StatusChip as StatusCapsule } from '@/components/ui/chip.tsx';
@@ -11,21 +12,24 @@ export function StatusLegendText() {
   return (
     <span className="flex flex-col gap-1.5">
       <span>{t('results.legend.error')}</span>
+      <span>{t('results.legend.decline')}</span>
+      <span>{t('results.legend.retry')}</span>
       <span>{t('results.legend.notYet')}</span>
       <span>{t('results.legend.partner')}</span>
     </span>
   );
 }
 
-const ICONS = { error: CircleAlert, success: CircleCheck } as const;
+const ICONS = { error: CircleAlert, decline: TriangleAlert, success: CircleCheck } as const;
+const TONES = { error: 'danger', decline: 'warning', success: 'success' } as const;
 
-/** Статус запроса: красный — ошибка, зелёный — успех. Подсказка объясняет, как он определён. */
-export function StatusChip({ status, focusable = false, compact = false }: { status: 'error' | 'success'; focusable?: boolean; compact?: boolean }) {
+/** Статус запроса: красный — сбой, жёлтый — отказ, зелёный — успех. Слово рядом с цветом; подсказка объясняет, как он определён. */
+export function StatusChip({ status, focusable = false, compact = false }: { status: RequestStatus; focusable?: boolean; compact?: boolean }) {
   const { t } = useTranslation();
   const Icon = ICONS[status];
   return (
     <Tooltip content={<StatusLegendText />}>
-      <StatusCapsule tone={status === 'error' ? 'danger' : 'success'} data-status={status} tabIndex={focusable ? 0 : undefined} className={compact ? 'max-xl:px-1' : undefined}>
+      <StatusCapsule tone={TONES[status]} data-status={status} tabIndex={focusable ? 0 : undefined} className={compact ? 'max-xl:px-1' : undefined}>
         <Icon aria-hidden />
         {/* В узкой строке списка — только значок, слово остаётся для чтения с экрана. */}
         <span className={compact ? 'max-xl:sr-only' : undefined}>{t(`requests.status.${status}`)}</span>
@@ -35,14 +39,14 @@ export function StatusChip({ status, focusable = false, compact = false }: { sta
 }
 
 /**
- * Невидимые метки обоих статусов: задают ширину колонки по самому длинному названию текущего языка, какие бы строки ни были на экране.
+ * Невидимые метки всех статусов: задают ширину колонки по самому длинному названию текущего языка, какие бы строки ни были на экране.
  * Ставится в ячейку шапки колонки шириной max-content.
  */
 export function StatusWidthSizer() {
   const { t } = useTranslation();
   return (
     <span aria-hidden className="invisible hidden h-0 flex-col overflow-hidden xl:flex">
-      {(['error', 'success'] as const).map((status) => {
+      {(['error', 'decline', 'success'] as const).map((status) => {
         const Icon = ICONS[status];
         return (
           <StatusCapsule key={status}>

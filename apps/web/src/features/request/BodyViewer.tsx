@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button.tsx';
 import { CopyCodeButton } from '@/components/ui/code-parts.tsx';
 import { Kbd } from '@/components/ui/kbd.tsx';
 import { Tooltip } from '@/components/ui/tooltip.tsx';
+import { stepLook } from '@/features/catalog/names.ts';
 import { useView } from '@/features/view/context.tsx';
 import { errorParts } from '@/lib/error-text.ts';
 import { formatInt, formatSize, timeParts } from '@/lib/format.ts';
@@ -130,7 +131,7 @@ function Viewer({ stepId, trace, byId, steps, stepNumber, timeZone, item, onItem
   };
 
   const title = step ? stepTitle(step, trace, byId, brief, t) : '';
-  const outcome = step ? stepOutcomeView(step, byId, brief, t) : null;
+  const outcome = step ? stepOutcomeView(step, byId, brief, t, stepLook(step, trace, byId)) : null;
   const Pill = outcome?.label ? PILL_ICON[outcome.tone] : null;
   const sub = step ? [position ? t('flow.mark.step', { index: position.index, of: position.total }) : null, stepSystemLabel(step, byId, brief), brief ? null : step.title].filter(Boolean).join(' · ') : '';
   const record = part?.item.record;
@@ -171,9 +172,10 @@ function Viewer({ stepId, trace, byId, steps, stepNumber, timeZone, item, onItem
               )}
             </div>
             {outcome?.label && Pill && (
-              <span className={cn('inline-flex h-[22px] max-w-[40%] min-w-0 shrink-0 items-center gap-1.5 rounded-[6px] pr-2 pl-1.5 text-[12px] font-semibold', PILL[outcome.tone])} title={outcome.label} data-testid="viewer-outcome">
+              <span className={cn('inline-flex h-[22px] max-w-[40%] min-w-0 shrink-0 items-center gap-1.5 rounded-[6px] pr-2 pl-1.5 text-[12px] font-semibold', PILL[outcome.tone])} title={outcome.word ? `${outcome.word} · ${outcome.label}` : outcome.label} data-testid="viewer-outcome">
                 <Pill className="size-3.5 shrink-0" aria-hidden />
-                <span className="min-w-0 truncate">{outcome.tone === 'danger' ? errorParts(outcome.label).message : outcome.label}</span>
+                {outcome.word && <span className="shrink-0">{outcome.word} ·</span>}
+                <span className="min-w-0 truncate">{outcome.tone === 'danger' || outcome.word ? errorParts(outcome.label).message : outcome.label}</span>
               </span>
             )}
             <span className="flex-1" />

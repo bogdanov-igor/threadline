@@ -26,7 +26,7 @@ import i18n from '@/i18n/index.ts';
 import { formatInt } from '@/lib/format.ts';
 import { cn } from '@/lib/utils.ts';
 import type { ViewMode as DetailMode } from '@threadline/core/view';
-import { attemptStrip, nodeBoxSize, type FlowEntryInfo, type FlowTone, type FlowViewNode, type Located } from '../model.ts';
+import { attemptStrip, failureLook, nodeBoxSize, type FailureLook, type FlowEntryInfo, type FlowTone, type FlowViewNode, type Located } from '../model.ts';
 import { nodeLines, pauseLabel, type LineTone } from '../node-text.ts';
 
 const GROUP_ICON: Record<string, Glyph> = {
@@ -77,8 +77,11 @@ const CELL: Record<FlowTone, string> = {
   none: 'bg-input',
 };
 
-/** Штриховка шага без ответа: красная у ошибки, серая у ожидания. */
-const hatchOf = (tone: FlowTone) => `repeating-linear-gradient(135deg,var(${tone === 'error' ? '--hatch-err' : '--hatch-neu'}) 0 6px,transparent 6px 12px)`;
+/** Клетка неудачной попытки: красная — только решающая, отказ и другая неудача жёлтые, повтор серый. */
+const CELL_LOOK: Record<FailureLook, string> = { danger: 'bg-danger', decline: 'bg-warning', minor: 'bg-warning/60', retry: 'bg-muted-foreground/45' };
+
+/** Штриховка шага без ответа: красная у решающего сбоя, серая у ожидания, повтора и другой неудачи. */
+const hatchOf = (o: FlowViewNode['outcome']) => `repeating-linear-gradient(135deg,var(${failureLook(o) === 'danger' ? '--hatch-err' : '--hatch-neu'}) 0 6px,transparent 6px 12px)`;
 
 const ROUND_BUTTON =
   'z-10 flex size-6 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-[var(--shadow-card)] transition-colors hover:border-primary/60 hover:text-foreground';
@@ -125,12 +128,13 @@ function TimeBar({ node }: { node: FlowViewNode }) {
   const none = node.outcome.noResponse;
   const left = whole ? 0 : Math.min(100, node.startShare * 100);
   const width = whole ? 100 : none ? 100 - left : Math.min(100 - left, node.share * 100);
-  const tone = node.outcome.tone;
+  const look = failureLook(node.outcome);
+  const fill = look === 'danger' ? 'bg-danger' : look === 'decline' || look === 'minor' ? 'bg-warning' : 'bg-muted-foreground';
   return (
     <span aria-hidden data-testid="node-time" className="absolute right-3 bottom-1.5 left-3 h-[3px] rounded-[2px] bg-border">
       <span
-        className={cn('absolute inset-y-0 min-w-[3px] rounded-[2px]', !none && (whole ? 'bg-input' : tone === 'error' ? 'bg-danger' : 'bg-muted-foreground'))}
-        style={{ left: `${left}%`, width: `${width}%`, ...(none ? { backgroundImage: `repeating-linear-gradient(135deg,var(${tone === 'error' ? '--color-danger' : '--color-muted-foreground'}) 0 3px,transparent 3px 6px)` } : {}) }}
+        className={cn('absolute inset-y-0 min-w-[3px] rounded-[2px]', !none && (whole ? 'bg-input' : fill))}
+        style={{ left: `${left}%`, width: `${width}%`, ...(none ? { backgroundImage: `repeating-linear-gradient(135deg,var(${look === 'danger' ? '--color-danger' : '--color-muted-foreground'}) 0 3px,transparent 3px 6px)` } : {}) }}
       />
     </span>
   );
@@ -153,12 +157,13 @@ function AttemptCells({ node, located, onAttempt }: { node: FlowViewNode; locate
           key={c.stepId}
           data-testid="node-attempt"
           data-tone={c.tone}
+          data-look={c.look}
           data-current={offset + i === current || undefined}
           onClick={(e) => {
             e.stopPropagation();
             onAttempt?.(c.stepId);
           }}
-          className={cn('block h-3 shrink-0 rounded-[2px]', strip.size === 6 ? 'w-1.5' : 'w-1', CELL[c.tone], offset + i === current && 'outline-2 outline-offset-1 outline-ring')}
+          className={cn('block h-3 shrink-0 rounded-[2px]', strip.size === 6 ? 'w-1.5' : 'w-1', c.look ? CELL_LOOK[c.look] : CELL[c.tone], offset + i === current && 'outline-2 outline-offset-1 outline-ring')}
         />
       ))}
     </span>
@@ -223,6 +228,7 @@ export function NodeBody({ node, mode, logs = true, order, total, selected, loca
     'data-node': node.id,
     'data-kind': node.kind,
     'data-tone': node.outcome.tone,
+    'data-look': failureLook(node.outcome) ?? undefined,
     'data-group': node.group?.kind,
     'data-x': x,
     'data-y': y,
@@ -237,7 +243,10 @@ export function NodeBody({ node, mode, logs = true, order, total, selected, loca
     type: 'button' as const,
   };
   const ring = selected && 'outline-2 outline-offset-[3px] outline-ring';
-  const error = node.outcome.tone === 'error' || (node.kind === 'flow-ref' && node.related?.error === true);
+  // Красная рамка — только у решающего сбоя, жёлтая — у отказа; повтор и другие неудачи отмечены строкой итога.
+  const look = failureLook(node.outcome);
+  const error = look === 'danger' || (node.kind === 'flow-ref' && node.related?.error === true);
+  const amber = look === 'decline';
 
   if (node.kind === 'wait') {
     return (
@@ -276,13 +285,13 @@ export function NodeBody({ node, mode, logs = true, order, total, selected, loca
       )}
       <button
         {...common}
-        className={cn(FRAME_BASE, 'border-input', compact ? 'gap-1 px-3 py-[9px]' : 'gap-1.5 px-3 py-[11px]', error && 'border-danger shadow-[inset_0_0_0_1px_var(--color-danger)]', ring)}
-        style={hatched ? { backgroundImage: hatchOf(node.outcome.tone) } : undefined}
+        className={cn(FRAME_BASE, 'border-input', compact ? 'gap-1 px-3 py-[9px]' : 'gap-1.5 px-3 py-[11px]', error && 'border-danger shadow-[inset_0_0_0_1px_var(--color-danger)]', amber && 'border-warning', ring)}
+        style={hatched ? { backgroundImage: hatchOf(node.outcome) } : undefined}
       >
         {compact ? (
           <>
             <span className="flex h-[18px] min-w-0 items-center gap-1.5 text-[12px] leading-4 text-muted-foreground">
-              <Icon className={cn('size-3.5 shrink-0', error && 'text-danger', link && !error && 'text-primary')} aria-hidden />
+              <Icon className={cn('size-3.5 shrink-0', error && 'text-danger', amber && 'text-warning', link && !error && 'text-primary')} aria-hidden />
               {link ? (
                 <span className="min-w-0 flex-1 truncate" data-testid="node-method" data-unread={node.unread || undefined}>
                   {lines.method}
@@ -312,7 +321,7 @@ export function NodeBody({ node, mode, logs = true, order, total, selected, loca
         ) : (
           <>
             <span className="flex h-4 min-w-0 items-center gap-1.5 text-[12px] leading-4 text-muted-foreground">
-              {!lines.methodMono && <Icon className={cn('size-3.5 shrink-0', error && 'text-danger')} aria-hidden />}
+              {!lines.methodMono && <Icon className={cn('size-3.5 shrink-0', error && 'text-danger', amber && 'text-warning')} aria-hidden />}
               <span className={cn('min-w-0 flex-1 truncate', lines.methodMono && 'font-mono', LINE[lines.methodTone])} data-testid="node-method" data-unread={node.unread || undefined}>
                 {lines.method}
               </span>

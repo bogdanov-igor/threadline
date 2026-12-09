@@ -130,7 +130,7 @@ function Ticks({ scale }: { scale: OperationScale | null }) {
   );
 }
 
-type BarTone = 'ok' | 'error' | 'neutral';
+type BarTone = 'ok' | 'error' | 'neutral' | 'decline';
 
 /** Открытый край полосы растворяется на 12 px, но не больше чем на половину: метка 4 px у края остаётся видна. */
 function openMask({ start, end }: { start: boolean; end: boolean }): string | undefined {
@@ -160,7 +160,7 @@ function Track({ scale, label, bars, selected }: { scale: OperationScale | null;
               className={cn(
                 'absolute top-1 block h-3 min-w-1',
                 cut.start && cut.end ? 'rounded-none' : cut.start ? 'rounded-r-[3px]' : cut.end ? 'rounded-l-[3px]' : 'rounded-[3px]',
-                b.tone === 'error' ? 'bg-danger' : b.tone === 'neutral' ? 'bg-input/50' : 'bg-muted-foreground',
+                b.tone === 'error' ? 'bg-danger' : b.tone === 'decline' ? 'bg-warning' : b.tone === 'neutral' ? 'bg-input/50' : 'bg-muted-foreground',
                 selected && 'shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--ring)]',
               )}
               style={{ left: `min(${left}%, calc(100% - 4px))`, width: `${width}%`, maskImage: openMask(cut) }}
@@ -171,9 +171,9 @@ function Track({ scale, label, bars, selected }: { scale: OperationScale | null;
   );
 }
 
-function Letter({ text, error }: { text: string; error?: boolean }) {
+function Letter({ text, error, declined = false }: { text: string; error?: boolean; /** Неудача потока — отказ: жёлтая, а не красная. */ declined?: boolean }) {
   return (
-    <span className={cn('tabular flex h-6 min-w-6 items-center justify-center justify-self-start rounded-[6px] px-1 text-[12px] font-[650]', error ? 'bg-danger-bg text-danger' : 'bg-sunk text-foreground-2')}>
+    <span className={cn('tabular flex h-6 min-w-6 items-center justify-center justify-self-start rounded-[6px] px-1 text-[12px] font-[650]', error ? (declined ? 'bg-warning-bg text-warning' : 'bg-danger-bg text-danger') : 'bg-sunk text-foreground-2')}>
       {text}
     </span>
   );
@@ -311,7 +311,7 @@ function ItemRow({ item, first, letter, ...p }: RowContext & { item: OperationIt
         <Track
           scale={p.scale}
           label={letter ? t('operation.table.scale', { letter }) : t('operation.table.scaleNoLetter')}
-          bars={item.flows.map((f) => ({ fromMs: f.firstMs, toMs: f.lastMs, tone: f.error ? 'error' : 'ok' }))}
+          bars={item.flows.map((f) => ({ fromMs: f.firstMs, toMs: f.lastMs, tone: f.error ? (f.declined ? 'decline' : 'error') : 'ok' }))}
           selected={open}
         />
         <span className="flex min-w-0 flex-col">
@@ -346,11 +346,11 @@ function DurationCell({ ms }: { ms: number }) {
   return <span className="tabular whitespace-nowrap text-right">{formatDuration(Math.max(0, ms))}</span>;
 }
 
-/** Значок и слово статуса операции: красный только у отказа, у остальных цветной лишь значок. */
+/** Значок и слово статуса операции: жёлтый у отказа (итог failure — это отказ, а не сбой), у остальных цветной лишь значок. */
 function StatusLine({ status, note, title }: { status: { name: string | null; raw: string; value: string; outcome?: string | null }; note?: ReactNode; title?: string }) {
   const { icon: Icon, color } =
     status.outcome === 'failure'
-      ? { icon: CircleX, color: 'text-danger' }
+      ? { icon: TriangleAlert, color: 'text-warning' }
       : status.outcome === 'success'
         ? { icon: CircleCheck, color: 'text-success' }
         : { icon: Clock, color: 'text-muted-foreground' };
@@ -358,22 +358,26 @@ function StatusLine({ status, note, title }: { status: { name: string | null; ra
     <span className="flex min-w-0 items-center gap-1.5">
       <Icon className={cn('size-3.5 shrink-0', color)} aria-hidden />
       <span className="min-w-0 truncate" title={title ?? statusName(status)}>
-        <span className={status.outcome === 'failure' ? 'text-danger' : 'text-foreground'}>{statusName(status)}</span>
+        <span className={status.outcome === 'failure' ? 'text-warning' : 'text-foreground'}>{statusName(status)}</span>
         {note}
       </span>
     </span>
   );
 }
 
-/** Итог строки: статус операции, рядом приглушённое «обмен без ошибок»; красная метка только при настоящей ошибке потока. */
+/** Неудача потока: сбой, отказ или нет. Ошибка в шагах этой операции важнее итога всего потока. */
+const flowFailure = (f: OperationFlow): 'error' | 'decline' | null => (f.error ? (f.declined ? 'decline' : 'error') : f.status === 'success' ? null : f.status);
+
+/** Итог строки: статус операции, рядом приглушённое «обмен без ошибок»; красная метка только при сбое потока, жёлтая — при отказе. */
 function FlowResult({ flow: f }: { flow: OperationFlow }) {
   const { t } = useTranslation();
-  const failed = f.error || f.status === 'error';
+  const failure = flowFailure(f);
+  const failed = failure !== null;
   const ownStatus = (
     <Tooltip content={<StatusLegendText />}>
-      <span className={cn('flex min-w-0 items-center gap-1.5', failed ? 'text-danger' : 'text-foreground')} data-status={failed ? 'error' : 'success'}>
-        {failed ? <CircleX className="size-3.5 shrink-0" aria-hidden /> : <CircleCheck className="size-3.5 shrink-0 text-success" aria-hidden />}
-        <span className="min-w-0 truncate">{upperFirst(t(`requests.status.${failed ? 'error' : 'success'}`))}</span>
+      <span className={cn('flex min-w-0 items-center gap-1.5', failure === 'error' ? 'text-danger' : failure === 'decline' ? 'text-warning' : 'text-foreground')} data-status={failure ?? 'success'}>
+        {failure === 'decline' ? <TriangleAlert className="size-3.5 shrink-0" aria-hidden /> : failed ? <CircleX className="size-3.5 shrink-0" aria-hidden /> : <CircleCheck className="size-3.5 shrink-0 text-success" aria-hidden />}
+        <span className="min-w-0 truncate">{upperFirst(t(`requests.status.${failure ?? 'success'}`))}</span>
       </span>
     </Tooltip>
   );
@@ -430,11 +434,11 @@ function FlowRow({
   const role = upperFirst(t(`operation.role.${f.role}`));
   const component = !brief && f.role === 'worker' ? (s.requests.find((r) => r.correlationId === f.cid)?.component ?? null) : null;
   const toggle = () => setOpen((v) => !v);
-  const error = f.error || f.status === 'error';
+  const failure = flowFailure(f);
   return (
     <>
       <div className={cn(GRID, ROW, 'cursor-pointer', open ? 'bg-accent' : 'hover:bg-sub')} onClick={rowToggle(toggle)}>
-        <Letter text={letter} error={error} />
+        <Letter text={letter} error={failure !== null} declined={failure === 'decline'} />
         <span className="flex min-w-0 flex-col">
           <span className="flex min-w-0 items-center gap-1.5">
             <Link
@@ -467,7 +471,7 @@ function FlowRow({
         </span>
         <StartCell ms={f.firstMs} tz={tz} multiDay={multiDay} />
         <DurationCell ms={f.lastMs - f.firstMs} />
-        <Track scale={scale} label={t('operation.table.scale', { letter })} bars={[{ fromMs: f.firstMs, toMs: f.lastMs, tone: error ? 'error' : 'ok' }]} selected={open} />
+        <Track scale={scale} label={t('operation.table.scale', { letter })} bars={[{ fromMs: f.firstMs, toMs: f.lastMs, tone: failure ?? 'ok' }]} selected={open} />
         <span className="flex min-w-0 flex-col">
           <FlowResult flow={f} />
           {marks.length > 0 && (

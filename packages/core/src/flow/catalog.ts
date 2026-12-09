@@ -6,7 +6,8 @@ import type { ViewRecord } from '../search/api.ts';
 export type FlowSystemType = 'service' | 'database' | 'queue';
 export type FlowMethodKind = 'call' | 'start' | 'status' | 'callback';
 export type FlowStatusOutcome = 'pending' | 'success' | 'failure';
-export type FlowOutcomeKind = 'success' | 'error' | 'pending' | 'ignore';
+export type FlowOutcomeKind = 'success' | 'error' | 'decline' | 'pending' | 'ignore';
+export type FlowSeverity = 'error' | 'decline' | 'ok';
 
 export interface FlowCatalogName {
   system: { key: string; name: string; type: FlowSystemType } | null;
@@ -39,7 +40,7 @@ export interface FlowCatalogStatus {
 
 export interface FlowCatalogMarkup {
   name: FlowCatalogName | null;
-  error: { title: string | null; severity: 'error' | 'ok' } | null;
+  error: { title: string | null; severity: FlowSeverity } | null;
   outcome: { kind: FlowOutcomeKind; text: string | null } | null;
   ids: FlowCatalogId[];
   status: FlowCatalogStatus | null;
@@ -55,7 +56,7 @@ export function catalogOf(r: ViewRecord): FlowCatalogMarkup | null {
   if (!isObj(c)) return null;
   return {
     name: nameOf(c.name),
-    error: isObj(c.error) ? { title: str(c.error.title), severity: c.error.severity === 'ok' ? 'ok' : 'error' } : null,
+    error: isObj(c.error) ? { title: str(c.error.title), severity: c.error.severity === 'ok' || c.error.severity === 'decline' ? c.error.severity : 'error' } : null,
     outcome: outcomeOf(c.outcome),
     ids: Array.isArray(c.ids) ? c.ids.filter(isId) : [],
     status: statusOf(c.status),
@@ -83,7 +84,7 @@ function nameOf(v: unknown): FlowCatalogName | null {
 function outcomeOf(v: unknown): FlowCatalogMarkup['outcome'] {
   if (!isObj(v)) return null;
   const k = v.kind;
-  if (k !== 'success' && k !== 'error' && k !== 'pending' && k !== 'ignore') return null;
+  if (k !== 'success' && k !== 'error' && k !== 'decline' && k !== 'pending' && k !== 'ignore') return null;
   return { kind: k, text: str(v.text) };
 }
 
@@ -108,6 +109,15 @@ function statusOf(v: unknown): FlowCatalogStatus | null {
     outcome: o === 'pending' || o === 'success' || o === 'failure' ? o : null,
     order: typeof v.order === 'number' ? v.order : null,
   };
+}
+
+/** Неудача записи по разметке: сбой, отказ или нет. Правило итога сильнее отметки «не ошибка»; отказ правила ошибки уточняет правило итога error. */
+export function markupFailure(c: FlowCatalogMarkup | null, isError: boolean): 'error' | 'decline' | null {
+  const rule = c?.outcome?.kind;
+  if (rule === 'decline') return 'decline';
+  if (rule === 'error') return c?.error?.severity === 'decline' ? 'decline' : 'error';
+  if (rule || !isError || c?.error?.severity === 'ok') return null;
+  return c?.error?.severity === 'decline' ? 'decline' : 'error';
 }
 
 /** Ключ пары тип + значение id: по нему склеивается операция. */

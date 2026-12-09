@@ -597,7 +597,7 @@ test.describe('панель шага: сворачивание и ширина',
         for (const row of await details(page).getByTestId('data-row').all()) expect((await row.boundingBox())!.height).toBeLessThanOrEqual(60);
       }
       // Итог не сжат до буквы; тело ответа в окне, кода в нём не меньше пяти строк.
-      await page.locator('[data-tone=error]').first().click();
+      await page.locator('[data-tone=error][data-look=danger]').first().click();
       const error = details(page).getByTestId('step-error');
       await expect(error).toBeVisible();
       expect((await error.boundingBox())!.width).toBeGreaterThan(60);

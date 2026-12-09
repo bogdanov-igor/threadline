@@ -36,7 +36,7 @@ const PROJECT: ProjectInfo = {
 };
 const SELECTION: Selection = { project: PROJECT, env: PROJECT.environments[0]!, stand: undefined };
 
-function req(cid: string, firstMs: number, status: 'error' | 'success' = 'success'): RequestSummary {
+function req(cid: string, firstMs: number, status: RequestSummary['status'] = 'success'): RequestSummary {
   return {
     correlationId: cid,
     firstMs,
@@ -277,30 +277,34 @@ describe('обрыв связи во время поиска', () => {
   });
 });
 
-describe('переключатель «Только с ошибкой»', () => {
-  const label = (html: string) => /<label[^>]*>.*?<\/label>/s.exec(html.slice(html.indexOf('role="switch"') - 400))?.[0] ?? '';
+describe('чипы «Сбои» и «Отказы»', () => {
+  const chip = (html: string, status: 'error' | 'decline') => /<button[^>]*data-testid="status-filter-[a-z]+"[^>]*>.*?<\/button>/gs.exec(html.slice(html.indexOf(`data-testid="status-filter-${status}"`) - 300))?.[0] ?? '';
 
-  it('ошибок нет: недоступен и подписан «ошибок нет»', () => {
+  it('сбоев и отказов нет: оба чипа недоступны, в сводке «ошибок нет»', () => {
     const html = render(state({ found: 2, requests: [req('c1', NOW - H), req('c2', NOW - 2 * H)], requestsTotal: 2 }));
-    const l = label(html);
-    expect(l).toMatch(/<button[^>]*role="switch"[^>]*disabled=""/);
-    expect(text(l)).toContain('Только с ошибкой');
-    expect(text(l)).toContain('ошибок нет');
+    for (const status of ['error', 'decline'] as const) expect(chip(html, status)).toMatch(/disabled=""/);
+    expect(text(chip(html, 'error'))).toContain('Сбои');
+    expect(text(chip(html, 'decline'))).toContain('Отказы');
+    expect(html).toContain('ошибок нет');
   });
 
-  it('есть ошибки: доступен, без подписи «ошибок нет»', () => {
-    const html = render(state({ found: 2, requests: [req('c1', NOW - H, 'error'), req('c2', NOW - 2 * H)], requestsTotal: 2 }));
-    const l = label(html);
-    expect(l).toMatch(/<button[^>]*role="switch"/);
-    expect(l).not.toMatch(/<button[^>]*role="switch"[^>]*disabled=""/);
-    expect(text(l)).not.toContain('ошибок нет');
+  it('есть сбой и отказ: оба доступны, число рядом со словом, в сводке оба', () => {
+    const html = render(state({ found: 3, requests: [req('c1', NOW - H, 'error'), req('c2', NOW - 2 * H, 'decline'), req('c3', NOW - 3 * H)], requestsTotal: 3 }));
+    expect(chip(html, 'error')).not.toMatch(/disabled=""/);
+    expect(text(chip(html, 'error')).trim()).toBe('Сбои 1');
+    expect(text(chip(html, 'decline')).trim()).toBe('Отказы 1');
+    expect(html).toContain('1 со сбоем');
+    expect(html).toContain('1 с отказом');
+    // Строка отказа — жёлтая со словом «Отказ».
+    expect(html).toMatch(/data-cid="c2"[^>]*data-status="decline"/);
+    expect(html).toMatch(/bg-warning-bg text-warning[^"]*" data-status="decline"/);
   });
 });
 
 describe('режим показа', () => {
   it('у своих результатов переключателя на странице нет: режим живёт в меню профиля', () => {
     const html = render(state({ found: 2, requests: [req('c1', NOW - H, 'error'), req('c2', NOW - 2 * H)], requestsTotal: 2 }));
-    expect(html).toContain('role="switch"');
+    expect(html).toContain('data-testid="status-filter"');
     expect(html).not.toContain('detail-switch');
   });
 });

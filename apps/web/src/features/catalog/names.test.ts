@@ -146,6 +146,36 @@ describe('шаг трассы', () => {
     expect(catalogLine(o, s, null, words)).toBe(o);
   });
 
+  it('отказ: правило итога decline или правило ошибки decline, в том числе под правилом итога error', () => {
+    const rule = { id: 1, level: 'system' as const };
+    const s = step({ status: 200, isError: true });
+    const declined = { ...NOT_FOUND, severity: 'decline' as const };
+    const byRule = stepCatalog(s, byIdOf(record('a', 'send', cat({ name: SWITCH })), record('b', 'response', cat({ outcome: { kind: 'decline', rule, text: 'Платёж отменён', action: null } }))));
+    expect(stepVerdict(s, byRule)).toBe('decline');
+    expect(stepIsError(s, byRule)).toBe(true);
+    const refined = stepCatalog(s, byIdOf(record('b', 'response', cat({ outcome: { kind: 'error', rule, text: null, action: null }, error: declined }))));
+    expect(stepVerdict(s, refined)).toBe('decline');
+    expect(stepVerdict(s, stepCatalog(s, byIdOf(record('b', 'response', cat({ error: declined })))))).toBe('decline');
+    // Строка отказа жёлтая со словом «Отказ», даже без итога страницы.
+    const o: Outcome = { tone: 'danger', label: 'HTTP 200', status: 200, durationMs: 10 };
+    const words = { ok: 'OK', pending: 'в обработке', ignored: 'по справочнику не ошибка' };
+    expect(catalogLine(o, s, byRule, words)).toMatchObject({ tone: 'warning', word: 'Отказ', label: 'Платёж отменён' });
+  });
+
+  it('вид неудачи по итогу страницы: «Сбой» у решающего, «Повтор» нейтральный, другая неудача жёлтая без слова', () => {
+    const o: Outcome = { tone: 'danger', label: 'HTTP 503', status: 503, durationMs: 10 };
+    const words = { ok: 'OK', pending: 'в обработке', ignored: 'по справочнику не ошибка' };
+    const s = step({ status: 503, isError: true });
+    expect(catalogLine(o, s, null, words, 'danger')).toMatchObject({ tone: 'danger', word: 'Сбой' });
+    expect(catalogLine(o, s, null, words, 'retry')).toMatchObject({ tone: 'neutral', word: 'Повтор', label: 'HTTP 503' });
+    const minor = catalogLine(o, s, null, words, 'minor');
+    expect(minor).toMatchObject({ tone: 'warning', label: 'HTTP 503' });
+    expect(minor.word).toBeUndefined();
+    // Успешный шаг вида неудачи не получает.
+    const ok: Outcome = { tone: 'success', label: 'OK', status: 200, durationMs: 10 };
+    expect(catalogLine(ok, step({ status: 200 }), null, words, null)).toBe(ok);
+  });
+
   it('итог блока: успешно, ошибка, ответ ещё не пришёл', () => {
     const c = { name: SWITCH, error: null, outcome: null, status: null, ids: [] };
     expect(displayVerdict(step({}), c)).toBe('success');

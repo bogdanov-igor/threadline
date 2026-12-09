@@ -1,6 +1,7 @@
 // Названия из справочника в результатах: строка списка, причины, шапка запроса, шкала и панель шага.
 // Без разметки справочника (выключен, недоступен, поле ещё не пришло) — прежний вид: читаемый путь и хост.
 import type { MethodKind } from '@threadline/core/catalog';
+import { markLook, traceVerdict, type FailureLook, type TraceVerdict } from '@threadline/core/flow';
 import { GATEWAY_LABEL, type CatalogError, type CatalogId, type CatalogName, type CatalogOutcome, type CatalogStatus, type ErrorReason, type RecordCatalog, type RequestSummary, type Trace, type TraceStep, type ViewRecord } from '@threadline/core/search';
 import type { Outcome } from '@/features/request/trace-model.ts';
 import i18n from '@/i18n/index.ts';
@@ -89,20 +90,47 @@ export function stepCatalog(step: TraceStep, byId: ReadonlyMap<string, ViewRecor
   };
 }
 
-/** Итог шага по справочнику: правило итога сильнее отметки «не ошибка» правила ошибок. */
-export type StepVerdict = 'success' | 'error' | 'pending' | 'ignored';
+/**
+ * Итог шага по справочнику: правило итога сильнее отметки «не ошибка» правила ошибок. Отказ — по правилу итога decline
+ * или по правилу ошибки decline, в том числе под правилом итога error: правило ошибки уточняет, что это отказ.
+ */
+export type StepVerdict = 'success' | 'error' | 'decline' | 'pending' | 'ignored';
 
 export function stepVerdict(step: TraceStep, c: StepCatalog | null): StepVerdict | null {
   if (!c) return null;
-  if (c.outcome) return c.outcome.kind === 'ignore' ? 'ignored' : c.outcome.kind;
+  if (c.outcome) {
+    const kind = c.outcome.kind;
+    if (kind === 'ignore') return 'ignored';
+    return kind === 'decline' || (kind === 'error' && c.error?.severity === 'decline') ? 'decline' : kind;
+  }
   if (step.isError && c.error?.severity === 'ok') return 'ignored';
+  if (step.isError && c.error?.severity === 'decline') return 'decline';
   return null;
 }
 
-/** Красный ли шаг с учётом справочника. */
+/** Неудачен ли шаг с учётом справочника: сбой или отказ. Каким цветом его показать, решает итог страницы (stepLook). */
 export function stepIsError(step: TraceStep, c: StepCatalog | null): boolean {
   const v = stepVerdict(step, c);
-  return v === null ? step.isError : v === 'error';
+  return v === null ? step.isError : v === 'error' || v === 'decline';
+}
+
+// Итог страницы считается один раз на записи запроса: шкала, панель шага и окно тела читают одно и то же.
+const verdicts = new WeakMap<ReadonlyMap<string, ViewRecord>, TraceVerdict>();
+
+/** Итог страницы запроса по шагам: решающий шаг, отказы, повторы. trace — трасса этих же записей, со всеми шагами или без простых логов. */
+export function pageVerdict(trace: Trace, byId: ReadonlyMap<string, ViewRecord>): TraceVerdict {
+  let v = verdicts.get(byId);
+  if (!v) {
+    v = traceVerdict(trace, byId);
+    verdicts.set(byId, v);
+  }
+  return v;
+}
+
+/** Вид неудачи шага на странице: красный — только решающий сбой; null — шаг не неудачный. */
+export function stepLook(step: TraceStep, trace: Trace, byId: ReadonlyMap<string, ViewRecord>): FailureLook | null {
+  const mark = pageVerdict(trace, byId).marks.get(step.id);
+  return mark ? markLook(mark) : null;
 }
 
 /** Имя системы обмена: из справочника, иначе null. */
@@ -140,17 +168,42 @@ export interface LineWords {
 }
 
 /**
- * Строка итога шага с учётом справочника: правило итога задаёт цвет и текст, «не ошибка» снимает красный,
- * ошибка с правилом справочника называется его текстом. Без разметки — как было.
+ * Строка итога шага с учётом справочника и итога страницы. Правило итога задаёт текст, «не ошибка» снимает неудачу,
+ * ошибка с правилом справочника называется его текстом. Цвет неудачи — по look: красный и слово «Сбой» только у решающего шага,
+ * отказ — жёлтый со словом «Отказ», повтор — нейтральный со словом «Повтор», другая неудача — жёлтая без слова.
+ * Без разметки и без look — как было.
  */
-export function catalogLine(o: Outcome, step: TraceStep, c: StepCatalog | null, w: LineWords): Outcome {
+export function catalogLine(o: Outcome, step: TraceStep, c: StepCatalog | null, w: LineWords, look: FailureLook | null = null): Outcome {
+  return withLook(namedLine(o, step, c, w), look);
+}
+
+function namedLine(o: Outcome, step: TraceStep, c: StepCatalog | null, w: LineWords): Outcome {
   if (!c) return o;
   const v = stepVerdict(step, c);
   const text = c.outcome?.text ?? null;
   if (v === 'success') return { ...o, tone: 'success', label: text ?? w.ok };
   if (v === 'pending') return { ...o, tone: 'neutral', label: text ?? w.pending };
   if (v === 'ignored') return { ...o, tone: 'neutral', label: w.ignored };
-  if (v === 'error') return { ...o, tone: 'danger', label: text ?? (c.error?.rule ? c.error.title : null) ?? o.label };
+  const named = text ?? (c.error?.rule ? c.error.title : null) ?? o.label;
+  if (v === 'error') return { ...o, tone: 'danger', label: named };
+  if (v === 'decline') return { ...o, tone: 'warning', word: i18n.t('flow.outcome.decline'), label: named };
   if (o.tone === 'danger' && c.error?.rule && c.error.title) return { ...o, label: c.error.title };
   return o;
+}
+
+function withLook(o: Outcome, look: FailureLook | null): Outcome {
+  // Неудача шага — красная (сбой) или жёлтая (отказ) строка; у остальных строк вида неудачи нет.
+  if (!look || (o.tone !== 'danger' && o.tone !== 'warning')) return o;
+  switch (look) {
+    case 'danger':
+      return { ...o, word: i18n.t('flow.outcome.error') };
+    case 'decline':
+      return { ...o, tone: 'warning', word: i18n.t('flow.outcome.decline') };
+    case 'retry':
+      return { ...o, tone: 'neutral', word: i18n.t('flow.outcome.retry') };
+    case 'minor': {
+      const { word: _word, ...rest } = o;
+      return { ...rest, tone: 'warning' };
+    }
+  }
 }

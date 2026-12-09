@@ -91,7 +91,9 @@
     "pending_one": "{{count}} awaits a response",
     "pending_other": "{{count}} await a response",
     "example": "Open request {{cid}}",
-    "noExamples": "—"
+    "noExamples": "—",
+    "declines_one": "{{count}} decline",
+    "declines_other": "{{count}} declines"
   },
   "cause": {
     "http": "HTTP {{status}}",
@@ -114,6 +116,7 @@
     "host": "Host",
     "calls": "Calls",
     "failures": "Failures",
+    "declines": "Declines",
     "share": "Failure share, %",
     "success": "Succeeded",
     "pending": "Awaiting a response",

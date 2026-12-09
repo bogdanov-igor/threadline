@@ -11,8 +11,15 @@ export const FIXTURE_LEAKS = ['cards.pay.example', '192.0.2.17', '8443', 'PRC-ER
 const RAW = { http: 402, code: 'PRC-ERR-0027', text: 'Insufficient funds' };
 const uuid = '5a1d0100-e29b-41d4-a716-446655440000';
 
+// У каждого метода свой номер, как в справочнике: один номер у разных методов выдал бы соседние вызовы за повтор.
+const METHOD_IDS = new Map<string, number>();
+const methodId = (method: string): number => {
+  if (!METHOD_IDS.has(method)) METHOD_IDS.set(method, METHOD_IDS.size + 1);
+  return METHOD_IDS.get(method)!;
+};
+
 const named = (method: string, system = 'Процессинг карт'): Pick<RecordCatalog, 'name'> => ({
-  name: { source: 'external', system: { key: 'cards', name: system, type: 'service' }, method: { id: 1, name: method, domain: null, kind: 'call', opType: null }, host: 'cards.pay.example:8443' },
+  name: { source: 'external', system: { key: 'cards', name: system, type: 'service' }, method: { id: methodId(method), name: method, domain: null, kind: 'call', opType: null }, host: 'cards.pay.example:8443' },
 });
 
 const catalog = (method: string, over: Partial<RecordCatalog> = {}): RecordCatalog => ({ ...named(method), error: null, outcome: null, ids: [], status: null, ...over });

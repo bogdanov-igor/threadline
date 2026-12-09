@@ -1,7 +1,8 @@
 // Экран запроса для Бизнеса: шаги по порядку и главная причина. Только то, что уже есть в ответе по списку полей, новых полей здесь нет.
 // Запланированных шагов в ответе нет: список показывает только то, что случилось.
 import type { ErrorReason, RequestSummary, Trace, TraceStep, ViewRecord } from '@threadline/core/search';
-import { briefReason, catalogReasonView, methodName, stepCatalog, stepVerdict, systemName, undescribedReason, type CatalogReasonView, type StepCatalog } from '@/features/catalog/names.ts';
+import type { FailureLook } from '@threadline/core/flow';
+import { briefReason, catalogReasonView, methodName, stepCatalog, stepLook, stepVerdict, systemName, undescribedReason, type CatalogReasonView, type StepCatalog } from '@/features/catalog/names.ts';
 import { groupReasons, reasonsOverCap, rowAction, type ReasonRow } from '@/features/request/reasons.ts';
 import { titleText } from '@/features/request/record-title.ts';
 import type { StoryStep } from '@/features/request/story.ts';
@@ -9,7 +10,11 @@ import { operationOf } from '@/features/request/trace-model.ts';
 import { briefSystem } from '@/features/view/brief.ts';
 import i18n from '@/i18n/index.ts';
 
-export type StepTone = 'ok' | 'error' | 'no-answer' | 'pending';
+/**
+ * Тон шага. Красный (error, no-answer) — только у шага, который решил итог запроса; decline — отказ, жёлтый; retry — упавшая попытка,
+ * после которой тот же вызов прошёл; minor — другая неудача, жёлтая.
+ */
+export type StepTone = 'ok' | 'error' | 'no-answer' | 'decline' | 'retry' | 'minor' | 'pending';
 
 export interface BusinessStep {
   id: string;
@@ -58,12 +63,16 @@ export interface BusinessModel {
 
 type Row = Omit<BusinessStep, 'index'>;
 
-const failing = (s: Pick<BusinessStep, 'tone'>) => s.tone === 'error' || s.tone === 'no-answer';
+const failing = (s: Pick<BusinessStep, 'tone'>) => s.tone === 'error' || s.tone === 'no-answer' || s.tone === 'decline';
 
-function toneOf(step: TraceStep, c: StepCatalog | null): Pick<BusinessStep, 'tone' | 'word'> {
+function toneOf(step: TraceStep, c: StepCatalog | null, look: FailureLook | null): Pick<BusinessStep, 'tone' | 'word'> {
+  const named = c?.outcome?.text ?? c?.error?.title ?? null;
+  if (look === 'retry') return { tone: 'retry', word: null };
+  if (look === 'minor') return { tone: 'minor', word: step.noResponse ? null : named };
   if (step.kind === 'exchange' && step.noResponse) return { tone: step.pending ? 'pending' : 'no-answer', word: null };
   const verdict = stepVerdict(step, c);
-  if (verdict === null ? step.isError : verdict === 'error') return { tone: 'error', word: c?.outcome?.text ?? c?.error?.title ?? null };
+  if (look === 'decline' || verdict === 'decline') return { tone: 'decline', word: named };
+  if (verdict === null ? step.isError : verdict === 'error') return { tone: 'error', word: named };
   if (verdict === 'pending') return { tone: 'pending', word: c?.outcome?.text ?? null };
   if (verdict === 'ignored') return { tone: 'ok', word: null };
   return { tone: 'ok', word: c?.outcome?.text ?? c?.status?.name ?? null };
@@ -89,7 +98,7 @@ function repeatKey(step: TraceStep, c: StepCatalog | null): string | null {
 
 function toStep(step: TraceStep, trace: Trace, byId: ReadonlyMap<string, ViewRecord>): Row {
   const c = stepCatalog(step, byId);
-  const { tone, word } = toneOf(step, c);
+  const { tone, word } = toneOf(step, c, stepLook(step, trace, byId));
   return {
     id: step.id,
     kind: step.kind,
@@ -122,10 +131,10 @@ function merged(list: readonly Row[], ends: ReadonlyMap<string, number>): Busine
   return out;
 }
 
-/** Строка самого запроса: у запроса только из логов входа нет, а строка всё равно одна. */
-function requestRow(root: TraceStep | undefined, trace: Trace, byId: ReadonlyMap<string, ViewRecord>, title: string, failed: boolean): Row {
+/** Строка самого запроса: у запроса только из логов входа нет, а строка всё равно одна. failed — итог запроса: сбой или отказ. */
+function requestRow(root: TraceStep | undefined, trace: Trace, byId: ReadonlyMap<string, ViewRecord>, title: string, failed: boolean | 'decline'): Row {
   const self: Row = root ? toStep(root, trace, byId) : { id: 'request', kind: 'log', name: null, detail: null, system: null, repeat: null, tone: 'ok', word: null, startMs: 0, durationMs: trace.totalMs, waitedMs: null, entry: true };
-  return { ...self, name: title, detail: null, repeat: null, entry: true, ...(failed && !failing(self) ? { tone: 'error' as const, word: null } : {}) };
+  return { ...self, name: title, detail: null, repeat: null, entry: true, ...(failed && !failing(self) ? { tone: failed === 'decline' ? ('decline' as const) : ('error' as const), word: null } : {}) };
 }
 
 /**
@@ -133,7 +142,7 @@ function requestRow(root: TraceStep | undefined, trace: Trace, byId: ReadonlyMap
  * Вызов с обменами внутри тоже не строка: обмены названы его именем. Записи-логи не шаги, даже с ошибкой: их текста в ответе нет,
  * а подпись «Запись» не говорит, где сломалось. Такая ошибка видна причиной и строкой самого запроса.
  */
-export function businessSteps(trace: Trace, byId: ReadonlyMap<string, ViewRecord>, title: string, failed = false): BusinessStep[] {
+export function businessSteps(trace: Trace, byId: ReadonlyMap<string, ViewRecord>, title: string, failed: boolean | 'decline' = false): BusinessStep[] {
   if (trace.steps.length === 0) return [];
   const real = trace.steps.filter((s) => s.kind !== 'log');
   const parents = new Set(real.map((s) => s.parentId));
@@ -164,7 +173,7 @@ function sameWords(rows: readonly ReasonRow[]): ReasonRow[] {
 
 export function businessModel(s: RequestSummary, trace: Trace, byId: ReadonlyMap<string, ViewRecord>, title: string): BusinessModel {
   const errors = [...s.reasons.filter((r) => r.kind !== 'pending'), ...reasonsOverCap(s, byId.values(), true)];
-  const steps = businessSteps(trace, byId, title, s.status === 'error' || errors.length > 0);
+  const steps = businessSteps(trace, byId, title, s.status === 'decline' ? 'decline' : s.status === 'error' || errors.length > 0);
   // Главная причина та, что называет обмен или слова справочника. Запись ERROR рядом с неописанным отказом обмена обычно его же эхо, строка о передаче ссылки уже есть.
   const specific = errors.filter((r) => !plainLevel(r));
   const first = specific[0] ?? errors[0] ?? null;

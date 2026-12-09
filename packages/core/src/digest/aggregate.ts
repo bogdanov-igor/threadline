@@ -63,7 +63,12 @@ function responseOutcome(r: ViewRecord): { outcome: DigestOutcome; cause: Digest
     if (!DIGEST_FAILURES.has(outcome)) return { outcome, cause: null };
     return { outcome, cause: c.error ? catalogCause(c.error) : plainCause(r.http?.status ?? null, null) };
   }
-  if (c?.error) return c.error.severity === 'ok' ? { outcome: 'success', cause: null } : { outcome: 'error', cause: catalogCause(c.error) };
+  if (c?.error) {
+    if (c.error.severity === 'ok') return { outcome: 'success', cause: null };
+    // Отказ считается отдельно от сбоев: штатный ответ партнёра, а не поломка.
+    if (c.error.severity === 'decline') return { outcome: 'decline', cause: null };
+    return { outcome: 'error', cause: catalogCause(c.error) };
+  }
   // Справочника нет (поля catalog нет вовсе): ошибка — HTTP от 400 или признак ошибки в теле, как у сводки запроса.
   if (c === undefined && r.isError) {
     const status = r.http?.status ?? null;

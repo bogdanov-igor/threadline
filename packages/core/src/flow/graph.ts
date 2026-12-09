@@ -9,7 +9,10 @@ import type { Trace, TraceStep } from '../search/trace.ts';
 import { applyBudget } from './budget.ts';
 import { catalogOf, idKey, shortId, type FlowCatalogId, type FlowCatalogMarkup, type FlowCatalogStatus } from './catalog.ts';
 import {
+  countsAsError,
   DB_WARN_MS,
+  failureLook,
+  loudestFailure,
   MAX_LANES,
   OVERLAP_TOLERANCE_MS,
   PAUSE_MIN_MS,
@@ -27,6 +30,7 @@ import {
 } from './model.ts';
 import { attachRelated } from './related.ts';
 import { rpcAction } from '../catalog/rpc.ts';
+import { markLook, traceVerdict, type TraceVerdict } from './verdict.ts';
 
 /** Подсказка шага из профиля формата (ViewRecord.flow). */
 export type StepHint = FlowHint;
@@ -142,7 +146,7 @@ function exchangeOutcome(step: TraceStep, send: ViewRecord | null, resp: ViewRec
   }
   const rule = cr?.outcome ?? null;
   if (rule) {
-    if (rule.kind === 'error') {
+    if (rule.kind === 'error' || rule.kind === 'decline') {
       o.tone = 'error';
       o.reason = rule.text ?? cr?.error?.title ?? bodyReason(resp?.sections.body ?? null) ?? (o.http !== null ? `HTTP ${o.http}` : null);
     } else o.tone = rule.kind === 'pending' ? 'pending' : 'success';
@@ -172,12 +176,27 @@ function opIds(...marks: (FlowCatalogMarkup | null)[]): FlowCatalogId[] {
 
 const opKeyOf = (id: FlowCatalogId | undefined) => (id ? { type: id.type, name: id.name, short: shortId(id.value) } : null);
 
+/** Вид неудачи шага по итогу страницы: красным остаётся только решающий шаг. Шаг без отметки итога, но с ошибкой на графе, — другая неудача. */
+function lookOf(verdict: TraceVerdict, stepId: string): FlowOutcome['look'] {
+  const mark = verdict.marks.get(stepId);
+  const look = mark ? markLook(mark) : stepId === verdict.decisive ? 'danger' : 'minor';
+  return look === 'danger' ? undefined : look;
+}
+
+/** Итог с видом неудачи: у неудачи — отказ, повтор или другая неудача; решающий сбой без поля. */
+function withLook(o: FlowOutcome, verdict: TraceVerdict, stepId: string): FlowOutcome {
+  if (o.tone !== 'error') return o;
+  const look = lookOf(verdict, stepId);
+  return look ? { ...o, look } : o;
+}
+
 /**
  * Граф потока. trace — buildTrace(records); records — записи запроса как их отдаёт API (маскированные, с разметкой).
  * Одинаковые записи дают одинаковый граф: порядок — по началу, при равенстве — по трассе.
  */
 export function buildFlowGraph(trace: Trace, records: readonly ViewRecord[], opts: FlowOptions): FlowGraph {
   const byId = new Map(records.map((r) => [r.id, r]));
+  const verdict = traceVerdict(trace, byId);
   const order = new Map(trace.steps.map((s, i) => [s.id, i]));
   const off = (r: ViewRecord) => Math.max(0, r.offsetMs ?? round3(r.timeMs - trace.startTimeMs));
   const b: Builder = { nodes: {}, parent: new Map(), totalMs: trace.totalMs };
@@ -265,7 +284,7 @@ export function buildFlowGraph(trace: Trace, records: readonly ViewRecord[], opt
     const sys = e.cs?.name?.system ?? e.cr?.name?.system ?? null;
     const method = e.cs?.name?.method ?? e.cr?.name?.method ?? null;
     const uri = e.send?.http?.uri ?? e.resp?.http?.uri ?? null;
-    const outcome = exchangeOutcome(e.step, e.send, e.resp, e.cs, e.cr);
+    const outcome = withLook(exchangeOutcome(e.step, e.send, e.resp, e.cs, e.cr), verdict, e.step.id);
     const ids = opIds(e.cs, e.cr);
     const status: FlowCatalogStatus | null = e.cr?.status ?? e.cs?.status ?? null;
     const asyncStart = method?.kind === 'start' && ids.length > 0;
@@ -476,7 +495,7 @@ export function buildFlowGraph(trace: Trace, records: readonly ViewRecord[], opt
         durationMs: hint.durationMs,
         share: share(hint.durationMs),
         outcome: dbFailed
-          ? { ...emptyOutcome(), tone: 'error', reason: dbReason }
+          ? withLook({ ...emptyOutcome(), tone: 'error', reason: dbReason }, verdict, s.id)
           : { ...emptyOutcome(), tone: db && hint.durationMs !== null && hint.durationMs > DB_WARN_MS ? 'warning' : 'none' },
       }),
     );
@@ -647,10 +666,14 @@ const uniqueId = (b: Builder, id: string) => {
   return out;
 };
 
-/** Узел-группа над единицами: представитель — первая ошибка, иначе последняя. */
+/**
+ * Узел-группа над единицами: представитель — самая заметная неудача (решающий сбой, отказ, другая неудача), иначе последняя.
+ * Повтор, после которого вызов прошёл, представителем не становится: группа показывает удачную попытку.
+ */
 export function makeGroup(b: Builder, kind: GroupKind, units: readonly Unit[], spec: GroupSpec): FlowNode {
   const id = uniqueId(b, spec.id);
-  const errorUnit = units.find((u) => u.node.outcome.tone === 'error' || u.failed);
+  const loud = loudestFailure(units);
+  const errorUnit = loud && failureLook(loud.node.outcome) !== 'retry' ? loud : undefined;
   const last = units[units.length - 1]!;
   const rep = errorUnit ?? last;
   const representative = representativeStep(b, rep.node);
@@ -736,7 +759,7 @@ export function representativeStep(b: Builder, n: FlowNode): string {
 
 function errorCount(b: Builder, n: FlowNode): number {
   if (n.group) return n.group.errors;
-  return n.outcome.tone === 'error' ? 1 : 0;
+  return countsAsError(n.outcome) ? 1 : 0;
 }
 
 /** Повторы, опросы и ошибки подряд в одной последовательности (основная линия или ветка). */

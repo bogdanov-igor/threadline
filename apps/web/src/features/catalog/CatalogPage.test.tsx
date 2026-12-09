@@ -84,9 +84,9 @@ describe('страница справочника', () => {
 
   it('вкладка «Правила итога»: правило метода, затем по приоритету', () => {
     const t = text(page('/pay/catalog/system-switch?tab=outcomes'));
-    const a = t.indexOf('HTTP 400–499 → ошибка');
+    const a = t.indexOf('HTTP 400–499 → сбой');
     const b = t.indexOf('HTTP 422 · status = OK → успех');
-    const c = t.indexOf('HTTP 200 · status = error → ошибка');
+    const c = t.indexOf('HTTP 200 · status = error → сбой');
     expect(a).toBeGreaterThan(-1);
     expect(a < b && b < c).toBe(true);
   });
@@ -167,9 +167,19 @@ describe('блок «Итог» шага', () => {
       status: null,
       ids: [],
     });
-    for (const s of ['ошибка', 'Коммутатор · Данные карты в коммутаторе', 'внешняя система', 'Карта не найдена', 'Проверьте номер карты у клиента', '200 · Card not found', 'партнёр получит код 176 по реестру', 'Изменить в справочнике']) {
+    for (const s of ['сбой', 'Коммутатор · Данные карты в коммутаторе', 'внешняя система', 'Карта не найдена', 'Проверьте номер карты у клиента', '200 · Card not found', 'партнёр получит код 176 по реестру', 'Изменить в справочнике']) {
       expect(t).toContain(s);
     }
+  });
+
+  it('отказ по правилу итога: «отказ», текст правила жёлтым; повтор — «повтор», не сбой', () => {
+    const declined: StepCatalog = { name: SWITCH_NAME, error: null, outcome: { kind: 'decline', rule: { id: 3, level: 'system' }, text: 'Платёж отменён', action: null }, status: null, ids: [] };
+    const t = outcome(step({}), declined);
+    expect(t).toContain('отказ · по правилу итога системы');
+    expect(t).toContain('Платёж отменён');
+    const retried = text(render('/pay/prod/requests/c1', <StepOutcome project="pay" step={step({ isError: true, status: 503 })} catalog={{ ...declined, outcome: null }} records={[]} look="retry" />, OK));
+    expect(retried).toContain('повтор, вызов затем прошёл');
+    expect(retried).not.toContain('сбой');
   });
 
   it('успех по правилу итога системы и исходный HTTP 422', () => {

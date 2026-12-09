@@ -1,7 +1,10 @@
 // Единственная точка, откуда интерфейс берёт модель графа потока: чистые функции и типы ядра (@threadline/core/flow).
+import type { RequestStatus } from '@threadline/core/search';
+
 export {
   attemptStrip,
   buildFlowGraph,
+  failureLook,
   canvasSize,
   COMPACT_HEIGHT,
   edgeMinlen,
@@ -27,6 +30,7 @@ export {
 } from '@threadline/core/flow';
 export type {
   EdgeHint,
+  FailureLook,
   FlowCatalogStatus,
   FlowEdge,
   FlowEdgeKind,
@@ -55,8 +59,8 @@ export interface FlowFrame {
   note?: string | undefined;
 }
 
-/** Итог запроса для узла входа: «Итог: ошибка», время первой записи. */
+/** Итог запроса для узла входа: «Итог: сбой» или «Итог: отказ», время первой записи. */
 export interface FlowEntryInfo {
-  status: 'error' | 'success';
+  status: RequestStatus;
   time: string;
 }

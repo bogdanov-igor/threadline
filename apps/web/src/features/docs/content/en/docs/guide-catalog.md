@@ -100,7 +100,7 @@ Case, extra spaces and line breaks in a substring do not matter: `error: duplica
 
 ### Other form fields
 
-- **“Severity”.** “Not an error” removes the red color from a step. Use it if this is a normal situation.
+- **“Severity”.** “Error”, “Decline” or “Not an error”. “Decline” is a business decline (payment cancelled, insufficient funds): the step is amber, and a request decided by such a step is “Declined”. “Not an error” removes the failure from a step. Use it if this is a normal situation.
 - **“Partner code”.** The code the partner gets according to the registry. Optional.
 - **“Method”.** If a method is selected, the record applies only to it.
 

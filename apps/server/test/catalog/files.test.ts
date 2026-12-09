@@ -383,11 +383,13 @@ describe('начальный набор Demo Pay на записях', () => {
   });
 
   describe('реестр ошибок', () => {
-    it('платёжное ядро: код 12 — текст и код партнёра; повтор запроса — не ошибка', () => {
+    it('платёжное ядро: код 12 — отказ с текстом и кодом партнёра; повтор запроса — не ошибка', () => {
       const uri = 'http://ledger.pay.example:8080/v1/payments/charge';
       const s = run('POST', uri, {}, { result: 'error', data: null, error: { code: 12, message: 'Insufficient funds on account' } });
-      expect(s.status).toBe('error');
-      expect(s.reasons[0]!.error).toMatchObject({ title: "Not enough money in the customer's account", partnerCode: '1002', action: 'Offer the customer another card' });
+      expect(s.status).toBe('decline');
+      expect(s.reasons[0]!.error).toMatchObject({ title: "Not enough money in the customer's account", partnerCode: '1002', action: 'Offer the customer another card', severity: 'decline' });
+      // Другой код того же ответа — сбой.
+      expect(run('POST', uri, {}, { result: 'error', data: null, error: { code: 99, message: 'Processing temporarily unavailable' } }).status).toBe('error');
       expect(run('POST', uri, {}, { result: 'ok', message: 'Duplicate request_id' }).status).toBe('success');
     });
 
@@ -396,6 +398,10 @@ describe('начальный набор Demo Pay на записях', () => {
       const s = run('POST', 'https://processor.pay.example:8443/soap/issuing', {}, soap('PRC-ERR-0027'));
       expect(s.status).toBe('error');
       expect(s.reasons[0]!.error).toMatchObject({ title: 'Card not found at the processor', action: 'Check the card token: the card may have been reissued' });
+      // Заблокированная карта — деловой отказ.
+      const blocked = run('POST', 'https://processor.pay.example:8443/soap/issuing', {}, soap('PRC-ERR-0031'));
+      expect(blocked.status).toBe('decline');
+      expect(blocked.reasons[0]!.error).toMatchObject({ title: 'Card is blocked', severity: 'decline' });
     });
 
     it('сеть выплат: код 55 опроса даёт текст справочника', () => {

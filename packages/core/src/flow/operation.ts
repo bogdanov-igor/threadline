@@ -1,6 +1,7 @@
 // Операция из нескольких потоков: шаги операции, роли, свёртка, ход статусов, итог.
 // Чистые функции: сервер собирает факты потоков и зовёт buildOperation.
 import { sha1 } from '../catalog/sha1.ts';
+import type { RequestStatus } from '../search/api.ts';
 import { idKey, type FlowCatalogId, type FlowCatalogStatus, type FlowMethodKind } from './catalog.ts';
 import { TOGETHER_MS, type FlowRole, type FlowTitleCode } from './model.ts';
 
@@ -29,8 +30,15 @@ export interface OpStep {
   status: FlowCatalogStatus | null;
   /** Статус из тела колбэка: «заявлено в колбэке». */
   claimed: boolean;
+  /** Неудача шага: сбой или отказ. */
   error: boolean;
+  /** Неудача — отказ по справочнику. */
+  decline?: true;
 }
+
+/** Неудачный шаг, решивший итог: первый неудачный обмен, без них — первый неудачный шаг. Как у страницы запроса. */
+export const decisiveStep = <S extends Pick<OpStep, 'kind' | 'error'>>(steps: readonly S[]): S | undefined =>
+  steps.find((s) => s.error && s.kind === 'exchange') ?? steps.find((s) => s.error);
 
 /** Факты одного потока или сегмента. */
 export interface OpFlowFacts {
@@ -39,7 +47,7 @@ export interface OpFlowFacts {
   nocid: boolean;
   firstMs: number;
   lastMs: number;
-  status: 'error' | 'success';
+  status: RequestStatus;
   incomplete: boolean;
   entry: OpStep | null;
   /** Все шаги по времени, вход первым. */
@@ -63,10 +71,12 @@ export interface OperationFlow {
   safeTitle?: string | null;
   /** Название подставил сам Threadline: интерфейс показывает его на своём языке. */
   titleCode?: FlowTitleCode;
-  status: 'error' | 'success';
+  status: RequestStatus;
   incomplete: boolean;
-  /** Ошибка в шагах этой операции. */
+  /** Неудача (сбой или отказ) в шагах этой операции. */
   error: boolean;
+  /** Решающая неудача шагов этой операции — отказ. */
+  declined?: true;
   /** Последний статус операции в шагах этой операции. */
   opStatus: FlowCatalogStatus | null;
   claimed: boolean;
@@ -278,6 +288,7 @@ export function buildOperation(input: OperationInput): OperationView {
       safeTitle: (f.entry ? f.entry.safeTitle : exchange?.safeTitle) ?? null,
       ...titleCode,
       error: steps.some((s) => s.error),
+      ...(decisiveStep(steps)?.decline ? { declined: true as const } : {}),
       opStatus: last?.status ?? null,
       claimed: last?.claimed ?? false,
       noStatus: role === 'status' && statusField && statuses.length === 0,

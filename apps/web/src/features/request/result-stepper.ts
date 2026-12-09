@@ -3,7 +3,7 @@ import { rowKey, type RequestSummary, type SearchState } from '@threadline/core/
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { newestFirst } from '@/features/search/model.ts';
-import { activeFilters, anyFilter, applyFilters, filterOptions, rowFacets, rowsByStatus, type RowFilters } from '@/features/search/result-filters.ts';
+import { activeFilters, anyFilter, applyFilters, filterOptions, rowFacets, rowsByStatus, type RowFilters, type StatusFilter } from '@/features/search/result-filters.ts';
 
 export type ListDirection = 'prev' | 'next';
 
@@ -41,12 +41,12 @@ export function readListFocus(state: unknown): ListDirection | null {
   return focus === 'prev' || focus === 'next' ? focus : null;
 }
 
-/** Список таким, каким его показывает страница результатов: тот же порядок, «Только с ошибкой» и фильтры. Фильтр, значения которого больше нет, не действует и там. */
-export function listRows(requests: RequestSummary[], ui: { onlyErrors: boolean; filters: RowFilters }, view: { brief: boolean; hasComponent: boolean }, envOrder: readonly string[] = []): RequestSummary[] {
+/** Список таким, каким его показывает страница результатов: тот же порядок, чипы «Сбои» и «Отказы» и фильтры. Фильтр, значения которого больше нет, не действует и там. */
+export function listRows(requests: RequestSummary[], ui: StatusFilter & { filters: RowFilters }, view: { brief: boolean; hasComponent: boolean }, envOrder: readonly string[] = []): RequestSummary[] {
   const newest = newestFirst(requests, envOrder);
   const facets = rowFacets(newest, view.brief);
   const filters = activeFilters(ui.filters, filterOptions(facets, view.hasComponent));
-  return applyFilters(rowsByStatus(newest, ui.onlyErrors), facets, filters);
+  return applyFilters(rowsByStatus(newest, ui), facets, filters);
 }
 
 /**

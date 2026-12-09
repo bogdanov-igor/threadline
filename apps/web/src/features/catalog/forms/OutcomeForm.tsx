@@ -15,7 +15,7 @@ import { RemoveButton, RowInput } from './MethodForm.tsx';
 const LEVELS: RuleLevelModel[] = ['method', 'system', 'general'];
 const MODES: HttpMode[] = ['any', 'equals', 'oneOf', 'range'];
 const CHECKS: CheckKind[] = ['equals', 'oneOf', 'exists', 'missing', 'regex'];
-export const OUTCOMES: OutcomeKind[] = ['success', 'error', 'pending', 'ignore'];
+export const OUTCOMES: OutcomeKind[] = ['success', 'error', 'decline', 'pending', 'ignore'];
 
 export function OutcomeForm({ project, snapshot, row, target, readOnly, onTitle, onDone, onOpen }: FormProps<'outcome'>) {
   const { t } = useTranslation();

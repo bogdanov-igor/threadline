@@ -9,7 +9,7 @@ import { httpStatusText, statusMeaning } from '../../lib/http-status.ts';
 import { compactHost } from '../../lib/path-template.ts';
 
 export { httpStatusText, statusMeaning };
-import { stepCatalog, stepIsError } from '../catalog/names.ts';
+import { pageVerdict, stepCatalog, stepIsError } from '../catalog/names.ts';
 import { recordBlocks, TAB_OF, visibleBlocks, type Block, type DetailTab } from './blocks.ts';
 
 export type { DetailTab } from './blocks.ts';
@@ -65,12 +65,15 @@ export function defaultTab(step: TraceStep, tabs: readonly DetailTab[]): DetailT
 }
 
 /**
- * Шаг, выбранный при открытии: первая ошибка среди шагов, затем ошибка записи-лога, затем вход, затем первый шаг.
- * Ошибка — с учётом справочника: шаг, снятый правилом итога или «не ошибкой», настоящую ошибку не перекрывает.
+ * Шаг, выбранный при открытии: решающий шаг запроса (тот, что определил итог), затем первая неудача среди шагов, затем вход,
+ * затем первый шаг. Неудача — с учётом справочника: шаг, снятый правилом итога или «не ошибкой», настоящую ошибку не перекрывает.
+ * Все неудачи сняты повтором — выбрана первая упавшая попытка: о ней первая причина запроса.
  */
 export function defaultSelection(trace: Trace, byId: ReadonlyMap<string, ViewRecord> = new Map(), steps: readonly TraceStep[] = trace.steps): string | null {
+  const decisive = pageVerdict(trace, byId).decisive;
   const failed = (x: TraceStep) => stepIsError(x, stepCatalog(x, byId)) || (x.noResponse && !x.pending);
   const s =
+    steps.find((x) => x.id === decisive) ??
     steps.find((x) => x.kind !== 'log' && failed(x)) ??
     steps.find(failed) ??
     steps.find((x) => x.kind === 'incoming') ??
@@ -128,6 +131,8 @@ export type OutcomeTone = 'success' | 'danger' | 'warning' | 'neutral';
 /** Итог шага в одном месте: что случилось, статус и длительность. */
 export interface Outcome {
   tone: OutcomeTone;
+  /** Слово итога перед причиной: «Сбой» у решающего шага, «Отказ», «Повтор». Цвет без слова не говорит, чем кончился шаг. */
+  word?: string;
   /** «OK», текст ошибки или «ответ в логах не найден»; null — у шага нет своего итога (вход, вызов, лог без ошибки). */
   label: string | null;
   status: number | null;

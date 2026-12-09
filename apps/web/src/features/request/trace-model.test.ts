@@ -14,6 +14,7 @@ import {
   stepOutcome,
   visibleSteps,
 } from './trace-model.ts';
+import { catalogLine, stepLook } from '../catalog/names.ts';
 
 // Записи выдуманы; вид — как отдаёт сервер (ViewRecord).
 
@@ -92,6 +93,35 @@ describe('выбор по умолчанию', () => {
   });
 });
 
+describe('решающий шаг и повтор', () => {
+  const attempt = (at: number, status: number) => {
+    const send = rec('send', at, { http: http({ uri: 'http://ledger.pay.example:8080/v1/payments/confirm' }) });
+    const resp = rec('response', at + 5, { isError: status >= 400, http: http({ uri: 'http://ledger.pay.example:8080/v1/payments/confirm', status, pairId: send.id }) });
+    send.http = { ...send.http!, pairId: resp.id };
+    return [send, resp] as const;
+  };
+
+  it('удачный повтор: красного нет, выбрана упавшая попытка — о ней причина; без повтора выбрана решающая', () => {
+    const incoming = rec('incoming', 0, { http: http({ method: 'POST', uri: '/v1/pay' }) });
+    const [s1, r1] = attempt(10, 503);
+    const [s2, r2] = attempt(30, 200);
+    const records = [incoming, s1, r1, s2, r2];
+    const trace = buildTrace(records);
+    const byId = new Map(records.map((r) => [r.id, r]));
+    const failed = trace.steps.find((x) => x.recordIds.includes(s1.id))!;
+    expect(defaultSelection(trace, byId)).toBe(failed.id);
+    expect(catalogLine(stepOutcome(failed, byId), failed, null, { ok: 'OK', pending: '', ignored: '' }, stepLook(failed, trace, byId))).toMatchObject({ tone: 'neutral', word: 'Повтор' });
+
+    const [s3, r3] = attempt(30, 500);
+    const broken = [incoming, s1, r1, s3, r3];
+    const brokenTrace = buildTrace(broken);
+    const brokenById = new Map(broken.map((r) => [r.id, r]));
+    expect(defaultSelection(brokenTrace, brokenById)).toBe(brokenTrace.steps.find((x) => x.recordIds.includes(s1.id))!.id);
+    const second = brokenTrace.steps.find((x) => x.recordIds.includes(s3.id))!;
+    expect(stepLook(second, brokenTrace, brokenById)).toBe('minor');
+  });
+});
+
 describe('вкладки подробностей', () => {
   it('обмен: запрос, ответ, сырые записи; адрес, заголовки и тело — блоки внутри; сразу открыт ответ', () => {
     const records = apiRequest();
@@ -149,9 +179,9 @@ describe('текст ошибки шага', () => {
     const trace = buildTrace(records);
     const byId = new Map(records.map((r) => [r.id, r]));
     expect(errorText(trace.steps[0]!, byId)).toBeNull();
-    expect(stepOutcome(trace.steps[0]!, byId)).toMatchObject({ tone: 'danger', label: 'Ошибка' });
+    expect(stepOutcome(trace.steps[0]!, byId)).toMatchObject({ tone: 'danger', label: 'Сбой' });
     const call = rec('call', 0, { title: 'getCard', message: '', level: 'ERROR', isError: true });
-    expect(stepOutcome(buildTrace([call]).steps[0]!, new Map([[call.id, call]]))).toMatchObject({ tone: 'danger', label: 'Ошибка' });
+    expect(stepOutcome(buildTrace([call]).steps[0]!, new Map([[call.id, call]]))).toMatchObject({ tone: 'danger', label: 'Сбой' });
   });
 });
 
