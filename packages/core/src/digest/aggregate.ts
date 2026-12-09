@@ -59,6 +59,8 @@ function responseOutcome(r: ViewRecord): { outcome: DigestOutcome; cause: Digest
   const c = r.catalog;
   if (c?.outcome) {
     if (c.outcome.kind === 'ignore') return { outcome: 'success', cause: null };
+    // Правило итога «ошибка» вместе с правилом ошибки «отказ» — отказ, как на странице запроса.
+    if (c.outcome.kind === 'error' && c.error?.severity === 'decline') return { outcome: 'decline', cause: null };
     const outcome = c.outcome.kind;
     if (!DIGEST_FAILURES.has(outcome)) return { outcome, cause: null };
     return { outcome, cause: c.error ? catalogCause(c.error) : plainCause(r.http?.status ?? null, null) };

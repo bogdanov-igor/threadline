@@ -575,6 +575,7 @@
       "passed_few": "все {{count}} шага прошли за {{duration}}",
       "passed_many": "все {{count}} шагов прошли за {{duration}}",
       "passed_other": "все {{count}} шага прошли за {{duration}}",
+      "passedBoth": "оба шага прошли за {{duration}}",
       "passedPlain": "успешно за {{duration}}",
       "label": "Что с запросом",
       "toStep": "Выбрать этот шаг"

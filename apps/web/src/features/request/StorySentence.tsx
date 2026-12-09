@@ -32,7 +32,7 @@ export function StorySentence({ kind, subject, step, result, codes = [], count =
     const duration = shortDuration(durationMs);
     return (
       <>
-        {lead}: {passed > 0 ? t('request.story.passed', { count: passed, duration }) : t('request.story.passedPlain', { duration })}
+        {lead}: {passed > 0 ? t(passed === 2 ? 'request.story.passedBoth' : 'request.story.passed', { count: passed, duration }) : t('request.story.passedPlain', { duration })}
       </>
     );
   }

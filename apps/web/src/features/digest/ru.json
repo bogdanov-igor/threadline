@@ -114,7 +114,8 @@
     "noExamples": "—",
     "declines_one": "{{count}} отказ",
     "declines_few": "{{count}} отказа",
-    "declines_many": "{{count}} отказов"
+    "declines_many": "{{count}} отказов",
+    "declines_other": "{{count}} отказа"
   },
   "cause": {
     "http": "HTTP {{status}}",

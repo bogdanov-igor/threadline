@@ -551,6 +551,7 @@
       },
       "passed_one": "{{count}} step passed in {{duration}}",
       "passed_other": "all {{count}} steps passed in {{duration}}",
+      "passedBoth": "both steps passed in {{duration}}",
       "passedPlain": "passed in {{duration}}",
       "label": "What happened to the request",
       "toStep": "Select this step"

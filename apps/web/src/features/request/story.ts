@@ -253,6 +253,6 @@ export function reasonRows(s: RequestSummary, byId: ReadonlyMap<string, ViewReco
 
 /** Фраза целиком текстом, как её читает человек: для проверок слов без разметки. */
 export function storyText(subject: string, story: Pick<RequestStory, 'kind' | 'step' | 'result' | 'passed'>, durationMs: number, duration: (ms: number) => string): string {
-  if (story.kind === 'success') return `${subject}: ${story.passed > 0 ? i18n.t('request.story.passed', { count: story.passed, duration: duration(durationMs) }) : i18n.t('request.story.passedPlain', { duration: duration(durationMs) })}`;
+  if (story.kind === 'success') return `${subject}: ${story.passed > 0 ? i18n.t(story.passed === 2 ? 'request.story.passedBoth' : 'request.story.passed', { count: story.passed, duration: duration(durationMs) }) : i18n.t('request.story.passedPlain', { duration: duration(durationMs) })}`;
   return [subject, story.step ? stepPhrase(story.step) : null, story.result].filter(Boolean).join(' → ');
 }
