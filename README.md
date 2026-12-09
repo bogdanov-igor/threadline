@@ -22,22 +22,22 @@
 ---
 
 Threadline is a log viewer for one question: what happened to this request.
-You paste any identifier from a case — a user ID, a card number, a phone
-number, an order or transfer ID, a `correlation_id` — and a period, and it
+You paste any identifier from a case (a user ID, a card number, a phone
+number, an order or transfer ID, a `correlation_id`) and a period, and it
 shows every request that carried that value, across all your services, as a
 flow of steps.
 
 Under the hood it reads Loki, directly or through Grafana, stitches the records
 into requests by `correlation_id`, names the systems and errors from a catalog
 and masks personal data on the server, before anything reaches the browser. It
-only reads logs: nothing in Loki, Grafana or your services is ever changed.
+only reads logs and never changes anything in Loki, Grafana or your services.
 
 It is for the people who get the complaint first. Support need the failing
-step and its reason, not a query language. Business people need the same
-answer in plain words and must never see a card number. Developers and
-analysts get the full technical picture of the same request: bodies, headers,
-timings, "Copy as cURL", and a catalog that turns hosts and error codes into
-names.
+step and its reason without learning a query language. Business people need
+the same answer in plain words and must never see a card number. Developers
+and analysts get the full technical picture of the same request: bodies,
+headers, timings, "Copy as cURL", and a catalog that turns hosts and error
+codes into names.
 
 One thing to know before you install: the interface and its built-in
 documentation and tutorials are in English and Russian, but much of the rest
@@ -54,14 +54,14 @@ are free, a company needs a commercial licence. See
 [Commercial use](#commercial-use) and [Licence](#licence).
 
 There are two of us, [Igor Bogdanov](https://github.com/bogdanov-igor) and
-[Aleksandr Ivanov](https://github.com/freihor), and the story is simple. A
-complaint arrives with a phone number and a time. The answer is somewhere in
-the logs of a dozen systems: a gateway, an API, a few internal services, a
-couple of external partners. Getting it out means guessing labels, writing a
+[Aleksandr Ivanov](https://github.com/freihor), and Threadline started with an
+everyday case. A complaint arrives with a phone number and a time. The answer
+is somewhere in the logs of a dozen systems: a gateway, an API, a few internal
+services, a couple of external partners. Getting it out means guessing labels, writing a
 LogQL query per service, matching lines by timestamp and correlation ID, and
 reading raw JSON until one step turns out to be the broken one. That takes an
-evening, and only someone allowed to see raw logs can do it — with card
-numbers and passport details in them, that is very few people. So we built a
+evening, and only someone allowed to see raw logs can do it. With card numbers
+and passport details in those logs, very few people are. So we built a
 tool that does the matching in seconds and that support and business people
 can open safely, because masking happens on the server.
 
@@ -69,16 +69,16 @@ What we learned on the way:
 
 - A phone number is never written the same way twice. `+447700900001`,
   `%2B447700900001`, `+44 (7700) 900-001` and `07700 900001` are one number,
-  so search turns one input into every spelling instead of making a person
-  guess which one this service used.
+  so search turns one input into every spelling and nobody has to guess which
+  one this service used.
 - Hiding a value on the screen is not masking: whatever reaches the browser can
   be read in its developer tools. Masks are applied in the server's response,
   per role. A full card number does not even go to Loki: the query carries the
   first 6 and last 4 digits, and the server checks the exact match itself.
-- Search results need a memory budget. We measured it: 50 wide searches, four
-  at a time, crashed the process at the 9th–12th search without one. With a
-  budget of a third of the heap all 50 pass, and a search that hits the limit
-  keeps what it found and says so.
+- Search results need a memory budget. In our measurements, 50 wide searches
+  run four at a time crashed the process at the 9th–12th search without one.
+  With a budget of a third of the heap all 50 pass, and a search that hits the
+  limit keeps what it found and says so.
 - Grafana 8.5 proxies a data source only by its numeric ID, Grafana 13 only by
   its UID. Threadline tries the ID, falls back to the UID on a 404, and looks
   both up itself with a Viewer token.
@@ -160,7 +160,7 @@ its `url` in the same block.
 
 ### Or without Docker: local mode
 
-Threadline on your own computer for one person: no PostgreSQL, no sign-in, no
+Threadline on your own computer for one person, without PostgreSQL, sign-in or
 `.env`. You need Node.js 24 and pnpm.
 
 ```sh
@@ -190,8 +190,8 @@ no restart. Then create a project and an environment on the project pages.
 - Your own root certificate: `NODE_EXTRA_CA_CERTS=/path/root-ca.pem pnpm local`.
   Proxy: `HTTPS_PROXY`, `NO_PROXY`.
 
-**Desktop app.** No Node.js at hand? The same local mode comes as an app with
-its own window: [threadline-desktop](https://github.com/bogdanov-igor/threadline-desktop),
+**Desktop app.** If you have no Node.js at hand, the same local mode comes as an
+app with its own window: [threadline-desktop](https://github.com/bogdanov-igor/threadline-desktop),
 macOS first, Windows and Linux next. It is for a trial and for developers, not
 for a support team: masks and roles are off in it, so card numbers and secrets
 show as they are. Only that build can switch masks off; a server cannot do it
@@ -222,7 +222,7 @@ administrators included, sees the service's own tokens and passwords.
 
 ## Security
 
-![The trust boundary: a raw record with a card number, a phone, a surname and a password on the server side, and what Business, Support and Developer, Analyst and Administrator and a short link receive in the browser](docs/assets/security.svg)
+![The trust boundary. On the server side, a raw record with a card number, a phone, a surname and a password. In the browser, what each receives: Business; Support and Developer; Analyst and Administrator; a short link](docs/assets/security.svg)
 
 Production logs hold things most people must not see, so masks, roles, sign-in
 and short links are security features here, and a hole in any of them is a
@@ -269,9 +269,9 @@ vulnerability. What the code does:
   framing, no referrer, `nosniff`, `no-store` on API responses. The API answers
   only to the host from `THREADLINE_PUBLIC_URL`, `localhost` and IP addresses,
   and refuses a change that comes from another origin.
-- **No sign-in, no start.** Without OIDC the server refuses to start.
-  `THREADLINE_ALLOW_NO_LOGIN=1` lets it, with administrator rights for everyone,
-  and even then card numbers and secrets do not open.
+- **Without sign-in it does not start.** `THREADLINE_ALLOW_NO_LOGIN=1` lets the
+  server start without OIDC, with administrator rights for everyone, and even
+  then card numbers and secrets do not open.
 - **No telemetry.** The server talks to your log storage, its database, your
   OIDC provider and, if you set it up, Telegram, where no record text goes. The
   page talks only to the server.
@@ -304,7 +304,7 @@ Found a hole? Report it privately, not in an issue: [SECURITY.md](SECURITY.md).
 
 - **Search by any value**: user ID, card number or its mask, a phone number in
   any spelling, correlation ID, operation ID or plain text, over up to 24
-  hours, in one environment or several at once — production and test, say.
+  hours, in one environment or several at once, production and test, say.
 - **Request list** with status, outcome, failure reason, duration and
   component, "Failures" and "Declines" filters, and "All records" with raw lines.
 - **Request page that reads like a story**: one sentence on top says what the
@@ -322,8 +322,8 @@ Found a hole? Report it privately, not in an issue: [SECURITY.md](SECURITY.md).
   often over 24 hours, 7 or 30 days, with a daily trend, top causes, example
   requests and CSV export. Storage load is capped, and the page says how much
   of the period it read.
-- **Operation page**: every request of one asynchronous payment or transfer —
-  creation, sending, callback, polls — with how it ended and its status history.
+- **Operation page**: every request of one asynchronous payment or transfer
+  (creation, sending, callback, polls) with how it ended and its status history.
 - **Catalog** of systems, methods and errors: names, outcome rules, "What to do"
   hints, and an "Unknown" inbox of errors nobody has described yet. Edited on
   pages, as one YAML or JSON project file, from the command line or the API.
@@ -342,7 +342,7 @@ Found a hole? Report it privately, not in an issue: [SECURITY.md](SECURITY.md).
 - **Russian and English interface**, light and dark themes, installable as an
   app (PWA). Built-in documentation at `/docs` and tutorials at `/learn`.
 - **Desktop app**: the same local mode in its own window, signed and notarized
-  for macOS, with masks and roles off — for trying Threadline and for
+  for macOS, with masks and roles off. It is for trying Threadline and for
   developers on their own machine:
   [threadline-desktop](https://github.com/bogdanov-igor/threadline-desktop).
 - **Ready for a cluster**: one image of about 310 MB, health probes, Prometheus
@@ -434,7 +434,7 @@ too: `--build-arg NODE_IMAGE=<mirror>/node:24.22.1-alpine3.23` and
 `GET /api/health`.
 
 Check the image without a cluster: `docker build -t threadline .` then
-`docker run --rm threadline` — it refuses to start, names everything missing in
+`docker run --rm threadline`: it refuses to start, names everything missing in
 one record and exits with 1. That is expected.
 
 The full guide with manifests, metrics, alerts, memory sizing and
@@ -564,7 +564,7 @@ inside Threadline, where the same pages open at `/docs/<page>`.
 ## Languages
 
 The interface, the built-in documentation and the tutorials are in Russian and
-English today. Another language can be added quickly on request, Uzbek or any
+English today. We can add another language quickly on request, Uzbek or any
 other: write to us at the address below or open an issue.
 
 It is quick because of how the text is kept. Interface strings are JSON files,
@@ -609,6 +609,6 @@ open-source licence, though: it covers noncommercial purposes only.
 - **Needs a commercial licence**: use by a company or for a company, internal
   use included. See [Commercial use](#commercial-use).
 
-The first published commits, up to 0.1.0, were under the MIT licence, and for
-copies taken then this stays true. From 0.2.0 on the licence above applies. This
-is a summary; the [licence text](LICENSE) decides.
+The first published commits, up to and including 0.1.0, were under the MIT
+licence, and for copies taken then this stays true. From 0.2.0 on the licence
+above applies. This is a summary; the [licence text](LICENSE) decides.
