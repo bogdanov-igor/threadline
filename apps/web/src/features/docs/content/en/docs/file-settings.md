@@ -60,7 +60,7 @@ An environment is a separate part of the project with its own logs, for example 
 
 An environment is found by its `id`. You cannot change it: a new `id` is a new environment, and the old one stays.
 
-You cannot remove an environment with the file. An environment missing from the text stays and counts as “not in file”. Remove it on the “Environments” form. So an empty list `environments: []` does not change the project.
+You cannot remove an environment with the file: an environment missing from the text stays and counts as “not in file”. So an empty list `environments: []` does not change the project. Remove an environment on the “Environments” form.
 
 The order of environments is kept. If the environments you name go in the same order as in the database, and new ones go at the end, the order does not change.
 
@@ -114,7 +114,7 @@ A regular environment cannot have a `stand` field.
 
 The `view` field sets the same things as the “View” tab on the form. If the field is missing, the setting does not change.
 
-The simplest way is to take the `view` block from an export and change the values you need. Write it in full: an incomplete block gives errors.
+It is easiest to take the `view` block from an export and change the values you need. Write it in full: an incomplete block gives errors.
 
 ```yaml part
 view:
@@ -181,12 +181,12 @@ Such a field in the section gives the error `Unknown field “token”` with the
 
 ## How the section is checked
 
-The section goes through the same checks as the forms. The file cannot do more than the forms.
+The section goes through the same checks as the forms: the file cannot do more than a form can.
 
-- **The section matches the database.** It changes nothing and skips the input rules. An old value from the settings file does not stop you from editing methods.
-- **The section changed.** You get the same messages as on the form. The path starts with `settings`, for example `settings.environments.0.selector.0.value`.
-- **Log storage is not called.** Conditions are checked without contacting the log storage. To check whether records exist, use the “Check connection” button on the form.
-- **Values are checked with masks.** A card number or another value that a mask would hide does not pass in a name.
+- If the section matches the database, it changes nothing and skips the input rules. An old value from the settings file does not stop you from editing methods.
+- If the section changed, you get the same messages as on the form. The path starts with `settings`, for example `settings.environments.0.selector.0.value`.
+- Conditions are checked without contacting the log storage. To see whether records exist, use the “Check connection” button on the form.
+- Values are checked with masks: a card number or another value that a mask would hide does not pass in a name.
 
 ## Initial set
 

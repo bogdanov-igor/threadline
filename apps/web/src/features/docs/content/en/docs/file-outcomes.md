@@ -4,14 +4,14 @@ An outcome rule decides how a response ended: success, failure, decline, process
 
 ## Why an HTTP code guarantees nothing
 
-Different systems respond differently.
+The same HTTP code means different things in different systems.
 
 - An HTTP 200 response can be an error: `{"status":"error","message":"Limit exceeded"}`.
 - An HTTP 422 response can be a success: the system answers this way to a routine check.
 - An HTTP 404 response can be normal: the client simply does not exist.
 - An HTTP 200 response with a filled `error` field can be a success: the system always writes this field.
 
-Threadline cannot guess this itself. Without rules it looks at general signs. With a rule it trusts the rule.
+Threadline cannot guess this by itself. Without rules it looks at general signs, and when there is a rule, it trusts the rule.
 
 ## What happens without a rule
 
@@ -135,7 +135,7 @@ The first matching rule decides: first method, then system, then project. An unr
 
 Within a level, rules go by `priority`, lower number first. With equal priority, what was created earlier goes first.
 
-> The order in the file works only within one upload. If two rules of one level can match one response, set `priority`. This is reliable.
+> If two rules of one level can match one response, give them a `priority`. Do not rely on the order in the file: it works only within one upload.
 
 ## Examples from real life
 
@@ -275,7 +275,7 @@ The step is neutral with a clock, and the request is not an error.
 
 ### The code is in its own field
 
-The refusal code is in the `resultCode` field. General signs do not know it, so without a rule this is a success, and an error rule does not see it. Insufficient funds and an expired card are declines, not errors.
+The refusal code is in the `resultCode` field. General signs do not know it, so without a rule this is a success, and an error rule does not see it. Insufficient funds and an expired card are declines, not failures.
 
 ```json part
 { "resultCode": "51" }
@@ -398,7 +398,7 @@ general:
 
 ## Traps
 
-- **`http: 200` and `success` without a field.** Never. Such a rule removes all errors in the body.
+- **`http: 200` and `success` without a field.** Never write such a rule: it removes all errors in the body.
 - **A rule for the whole project with only `http`.** All such responses in the project get one text. Add a field condition. The same goes for error rules: in `general`, `http` alone is not enough, you need `text` or `code`.
 - **`status = OK` without `http`.** It also matches HTTP 500. Write the HTTP status and the field together.
 - **`exists: false`.** It matches a body that was not parsed: truncated, HTML, plain text. Better write `http` and `exists: true` on a success field.

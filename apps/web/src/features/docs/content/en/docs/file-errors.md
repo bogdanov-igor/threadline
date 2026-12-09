@@ -81,7 +81,7 @@ At least one condition is needed: `http`, `code` or `text`. A rule matches when 
 
 In `general`, `http` alone is not enough: every error with this status in the whole project would get this text. Add `text` or `code`. A file without them applies, and the check warns. A form does not save a new rule with only a status. A rule with only `code` is allowed.
 
-The `title` text is written as it is, it has no placeholders. If you need text from the response body, use an outcome rule.
+The `title` text is shown as written: it has no placeholders. If you need text from the response body, use an outcome rule.
 
 ## Conditions
 
@@ -93,7 +93,7 @@ The `title` text is written as it is, it has no placeholders. If you need text f
 
 ## Where the code comes from
 
-Threadline reads the code only from certain places.
+Threadline reads the code only from the places in this table.
 
 | What is in the response body | Counts as an error if | Code is taken from | Text is taken from |
 |---|---|---|---|
@@ -180,7 +180,7 @@ If the condition is not about a code but about HTTP or another field, you need a
 ## What to write in the texts
 
 - `title` answers the question “what happened”: “Insufficient funds”, not “Error 12”.
-- `action` answers the question “what to do” for second-line support: “Offer the client another card”. Write only what the document says. If you do not know, do not write it.
+- `action` answers the question “what to do” for second-line support: “Offer the customer another card”. Write only what the document says. If you do not know, do not write it.
 - `partnerCode` only from the code mapping table. Do not make it up.
 - `general` only if the project owner decided so: such a rule applies to all systems. Write it with `text` or `code`.
 
