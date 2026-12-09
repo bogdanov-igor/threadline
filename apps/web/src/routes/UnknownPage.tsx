@@ -46,7 +46,7 @@ export function UnknownEnvironment() {
   }
   return (
     <StateMessage
-      icon={MapPinOff}
+      art="lost"
       tone="warning"
       title={t('states.unknownEnv.title')}
       text={t('states.unknownEnv.text', { project: params.project ?? '', env: params.stand ? `${params.env}/${params.stand}` : (params.env ?? '') })}
@@ -63,7 +63,7 @@ export function UnknownEnvironment() {
 export function UnknownPage() {
   const { t } = useTranslation();
   return (
-    <StateMessage icon={MapPinOff} tone="warning" title={t('states.unknownPage.title')} text={t('states.unknownPage.text')}>
+    <StateMessage art="lost" tone="warning" title={t('states.unknownPage.title')} text={t('states.unknownPage.text')}>
       <Button asChild>
         <Link to="/" replace>
           {t('states.unknownPage.action')}

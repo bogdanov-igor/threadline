@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Skeleton } from '@/components/ui/skeleton.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs.tsx';
 import { Tooltip } from '@/components/ui/tooltip.tsx';
+import { Art } from '@/features/art/slot.tsx';
 import { useAccess } from '@/features/auth/access.tsx';
 import { extras } from '@/features/extras/hub.ts';
 import { OperationStripSlot } from '@/features/operation/slot.tsx';
@@ -568,6 +569,7 @@ function SearchNotice({ kind, s, c, env, envId }: { kind: NoticeKind; s: SearchS
     case 'empty':
       return (
         <div className="flex flex-col items-center rounded-[var(--radius-card)] border border-border bg-card p-12 text-center" data-notice="empty" role="status">
+          <Art name="empty" className="mb-4 h-[72px] w-[112px]" />
           <p className="text-[15px] leading-[22px] font-semibold text-heading">{upperFirst(t('results.notice.empty.title', { period: duringText(t, s, tz) }))}</p>
           <p className="mt-2 max-w-[460px] text-[12px] leading-4 text-muted-foreground">{t(share ? 'share.emptyText' : 'results.notice.empty.text')}</p>
           {share && c.selection.stand && <p className="mt-1 max-w-[460px] text-[12px] leading-4 text-muted-foreground">{t('share.standGone')}</p>}

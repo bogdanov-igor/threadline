@@ -1,11 +1,12 @@
 // Призыв на стартовой странице локального режима: своих хранилищ нет, открыт демо-проект. Стоит первым на странице, над примерами.
 // Код и строки в главном чанке: призыв виден вместе со страницей и не сдвигает её, когда догружается. Запрос к /api/local только в локальном режиме.
 // Пропадает, как только хранилище подключено, и по крестику: отметка в этом браузере, хранилище браузера может быть запрещено — тогда призыв просто остаётся.
-import { Database, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button.tsx';
+import { Art } from '@/features/art/slot.tsx';
 import { storage } from '@/lib/storage.ts';
 import { useLocalStorages } from './list.ts';
 
@@ -35,7 +36,7 @@ export default function Callout() {
   if (!show) return null;
   return (
     <div role="status" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-border bg-sub py-2 pr-2 pl-3" data-testid="local-storage-callout">
-      <Database aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      <Art name="storage-mini" className="h-8 w-11" />
       <p className="min-w-[200px] flex-1 text-[13px] leading-5 [overflow-wrap:anywhere] text-foreground-2">
         <span className="font-semibold text-foreground">{t('search.start.local.title')}.</span> {t('search.start.local.text')}
       </p>

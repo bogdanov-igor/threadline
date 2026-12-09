@@ -43,6 +43,8 @@ describe('стартовая страница', () => {
     const demo = env('demo', EXAMPLES);
     const html = render({ project: project([demo]), env: demo, stand: undefined });
     expect(html).toContain('Найдите запрос по любому значению из обращения');
+    // Рядом с призывом — место под рисунок пути запроса, сам рисунок в ленивом чанке.
+    expect(html).toContain('data-art="hero"');
     expect(html.match(/data-testid="search-example"/g)).toHaveLength(3);
     expect(html).toContain('Клиент');
     expect(html).toContain(USER);
@@ -69,6 +71,7 @@ describe('стартовая страница', () => {
     expect(html.match(/<button[^>]*disabled=""[^>]*data-testid="search-example"|<button[^>]*data-testid="search-example"[^>]*disabled=""/g)).toHaveLength(3);
     expect(html).not.toContain('data-testid="start-intro"');
     expect(html).not.toContain('Найдите запрос');
+    expect(html).not.toContain('data-art="hero"');
     expect(html).toContain('data-testid="search-examples"');
   });
 
