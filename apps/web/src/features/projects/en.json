@@ -217,6 +217,7 @@
   },
   "view": {
     "boundary": "These settings change only how pages look. Hidden content stays in the browser and opens with the mode switch; only masking protects data.",
+    "boundaryMasksOff": "These settings change only how pages look. Hidden content stays in the browser and opens with the mode switch; masks are off in the app.",
     "toMasking": "Masking",
     "defaultMode": "Default mode",
     "defaultModeHint": "Applies to those who have not chosen a mode in this browser yet.",

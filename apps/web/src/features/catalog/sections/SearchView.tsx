@@ -5,6 +5,7 @@ import { MethodTag } from '@/components/path/PathTitle.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import type { CatalogResponse, RowKind } from '@threadline/core/catalog';
 import { BUILTIN_FIELDS, type MaskKind } from '@threadline/core/search';
+import { useMasksOff } from '@/features/auth/access.tsx';
 import { useEditor } from '../editor.tsx';
 import type { EditTarget } from '../prefill.ts';
 import { useCatalogWords } from '../labels.ts';
@@ -14,7 +15,7 @@ import { EmptyList, RowItem, RowList } from '../ui.tsx';
 export function SearchView({ snapshot, query, hidden, hiddenSwitch, onClear, onSection }: { snapshot: CatalogResponse; query: string; hidden: boolean; hiddenSwitch: ReactNode; onClear: () => void; onSection: (id: SectionId) => void }) {
   const { t } = useTranslation();
   const words = useCatalogWords();
-  const groups = searchCatalog(snapshot, query, hidden);
+  const groups = searchCatalog(snapshot, query, hidden, !useMasksOff());
   if (groups.length === 0) {
     return (
       <>

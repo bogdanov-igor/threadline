@@ -75,7 +75,10 @@ describe('запуск', () => {
     expect(settings.state).toBe('ok');
     expect(settings.projects.map((p) => p.id)).toEqual(['pay']);
     expect(settings.stores.map((s) => s.id)).toEqual(['demo']);
-    expect(((await (await fetch(`${r.url}api/auth/me`)).json()) as { local?: boolean }).local).toBe(true);
+    const me = (await (await fetch(`${r.url}api/auth/me`)).json()) as { local?: boolean; masksOff?: boolean };
+    expect(me.local).toBe(true);
+    // Маски работают и в локальном режиме: выключает их только сборка приложения (auth/masks-off.test.ts).
+    expect(me.masksOff).toBeUndefined();
     expect(((await (await fetch(`${r.url}api/local/storages`)).json()) as LocalStoragesResponse).realStores).toBe(0);
 
     // На другом адресе сервер не слушает.

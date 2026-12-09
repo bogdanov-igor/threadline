@@ -27,6 +27,11 @@ const OUTSIDE: Access = { mode: 'off', name: null, role: 'admin', can: () => tru
 export const AccessContext = createContext<Access | null>(null);
 export const useAccess = (): Access => useContext(AccessContext) ?? OUTSIDE;
 
+/** Маски выключены: сервер сказал это в /api/auth/me. Так бывает только в приложении для компьютера; на сервере поля нет. */
+export function useMasksOff(): boolean {
+  return useMe().data?.masksOff === true;
+}
+
 /** Сведения о входе: раз в 60 секунд, пока вкладка видна. Смену роли страница узнаёт отсюда. */
 export function useMe() {
   return useQuery({

@@ -39,15 +39,15 @@ export function externalSystems(s: CatalogResponse, hidden = false): SystemRow[]
 
 export const sectionOf = (system: SystemRow): SectionId => (system.kind === 'project' ? 'project' : `system-${system.key}`);
 
-/** Разделы слева: «Проект», внешние системы, «Общие правила», «Идентификаторы», «Маскирование», «Неизвестное». */
-export function sections(s: CatalogResponse | undefined, hidden = false): Section[] {
+/** Разделы слева: «Проект», внешние системы, «Общие правила», «Идентификаторы», «Маскирование», «Неизвестное». masks: false — без «Маскирования» (приложение без масок). */
+export function sections(s: CatalogResponse | undefined, hidden = false, masks = true): Section[] {
   const author = s ? authorOf(s) : null;
   return [
     { id: 'project', kind: 'system', system: author },
     ...(s ? externalSystems(s, hidden) : []).map((system): Section => ({ id: sectionOf(system), kind: 'system', system })),
     { id: 'general', kind: 'general', system: null },
     { id: 'ids', kind: 'ids', system: null },
-    { id: 'masking', kind: 'masking', system: null },
+    ...(masks ? [{ id: 'masking', kind: 'masking', system: null } satisfies Section] : []),
     { id: 'unknown', kind: 'unknown', system: null },
   ];
 }
@@ -201,8 +201,8 @@ function httpValues(h: HttpCond | undefined): string[] {
   return list.map((x) => (typeof x === 'number' ? String(x) : `${x.from}-${x.to}`));
 }
 
-/** Поиск без учёта регистра по всему справочнику, группами по разделам в их порядке. */
-export function searchCatalog(s: CatalogResponse, query: string, hidden = false): SearchGroup[] {
+/** Поиск без учёта регистра по всему справочнику, группами по разделам в их порядке. masks: false — без видов маскирования. */
+export function searchCatalog(s: CatalogResponse, query: string, hidden = false, masks = true): SearchGroup[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
   const hit = (...values: (string | number | null | undefined)[]) => values.some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q));
@@ -223,7 +223,7 @@ export function searchCatalog(s: CatalogResponse, query: string, hidden = false)
     if (hit(r.text, r.action, ...httpValues(r.when.http), ...values)) add({ kind: 'outcome', id: r.id, section: sectionFor(r.systemId) });
   }
   for (const t of s.idTypes) if (t.hidden === hidden && hit(t.key, t.name, ...t.statuses.flatMap((x) => [x.value, x.name]))) add({ kind: 'idType', id: t.id, section: 'ids' });
-  if (!hidden) {
+  if (!hidden && masks) {
     for (const [i, m] of maskingRows(s).entries()) {
       if (hit(m.type, i18n.t(`catalog.masking.type.${m.type}`), ...BUILTIN_FIELDS[m.type], ...m.keys)) add({ kind: 'masking', id: i, section: 'masking', type: m.type });
     }

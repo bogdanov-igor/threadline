@@ -115,6 +115,10 @@
     "noteSecrets": "This type also hides values after Basic, Bearer and Digest, a password in an address and cookies.",
     "noteCard": "This type also hides any number that passes the Luhn check in text, and Value in FilterCondition."
   },
+  "masksOff": {
+    "title": "Masks are off in the app",
+    "text": "Card numbers, secrets and other data show as they are, and roles are off too. Masks work on the Threadline server for a team."
+  },
   "sectionNotFound": "This section does not exist: the system may have been deleted or hidden. The “Project” section is open.",
   "noAuthor": "The project author system has not been created yet: the server creates it when it connects to the database.",
   "noHosts": "no hosts set",

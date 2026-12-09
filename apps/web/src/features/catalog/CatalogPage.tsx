@@ -1,6 +1,6 @@
 // Зона «Проект»: боковое меню и содержимое на обоих деревьях адресов, /:project/catalog/... и /:project/settings/....
 import type { ProjectInfo } from '@threadline/core';
-import { BookX, FileStack, MapPinOff, RotateCcw, Search, ServerCrash, X } from 'lucide-react';
+import { BookX, FileStack, MapPinOff, RotateCcw, Search, ServerCrash, ShieldOff, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useMatch, useNavigate, useParams } from 'react-router';
@@ -11,6 +11,7 @@ import { Chip } from '@/components/ui/chip.tsx';
 import { Input } from '@/components/ui/input.tsx';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
 import { Switch } from '@/components/ui/switch.tsx';
+import { useMasksOff } from '@/features/auth/access.tsx';
 import { useProjectSettings } from '@/features/projects/queries.ts';
 import { ProjectsSlot } from '@/features/projects/slot.tsx';
 import { formatInt } from '@/lib/format.ts';
@@ -103,10 +104,13 @@ function Zone({ project, full }: { project: ZoneProject; full: boolean }) {
   const [hidden, setHidden] = useState(false);
   const [query, setQuery] = useState('');
   const snapshot = catalog.data;
-  const list = useMemo(() => sections(snapshot, hidden), [snapshot, hidden]);
+  const masksOff = useMasksOff();
+  // Приложение без масок: раздела нет, а прямой адрес /:project/settings/masks показывает короткое объяснение.
+  const masksNote = masksOff && sectionParam(params) === 'masking';
+  const list = useMemo(() => sections(snapshot, hidden, !masksOff), [snapshot, hidden, masksOff]);
   const { section, notFound } = resolveSection(sectionParam(params), list);
   const unknownCount = state.data?.unknownOpen?.[project.id] || null;
-  const current: ZoneKey = settingsPage ? `settings:${params.section!}` : section.id;
+  const current: ZoneKey = settingsPage ? `settings:${params.section!}` : masksNote ? 'masking' : section.id;
   const clearQuery = () => setQuery('');
 
   // На этой странице формы открывают постоянно: их чанк грузится сразу, панель открывается без задержки.
@@ -115,7 +119,13 @@ function Zone({ project, full }: { project: ZoneProject; full: boolean }) {
   }, [settingsPage]);
 
   let body: ReactNode;
-  if (state.isPending || (catalog.isPending && !off && !state.isError)) body = <CatalogSkeleton />;
+  if (masksNote) {
+    body = (
+      <div data-testid="masks-off">
+        <StateMessage icon={ShieldOff} title={t('catalog.masksOff.title')} text={t('catalog.masksOff.text')} />
+      </div>
+    );
+  } else if (state.isPending || (catalog.isPending && !off && !state.isError)) body = <CatalogSkeleton />;
   else if (off) {
     body = <StateMessage icon={BookX} title={t('catalog.off.title')} text={t('catalog.off.text')} />;
   } else if (!snapshot) {

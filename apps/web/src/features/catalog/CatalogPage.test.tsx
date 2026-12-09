@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import i18n from '../../i18n/index.ts';
 import { TooltipProvider } from '@/components/ui/tooltip.tsx';
 import { AccessContext, accessOf } from '@/features/auth/access.tsx';
-import { capabilitiesOf, ROLES, type Role } from '@threadline/core/access';
+import { capabilitiesOf, ROLES, type AuthMe, type Role } from '@threadline/core/access';
+import { ME_KEY } from '@/features/auth/session.ts';
 import type { CatalogResponse, MethodRow } from '@threadline/core/catalog';
 import { BUILTIN_FIELDS, maskingKeyIssues, normalizeFieldName, MASK_KIND_CODES, type CatalogState, type TraceStep, type ViewRecord } from '@threadline/core/search';
 import { CatalogPage } from './CatalogPage.tsx';
@@ -424,5 +425,43 @@ describe('сообщения формы об отказе и удалённой 
 
   it('возврат при скрытой системе называет её', () => {
     expect(text(notice({ kind: 'restoredUnderHidden', name: 'Коммутатор' }))).toContain('после возврата «Коммутатор»');
+  });
+});
+
+describe('приложение без масок', () => {
+  // Сервер приложения для компьютера отвечает в /api/auth/me masksOff: true; на обычном сервере поля нет.
+  const ME_OFF: AuthMe = { mode: 'off', user: { name: null }, role: 'admin', capabilities: capabilitiesOf('admin'), local: true, masksOff: true };
+
+  function pageWithoutMasks(url: string): string {
+    const qc = client(OK, SNAPSHOT);
+    qc.setQueryData(ME_KEY, ME_OFF);
+    const node = <CatalogPage project={PROJECT} />;
+    return renderToStaticMarkup(
+      <QueryClientProvider client={qc}>
+        <TooltipProvider>
+          <StaticRouter location={url}>
+            <Routes>
+              <Route path="/:project/catalog/:section?" element={node} />
+              <Route path="/:project/settings/:section?" element={node} />
+            </Routes>
+          </StaticRouter>
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+  }
+
+  it('в меню нет «Маскирования», остальные разделы на месте', () => {
+    expect(page('/pay/catalog')).toContain('data-section="masking"');
+    const html = pageWithoutMasks('/pay/catalog');
+    expect(html).not.toContain('data-section="masking"');
+    for (const s of ['project', 'general', 'ids', 'unknown']) expect(html, s).toContain(`data-section="${s}"`);
+  });
+
+  it.each(['/pay/settings/masks', '/pay/catalog/masking'])('%s: вместо раздела короткое объяснение', (url) => {
+    const html = pageWithoutMasks(url);
+    expect(html).toContain('data-testid="masks-off"');
+    expect(text(html)).toContain('В приложении маски выключены');
+    expect(html).not.toContain('data-testid="masking-row"');
+    expect(html).not.toContain('data-testid="section-not-found"');
   });
 });

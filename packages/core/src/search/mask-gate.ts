@@ -6,7 +6,8 @@
 // MASKS_ON в сервере всегда true (build-flags.ts), и тогда каждая функция ниже — та же самая функция
 // masking.ts, mask-pass.ts или mask-kinds.ts, без обёртки. false бывает только в сборке приложения для компьютера:
 // там функции возвращают значение как есть, ничего не скрыто. Новая функция маскирования добавляется сюда же,
-// иначе mask-gate.test.ts назовёт её импорт в обход этого файла.
+// иначе mask-gate.test.ts назовёт её импорт в обход этого файла. Состояние масок для ответов и интерфейса — masksOn
+// отсюда же: сам флаг больше никто не читает.
 
 import { MASKS_ON } from '../build-flags.ts';
 import * as base from './masking.ts';
@@ -14,6 +15,9 @@ import * as kinds from './mask-pass.ts';
 import * as table from './mask-kinds.ts';
 
 const same = <T>(value: T): T => value;
+
+/** Маски работают. false — только в сборке приложения для компьютера: сервер говорит это браузеру в /api/auth/me. */
+export const masksOn: boolean = MASKS_ON;
 
 export const maskText: typeof base.maskText = MASKS_ON ? base.maskText : (s) => s;
 export const maskDeep: typeof base.maskDeep = MASKS_ON ? base.maskDeep : same;

@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card.tsx';
 import { Segmented } from '@/components/ui/segmented.tsx';
 import { Switch } from '@/components/ui/switch.tsx';
 import { Tooltip } from '@/components/ui/tooltip.tsx';
+import { useMasksOff } from '@/features/auth/access.tsx';
 import { Field, Notice, SelectField, UnsavedMark, ZoneFooter, ZoneHead } from '@/features/catalog/ui.tsx';
 import { isAccessDenied } from '@/lib/api.ts';
 import { fieldTexts, ProjectApiError, projectErrorCode } from './api.ts';
@@ -78,6 +79,7 @@ function ShownTable({ title, testId, children }: { title: string; testId: string
 
 export function ViewSection({ project, readOnly, onDirty, notices }: { project: ProjectSetting; readOnly: boolean; onDirty: (dirty: boolean) => void; notices?: ReactNode }) {
   const { t } = useTranslation();
+  const masksOff = useMasksOff();
   const save = useSaveView();
   const [base, setBase] = useState({ view: project.view, updatedAt: project.viewUpdatedAt, issues: project.viewIssues });
   const [form, setForm] = useState<ViewSettings>(project.view);
@@ -240,10 +242,16 @@ export function ViewSection({ project, readOnly, onDirty, notices }: { project: 
             </Field>
           </Card>
           <Notice tone="warning" testId="view-boundary">
-            {t('projects.view.boundary')}{' '}
-            <Link to={`/${encodeURIComponent(project.id)}/settings/masks`} className="font-medium underline" data-testid="view-to-masking">
-              {t('projects.view.toMasking')}
-            </Link>
+            {masksOff ? (
+              t('projects.view.boundaryMasksOff')
+            ) : (
+              <>
+                {t('projects.view.boundary')}{' '}
+                <Link to={`/${encodeURIComponent(project.id)}/settings/masks`} className="font-medium underline" data-testid="view-to-masking">
+                  {t('projects.view.toMasking')}
+                </Link>
+              </>
+            )}
           </Notice>
         </div>
 
