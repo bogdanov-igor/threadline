@@ -60,28 +60,43 @@ function plainUrl(v: string): boolean {
   }
 }
 
-const lokiGrafanaSchema = z.strictObject({
-  type: z.literal('loki-grafana'),
-  url: z.url({ protocol: /^https?$/, error: 'адрес Grafana вида https://grafana.corp.example' }),
-  /** Адрес Grafana для браузера пользователя, если сервер ходит к ней по другому. По умолчанию url. */
-  publicUrl: z
-    .url({ protocol: /^https?$/, error: 'адрес Grafana для браузера вида https://grafana.corp.example' })
-    .refine(plainUrl, { message: 'адрес Grafana для браузера: без имени, пароля, параметров и фрагмента' })
-    .optional(),
-  /** false убирает ссылку «Открыть в Grafana» у сред этого хранилища. По умолчанию ссылка есть. */
-  exploreLink: z.boolean().optional(),
-  datasource: z
-    .union([
-      z.strictObject({ id: z.number().int().positive() }),
-      z.strictObject({ name: z.string().trim().min(1) }),
-      z.strictObject({ uid: z.string().trim().min(1) }),
-    ])
-    .default({ name: 'Loki' }),
-  tokenEnv: envVarSchema,
-  caFile: z.string().trim().min(1).optional(),
-  formScope: formScopeSchema.optional(),
-  ...limits,
-});
+/** Loki через Grafana. Вход один из двух, учётные данные только из переменных окружения: tokenEnv или usernameEnv и passwordEnv. */
+const lokiGrafanaSchema = z
+  .strictObject({
+    type: z.literal('loki-grafana'),
+    url: z.url({ protocol: /^https?$/, error: 'адрес Grafana вида https://grafana.corp.example' }),
+    /** Адрес Grafana для браузера пользователя, если сервер ходит к ней по другому. По умолчанию url. */
+    publicUrl: z
+      .url({ protocol: /^https?$/, error: 'адрес Grafana для браузера вида https://grafana.corp.example' })
+      .refine(plainUrl, { message: 'адрес Grafana для браузера: без имени, пароля, параметров и фрагмента' })
+      .optional(),
+    /** false убирает ссылку «Открыть в Grafana» у сред этого хранилища. По умолчанию ссылка есть. */
+    exploreLink: z.boolean().optional(),
+    datasource: z
+      .union([
+        z.strictObject({ id: z.number().int().positive() }),
+        z.strictObject({ name: z.string().trim().min(1) }),
+        z.strictObject({ uid: z.string().trim().min(1) }),
+      ])
+      .default({ name: 'Loki' }),
+    /** Токен сервисного аккаунта или API-ключ: заголовок Bearer. */
+    tokenEnv: envVarSchema.optional(),
+    /** Логин и пароль пользователя Grafana: заголовок Basic, обе переменные вместе. */
+    usernameEnv: envVarSchema.optional(),
+    passwordEnv: envVarSchema.optional(),
+    caFile: z.string().trim().min(1).optional(),
+    formScope: formScopeSchema.optional(),
+    ...limits,
+  })
+  .superRefine((b, ctx) => {
+    if (b.tokenEnv && (b.usernameEnv || b.passwordEnv)) {
+      ctx.addIssue({ code: 'custom', path: ['tokenEnv'], message: 'вход в Grafana один: tokenEnv (токен сервисного аккаунта) или usernameEnv и passwordEnv (логин и пароль), не оба' });
+    } else if (!b.usernameEnv !== !b.passwordEnv) {
+      ctx.addIssue({ code: 'custom', path: [b.usernameEnv ? 'passwordEnv' : 'usernameEnv'], message: 'для входа логином и паролем нужны обе переменные: usernameEnv и passwordEnv' });
+    } else if (!b.tokenEnv && !b.usernameEnv) {
+      ctx.addIssue({ code: 'custom', path: ['tokenEnv'], message: 'нужен вход в Grafana: tokenEnv с токеном сервисного аккаунта или usernameEnv и passwordEnv с логином и паролем' });
+    }
+  });
 
 /** Арендатор Loki для X-Scope-OrgID: символы из документации Loki, несколько арендаторов через |. */
 const TENANT = /^[A-Za-z0-9!._*'()|-]{1,150}$/;
@@ -283,7 +298,7 @@ export type FormScope = z.infer<typeof formScopeSchema>;
 
 /**
  * Одно хранилище по тем же правилам, что запись backends файла настроек: локальный режим проверяет так хранилище из формы.
- * Пути ошибок от записи хранилища: url, datasource.name, tokenEnv.
+ * Пути ошибок от записи хранилища: url, datasource.name, tokenEnv, usernameEnv, passwordEnv.
  */
 export function validateBackend(input: unknown): { ok: true; backend: BackendConfig } | { ok: false; issues: ConfigIssue[] } {
   const parsed = backendSchema.safeParse(input);
@@ -359,8 +374,8 @@ function stripInlineTokens(input: unknown, issues: ConfigIssue[]): unknown {
     const rest: Loose = { ...b };
     for (const [field, { what, env }] of Object.entries(INLINE_SECRETS)) {
       if (!(field in rest)) continue;
-      // Имя и пароль бывают только у хранилища loki: у остальных поле остаётся неизвестным, как раньше.
-      if (field !== 'token' && b.type !== 'loki') continue;
+      // Имя и пароль бывают только у хранилищ loki и loki-grafana: у остальных поле остаётся неизвестным, как раньше.
+      if (field !== 'token' && b.type !== 'loki' && b.type !== 'loki-grafana') continue;
       issues.push({
         path: `backends.${id}.${field}`,
         message: `${what} нельзя писать в файл настроек: задайте его переменной окружения и укажите её имя в поле ${env}`,

@@ -1,10 +1,11 @@
 // Адаптер Loki через Grafana: прокси источника по числовому id (Grafana 8.5 знает только его), а где такого пути нет (Grafana 13) — по uid.
+// Вход токеном сервисного аккаунта или логином и паролем пользователя Grafana, оба из переменных окружения.
 
 import type { Dispatcher } from 'undici';
 import { BackendError, type ExploreQuery } from '@threadline/core/backend';
 import { describeDatasource } from '@threadline/core/config';
 import type { ResolvedLoki } from '../config/load.ts';
-import { dispatcherFor, getJson } from './http.ts';
+import { dispatcherFor, getJson, type HttpOptions } from './http.ts';
 import { linesLogql } from './logql.ts';
 import { LokiApiBackend, type LokiResponse } from './loki-api.ts';
 
@@ -133,7 +134,15 @@ export class LokiGrafanaBackend extends LokiApiBackend {
     return Object.entries(settings?.datasources ?? {}).map(([key, d]) => ({ ...d, name: typeof d?.name === 'string' ? d.name : key }));
   }
 
-  #http(signal: AbortSignal) {
-    return { token: this.#cfg.token, dispatcher: this.#dispatcher, signal, service: 'Grafana' };
+  /** Вход токеном сервисного аккаунта (Bearer) или логином и паролем пользователя Grafana (Basic). */
+  #http(signal: AbortSignal): HttpOptions {
+    const { token, username, password } = this.#cfg;
+    return {
+      token,
+      basic: !token && username !== undefined && password !== undefined ? { username, password } : undefined,
+      dispatcher: this.#dispatcher,
+      signal,
+      service: 'Grafana',
+    };
   }
 }

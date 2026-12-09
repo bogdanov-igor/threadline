@@ -14,6 +14,7 @@ import { buildApp } from '../../src/app.ts';
 import { Backends } from '../../src/backends/registry.ts';
 import type { ResolvedConfig } from '../../src/config/load.ts';
 import { checkStorage, LocalStorages } from '../../src/local/storages.ts';
+import { fakeGrafana, grafana85 } from '../fake-grafana.ts';
 
 const TOKEN = 'glsa_local-test-token-0123456789';
 const PASSWORD = 'local-test-password-xyz';
@@ -33,6 +34,28 @@ describe('проверка хранилища', () => {
     if (!r.ok) return;
     expect(r.stored).toMatchObject({ type: 'loki-grafana', datasource: { name: 'Loki' }, auth: 'bearer', token: TOKEN, scopeLabel: 'namespace' });
     expect(r.resolved).toMatchObject({ type: 'loki-grafana', token: TOKEN, formScope: { label: 'namespace', values: ['*'] }, maxConcurrent: 4 });
+  });
+
+  it('Grafana: логин и пароль вместо токена; без входа нельзя; запись без поля auth — токен', () => {
+    const grafana = { type: 'loki-grafana', url: 'https://grafana.example' };
+    const r = check('g', { ...grafana, auth: 'basic', username: ' viewer ', password: ` ${PASSWORD} `, token: 'ignored-token' });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.stored).toMatchObject({ type: 'loki-grafana', auth: 'basic', username: 'viewer', password: ` ${PASSWORD} ` });
+    expect('token' in r.stored).toBe(false);
+    expect(r.resolved).toMatchObject({ type: 'loki-grafana', username: 'viewer', password: ` ${PASSWORD} `, usernameEnv: expect.any(String), passwordEnv: expect.any(String) });
+    expect('token' in r.resolved || 'tokenEnv' in r.resolved).toBe(false);
+
+    expect(Object.keys(fieldsOf('g', { ...grafana, auth: 'basic', username: 'viewer' }))).toEqual(['password']);
+    expect(Object.keys(fieldsOf('g', { ...grafana, auth: 'basic', password: PASSWORD }))).toEqual(['username']);
+    expect(Object.keys(fieldsOf('g', { ...grafana, auth: 'basic', username: 'a:b', password: PASSWORD }))).toEqual(['username']);
+    const none = fieldsOf('g', { ...grafana, auth: 'none', token: TOKEN });
+    expect(Object.keys(none)).toEqual(['auth']);
+    expect(Object.keys(fieldsOf('g', { ...grafana, auth: 'magic' }))).toEqual(['auth']);
+    const bad = fieldsOf('g', { ...grafana, auth: 'basic', username: 'viewer', password: `${PASSWORD}\r\nX-Evil: 1` });
+    expect(Object.keys(bad)).toEqual(['password']);
+    expect(JSON.stringify(bad)).not.toContain(PASSWORD);
+    expect(check('g', { ...grafana, auth: 'bearer', token: TOKEN }).ok).toBe(true);
   });
 
   it('те же правила, что у файла настроек: адрес, путь API, арендатор, метка', () => {
@@ -86,6 +109,24 @@ describe('файл storages.json', () => {
     expect(await again.remove('g')).toBe(true);
     expect(await again.remove('g')).toBe(false);
     expect(JSON.parse(await readFile(s.file, 'utf8'))).toEqual({ version: 1, storages: {} });
+  });
+
+  it('Grafana с логином и паролем: запись и чтение; запись без поля auth читается с токеном', async () => {
+    const file = join(dir, 'storages.json');
+    const storages = {
+      basic: { type: 'loki-grafana', url: 'https://grafana.example', datasource: { name: 'Loki' }, auth: 'basic', username: 'viewer', password: PASSWORD, scopeLabel: 'namespace', addedAt: NOW },
+      older: { type: 'loki-grafana', url: 'https://grafana.example', token: TOKEN, scopeLabel: 'namespace', addedAt: NOW },
+      none: { type: 'loki-grafana', url: 'https://grafana.example', auth: 'none', scopeLabel: 'namespace', addedAt: NOW },
+    };
+    await writeFile(file, JSON.stringify({ version: 1, storages }), { mode: 0o600 });
+    const s = new LocalStorages(dir);
+    const loaded = await s.load(log);
+    expect([...loaded.keys()]).toEqual(['basic', 'older']);
+    expect(loaded.get('basic')).toMatchObject({ type: 'loki-grafana', username: 'viewer', password: PASSWORD });
+    expect(loaded.get('older')).toMatchObject({ type: 'loki-grafana', token: TOKEN });
+    expect(s.get('older')).toMatchObject({ auth: 'bearer' });
+    expect(warnings.join('\n')).toMatch(/«none» пропущено: auth/);
+    expect(warnings.join('\n')).not.toContain(PASSWORD);
   });
 
   it('файл, открытый другим, сужается до 0600; неверная запись пропускается; испорченный файл откладывается', async () => {
@@ -231,6 +272,34 @@ describe('API хранилищ', () => {
     expect(saved.body).not.toContain(TOKEN);
     expect(logs).not.toContain(TOKEN);
     expect(logs).toContain('подключено хранилище «mine»');
+  });
+
+  it('Grafana с логином и паролем: проверка идёт с заголовком Basic, пароль не возвращается и не пишется в журнал', async () => {
+    const basic = `Basic ${Buffer.from(`viewer:${PASSWORD}`).toString('base64')}`;
+    const inner = grafana85({ id: 7 });
+    const grafana = await fakeGrafana((req, res, record) => {
+      if (req.headers.authorization !== basic) return void res.writeHead(401, { 'content-type': 'application/json' }).end('{"message":"invalid username or password"}');
+      inner(req, res, record);
+    });
+    try {
+      await up();
+      const input = { id: 'grafana', type: 'loki-grafana', url: grafana.url, datasource: { name: 'Loki' }, auth: 'basic', username: 'viewer', password: PASSWORD, scopeLabel: 'namespace' };
+      expect((await post('/api/local/storages/check', { ...input, password: 'wrong-password-value' })).json<ProbeResponse>().status).toBe('unauthorized');
+      expect((await post('/api/local/storages/check', input)).json<ProbeResponse>()).toMatchObject({ status: 'connected', backend: 'loki-grafana' });
+
+      const saved = await post('/api/local/storages', input);
+      expect(saved.statusCode).toBe(201);
+      expect(saved.json<LocalStorageInfo>()).toEqual({ id: 'grafana', type: 'loki-grafana', url: grafana.url, datasource: { name: 'Loki' }, auth: 'basic', tokenSet: true, scopeLabel: 'namespace', usedBy: [], addedAt: expect.any(String) });
+      expect(await readFile(join(dir, 'storages.json'), 'utf8')).toContain(PASSWORD);
+      expect((await post('/api/stores/grafana/probe', {})).json<ProbeResponse>()).toMatchObject({ status: 'connected' });
+      expect(grafana.requests.length).toBeGreaterThan(0);
+
+      for (const url of ['/api/local/storages', '/api/project-settings', '/api/projects']) expect((await app.inject(url)).body).not.toContain(PASSWORD);
+      expect(saved.body).not.toContain(PASSWORD);
+      expect(logs).not.toContain(PASSWORD);
+    } finally {
+      await grafana.close();
+    }
   });
 
   it('неверное хранилище: 422 с полями и без значений секрета', async () => {

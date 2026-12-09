@@ -347,7 +347,7 @@ export interface ShareRun {
 
 // ---------- Локальный режим: хранилища из интерфейса ----------
 
-/** Вход в Loki напрямую: без входа, токен Bearer или имя и пароль Basic. У Grafana всегда токен. */
+/** Вход в хранилище: без входа, токен Bearer или имя и пароль Basic. У Grafana токен сервисного аккаунта или логин и пароль, без входа нельзя. */
 export type LocalStorageAuth = 'none' | 'bearer' | 'basic';
 
 export type LocalDatasource = { name: string } | { uid: string } | { id: number };

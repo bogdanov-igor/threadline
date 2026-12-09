@@ -18,6 +18,9 @@ const TOKEN_ENV = 'LOCAL_STORAGE_TOKEN';
 const USERNAME_ENV = 'LOCAL_STORAGE_USERNAME';
 const PASSWORD_ENV = 'LOCAL_STORAGE_PASSWORD';
 
+/** Какой вход принимает хранилище; первый — когда поля auth нет. У Grafana без входа нельзя, а записи без поля сохранены с токеном. */
+const AUTH_OF: Readonly<Record<StoredStorage['type'], readonly LocalStorageAuth[]>> = { loki: ['none', 'bearer', 'basic'], 'loki-grafana': ['bearer', 'basic'] };
+
 const TOKEN_MAX = 8192;
 const USERNAME_MAX = 256;
 const PASSWORD_MAX = 1024;
@@ -73,26 +76,23 @@ export function checkStorage(id: string, input: unknown, addedAt: string): Stora
   if (tenant !== undefined && type !== 'loki') fields.tenant = 'арендатор задаётся только у Loki напрямую: у Grafana он в настройке источника';
   const scopeLabel = text(input.scopeLabel) ?? DEFAULT_SCOPE_LABEL;
 
-  // У Grafana вход всегда токеном сервисного аккаунта.
-  let auth: LocalStorageAuth = 'bearer';
-  if (type === 'loki') {
-    const given = input.auth ?? 'none';
-    if (given === 'none' || given === 'bearer' || given === 'basic') auth = given;
-    else {
-      fields.auth = 'вход в Loki: none, bearer или basic';
-      auth = 'none';
-    }
-  }
+  // Grafana: токен сервисного аккаунта или логин и пароль пользователя. Loki: ещё и без входа.
+  const allowed = AUTH_OF[type];
+  const given = input.auth ?? allowed[0];
+  const known = allowed.find((a) => a === given);
+  if (!known) fields.auth = type === 'loki' ? 'вход в Loki: none, bearer или basic' : 'вход в Grafana: bearer (токен сервисного аккаунта) или basic (логин и пароль)';
+  // Неверный вход: ошибка одна, у поля входа, секреты не проверяются.
+  const auth: LocalStorageAuth = known ?? allowed[0]!;
 
   // Токен без пробелов по краям: при вставке из буфера они попадают случайно. Пароль как есть: пробел в нём бывает.
-  const token = auth === 'bearer' ? text(input.token) : undefined;
-  const username = auth === 'basic' ? text(input.username) : undefined;
-  const password = auth === 'basic' && typeof input.password === 'string' && input.password !== '' ? input.password : undefined;
-  if (auth === 'bearer') {
+  const token = known === 'bearer' ? text(input.token) : undefined;
+  const username = known === 'basic' ? text(input.username) : undefined;
+  const password = known === 'basic' && typeof input.password === 'string' && input.password !== '' ? input.password : undefined;
+  if (known === 'bearer') {
     if (!token) fields.token = type === 'loki-grafana' ? 'нужен токен сервисного аккаунта Grafana с ролью Viewer' : 'нужен токен Bearer';
     else if (token.length > TOKEN_MAX || CONTROL.test(token) || /\s/.test(token)) fields.token = `токен: печатные символы без пробелов, до ${TOKEN_MAX}`;
   }
-  if (auth === 'basic') {
+  if (known === 'basic') {
     if (!username) fields.username = 'нужно имя для входа';
     else if (username.length > USERNAME_MAX || CONTROL.test(username) || username.includes(':')) fields.username = `имя для входа: до ${USERNAME_MAX} символов, без двоеточия`;
     if (!password) fields.password = 'нужен пароль';
@@ -146,9 +146,8 @@ export function checkStorage(id: string, input: unknown, addedAt: string): Stora
 
 /** Настройка хранилища для сервера: секреты из файла, как у файла настроек из переменных. Своего сертификата у локальных хранилищ нет. */
 function resolve(backend: BackendConfig, s: StoredStorage): ResolvedBackend {
-  if (backend.type === 'loki-grafana') return { ...backend, token: s.token, ca: undefined };
-  if (backend.type === 'loki') return { ...backend, ca: undefined, ...(s.auth === 'bearer' ? { token: s.token } : {}), ...(s.auth === 'basic' ? { username: s.username, password: s.password } : {}) };
-  throw new Error('локальное хранилище бывает только loki или loki-grafana');
+  if (backend.type === 'mock') throw new Error('локальное хранилище бывает только loki или loki-grafana');
+  return { ...backend, ca: undefined, ...(s.auth === 'bearer' ? { token: s.token } : {}), ...(s.auth === 'basic' ? { username: s.username, password: s.password } : {}) };
 }
 
 /** Ответ браузеру: без токена, имени и пароля. */

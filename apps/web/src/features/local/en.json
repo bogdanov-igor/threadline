@@ -1,7 +1,7 @@
 {
   "page": {
     "title": "Connect a log storage",
-    "lead": "Your own Grafana or Loki. The address and token stay on this computer in a file only you can read: they never reach the browser or the log.",
+    "lead": "Your own Grafana or Loki. The address, token and password stay on this computer in a file only you can read: they never reach the browser or the log.",
     "file": "File: {{file}}",
     "notLocal": "Storages are connected from the interface only in local mode. On a server the settings file defines them.",
     "loadFailed": "The storage list did not load",
@@ -20,6 +20,11 @@
     "lokiUrlHint": "Without /loki/api/v1 at the end: Threadline adds the API path itself.",
     "token": "Service account token",
     "tokenHint": "In Grafana: Administration → Service accounts, Viewer role.",
+    "grafanaAuth": "Grafana sign-in",
+    "grafanaAuthToken": "Service account token",
+    "grafanaAuthBasic": "Username and password",
+    "login": "Username",
+    "grafanaBasicHint": "Works if the Grafana allows basic auth (the auth.basic setting, on by default) and the user has a Grafana password: a user who signs in only through SSO has none. A dedicated user with the Viewer role is best.",
     "datasource": "Loki data source in Grafana",
     "datasourceKind": "How the data source is given",
     "datasourceName": "by name",
@@ -55,6 +60,7 @@
       "lokiUrl": "A Loki address such as http://localhost:3100, without /loki/api/v1 at the end and without a name, password, parameters or fragment",
       "tenant": "Latin letters, digits and !._*'()-, up to 150 characters, several tenants separated by |",
       "auth": "Choose how to sign in to Loki",
+      "grafanaAuth": "Choose how to sign in to Grafana",
       "grafanaToken": "A Grafana service account token with the Viewer role: printable characters without spaces",
       "bearer": "A Bearer token: printable characters without spaces",
       "username": "A name up to 256 characters, without a colon",
@@ -88,6 +94,7 @@
     "unused": "No environments yet",
     "authBearer": "token set",
     "authBasic": "name and password set",
+    "authLogin": "username and password set",
     "authNone": "no sign-in",
     "tenant": "tenant {{tenant}}"
   }

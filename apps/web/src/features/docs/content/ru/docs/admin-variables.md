@@ -23,7 +23,7 @@ kubectl rollout restart deployment/threadline
 |---|---|---|
 | `THREADLINE_DATABASE_URL` | Secret | адрес PostgreSQL с паролем |
 | `THREADLINE_GRAFANA_URL` | ConfigMap | адрес Grafana. В файле настроек его нет |
-| `THREADLINE_GRAFANA_TOKEN` | Secret | токен Grafana, роль Viewer |
+| `THREADLINE_GRAFANA_TOKEN` | Secret | токен Grafana, роль Viewer. Вместо него можно логин и пароль пользователя Grafana, см. «Подключение хранилища логов» |
 | `THREADLINE_PUBLIC_URL` | ConfigMap | адрес самого Threadline для браузера, без пути |
 | `THREADLINE_OIDC_ISSUER` | ConfigMap | адрес issuer провайдера OIDC, у Keycloak адрес realm |
 | `THREADLINE_OIDC_CLIENT_ID` | ConfigMap | идентификатор клиента у провайдера |
