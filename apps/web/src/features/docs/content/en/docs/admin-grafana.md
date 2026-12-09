@@ -9,7 +9,7 @@ Threadline can reach Loki through Grafana or directly. Search, pages, counting a
 | | Through Grafana, `loki-grafana` | Directly, `loki` |
 |---|---|---|
 | Where requests go | the Grafana API, the Loki source | the Loki HTTP API `/loki/api/v1` |
-| Sign-in | a Grafana token with the Viewer role | none, a Bearer token, or a Basic user name and password |
+| Sign-in | a Grafana token with the Viewer role, or a Grafana user's username and password | none, a Bearer token, or a Basic user name and password |
 | Several tenants | as the source is set up in Grafana | the `tenant` field, the `X-Scope-OrgID` header |
 | “Open in Grafana” link | yes | no |
 
@@ -48,6 +48,19 @@ backends:
 ```
 
 If the Loki source in your Grafana has another name, set it in `THREADLINE_GRAFANA_DATASOURCE`.
+
+**Username and password instead of a token.** If you cannot issue a token, Threadline signs in to Grafana with a user's username and password. This works if the Grafana allows basic auth (the `auth.basic` setting, on by default) and the user has a Grafana password: a user who signs in only through SSO has none. A dedicated user with the Viewer role is best. Save your own settings file where the log storage has two fields instead of `tokenEnv`, and mount it over the file in the image, as on the “Sign-in through OIDC” page, step 5:
+
+```yaml
+backends:
+  grafana:
+    type: loki-grafana
+    datasource: { name: Loki }
+    usernameEnv: THREADLINE_GRAFANA_USERNAME
+    passwordEnv: THREADLINE_GRAFANA_PASSWORD
+```
+
+Put the username and password in the Secret `threadline-secrets` as `THREADLINE_GRAFANA_USERNAME` and `THREADLINE_GRAFANA_PASSWORD`. A token and a username with a password are not set together.
 
 ### Step 3. Restart the server
 
@@ -129,7 +142,7 @@ If the log storage is reachable only through a proxy, set `HTTPS_PROXY` and `NO_
 | What you see | What it means | What to do |
 |---|---|---|
 | The server does not start and names `THREADLINE_GRAFANA_URL`, `THREADLINE_GRAFANA_TOKEN` or `THREADLINE_LOKI_URL` | the variable is not set | set it and restart the server |
-| Invalid token | the log storage answered 401 | Grafana: issue a new token. Loki: check the token or the user name and password; a multi-tenant Loki without `tenant` answers 401 `no org id` |
+| Invalid token | the log storage answered 401 | Grafana: issue a new token or check the username and password. Loki: check the token or the user name and password; a multi-tenant Loki without `tenant` answers 401 `no org id` |
 | No permission | the log storage answered 403 or returned a page instead of a response | check the permissions and the address |
 | Source not found | Grafana has no such source, or there is no Loki API at the address | Grafana: check `THREADLINE_GRAFANA_DATASOURCE`. Loki: check the address, it has no `/loki/api/v1` |
 | No connection to log storage | the address does not resolve or the connection is refused | check the address, the network and the proxy |

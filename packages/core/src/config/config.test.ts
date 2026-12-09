@@ -410,6 +410,51 @@ describe('граница хранилища formScope', () => {
   });
 });
 
+describe('вход в Grafana', () => {
+  const withLogin = (login: Record<string, unknown>) => {
+    const cfg = base();
+    const { tokenEnv: _token, ...rest } = cfg.backends.grafana;
+    (cfg.backends as Record<string, unknown>).grafana = { ...rest, ...login };
+    return cfg;
+  };
+  const paths = (login: Record<string, unknown>) => issuesOf(withLogin(login)).map((i) => i.path);
+
+  it('токен или логин и пароль: оба способа принимаются', () => {
+    expect(validateConfig(withLogin({ tokenEnv: 'THREADLINE_GRAFANA_TOKEN' })).ok).toBe(true);
+    const r = validateConfig(withLogin({ usernameEnv: 'THREADLINE_GRAFANA_USERNAME', passwordEnv: 'THREADLINE_GRAFANA_PASSWORD' }));
+    expect(r.ok && r.config.backends.grafana).toMatchObject({ usernameEnv: 'THREADLINE_GRAFANA_USERNAME', passwordEnv: 'THREADLINE_GRAFANA_PASSWORD' });
+    expect(r.ok && 'tokenEnv' in r.config.backends.grafana!).toBe(false);
+  });
+
+  it('ни одного способа: ошибка называет tokenEnv и оба варианта', () => {
+    const issues = issuesOf(withLogin({}));
+    expect(issues.map((i) => i.path)).toEqual(['backends.grafana.tokenEnv']);
+    expect(issues[0]!.message).toContain('usernameEnv');
+  });
+
+  it('оба способа сразу: ошибка у tokenEnv', () => {
+    expect(paths({ tokenEnv: 'A', usernameEnv: 'B', passwordEnv: 'C' })).toEqual(['backends.grafana.tokenEnv']);
+    expect(paths({ tokenEnv: 'A', passwordEnv: 'C' })).toEqual(['backends.grafana.tokenEnv']);
+  });
+
+  it('логин без пароля и пароль без логина называют недостающее поле', () => {
+    expect(paths({ usernameEnv: 'B' })).toEqual(['backends.grafana.passwordEnv']);
+    expect(paths({ passwordEnv: 'C' })).toEqual(['backends.grafana.usernameEnv']);
+  });
+
+  it.each(['username', 'password'])('%s в файле: просит переменную, значения в сообщении нет', (field) => {
+    const issues = issuesOf(withLogin({ tokenEnv: 'THREADLINE_GRAFANA_TOKEN', [field]: 'value-that-must-not-appear' }));
+    expect(issues.find((i) => i.path === `backends.grafana.${field}`)?.message).toContain(`${field}Env`);
+    expect(JSON.stringify(issues)).not.toContain('value-that-must-not-appear');
+  });
+
+  it('у имитации поля входа остаются неизвестными', () => {
+    const cfg = base();
+    Object.assign(cfg.backends.demo, { usernameEnv: 'B', passwordEnv: 'C' });
+    expect(issuesOf(cfg).map((i) => i.path)).toEqual(['backends.demo']);
+  });
+});
+
 describe('адрес Grafana для браузера', () => {
   const withField = (field: Record<string, unknown>, target: 'grafana' | 'demo' = 'grafana') => {
     const cfg = base();

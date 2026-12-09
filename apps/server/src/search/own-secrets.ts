@@ -1,8 +1,8 @@
 // Собственные секреты Threadline: их не показывает никому ни один ответ.
-// Подмена нужна, потому что у записи, которая несёт токен Grafana или пароль Loki, поле может называться как угодно.
+// Подмена нужна, потому что у записи, которая несёт токен или пароль хранилища, поле может называться как угодно.
 // Строки логов проходят её при чтении из хранилища (backends/registry.ts), ответ показа ещё раз: значения нет ни в одном пути выдачи.
 import type { OpenRecord } from '@threadline/core/search';
-import type { ResolvedConfig } from '../config/load.ts';
+import type { ResolvedBackend, ResolvedConfig } from '../config/load.ts';
 
 const HIDDEN = '***';
 const OWN_ENV = ['THREADLINE_OIDC_CLIENT_SECRET', 'THREADLINE_SESSION_SECRET', 'THREADLINE_TELEGRAM_BOT_TOKEN'] as const;
@@ -20,10 +20,17 @@ function databasePassword(url: string | undefined): string[] {
   }
 }
 
+/** Секреты входа хранилища: токен, пароль и заголовок Basic целиком в base64, как его отправляет backends/http.ts. */
+function backendSecrets(b: ResolvedBackend): (string | undefined)[] {
+  if (b.type === 'mock') return [];
+  const basic = b.username !== undefined && b.password !== undefined ? Buffer.from(`${b.username}:${b.password}`, 'utf8').toString('base64') : undefined;
+  return [b.token, b.password, basic];
+}
+
 /** Значения собираются при старте. Переменная не задана — подмены для неё нет. */
 export function ownSecrets(config: ResolvedConfig, env: NodeJS.ProcessEnv = process.env): string[] {
   const values = [
-    ...Object.values(config.backends).flatMap((b) => [('token' in b ? b.token : undefined), ('password' in b ? b.password : undefined)]),
+    ...Object.values(config.backends).flatMap(backendSecrets),
     ...OWN_ENV.map((name) => env[name]),
     ...databasePassword(env.THREADLINE_DATABASE_URL),
   ];

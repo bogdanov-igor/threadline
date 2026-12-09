@@ -6,7 +6,7 @@ This page is for running Threadline on your own computer, without Kubernetes and
 
 - Node.js 24 and pnpm.
 - A copy of the Threadline repository.
-- The address of your Grafana and a service account token with the Viewer role. Or the Loki address if you query it directly.
+- The address of your Grafana and a service account token with the Viewer role, or a Grafana user's username and password. Or the Loki address if you query it directly.
 
 ## Step 1. Start it
 
@@ -40,7 +40,7 @@ The first start opens the Demo Pay demo project. Its records are made up, Thread
 Press «Connect a storage». The same page opens from the «Storages» item in the profile menu and from the «Connect a storage» button in the «Status» section of the «Service settings» page; address `/admin/storages`.
 
 1. Choose what you connect: Grafana or Loki directly.
-2. For Grafana, give the address, for example `https://grafana.example`, the service account token and the Loki data source: by name, uid or id.
+2. For Grafana, give the address, for example `https://grafana.example`, the sign-in and the Loki data source: by name, uid or id. The sign-in is a service account token or a username and password. A username and password work if the Grafana allows basic auth (the `auth.basic` setting, on by default) and the user has a Grafana password: a user who signs in only through SSO has none. A dedicated user with the Viewer role is best.
 3. For Loki, give the address, for example `http://localhost:3100`, and the sign-in: none, a Bearer token, or a name and password. The tenant is needed only for multi-tenant Loki.
 4. «Environment label» is the label that tells your services apart, usually `namespace`, `service_name` or `job`. Each project environment on this storage is an equality condition on it.
 5. Press «Check». Threadline queries the storage with the same request as the «Check» button in the storage row on the «Service settings» page.
@@ -57,13 +57,13 @@ Everything lives in the data folder, `~/.threadline` by default. The folder is c
 | File | What is in it |
 |---|---|
 | `threadline.yaml` | settings: written on the first start, the demo project and sign-in off |
-| `storages.json` | connected storages: addresses and **tokens**, permissions `0600` |
+| `storages.json` | connected storages: addresses, **tokens and passwords**, permissions `0600` |
 | `db/` | the embedded PGlite database: projects, catalog, settings |
 | `catalog/`, `logos/` | the demo project's starting catalog and logos |
 
-The token and password are kept only in `storages.json`. They never reach the browser, the page shows only «token set». They are not written to the log either.
+The token and password are kept only in `storages.json`. They never reach the browser, the page shows only «token set» or «username and password set». They are not written to the log either.
 
-To change a token, delete the storage on the page and connect it again with the same name. The environments on it work again.
+To change a token or password, delete the storage on the page and connect it again with the same name. The environments on it work again.
 
 Your own root certificate for Grafana or Loki is set with a Node variable: `NODE_EXTRA_CA_CERTS=/path/to/root-ca.pem pnpm local`. The proxy comes from `HTTPS_PROXY` and `NO_PROXY`.
 

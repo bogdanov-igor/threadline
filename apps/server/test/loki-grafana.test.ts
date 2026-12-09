@@ -1,10 +1,15 @@
+import { mkdtemp, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { connect, type AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BackendError, type ExploreQuery, type Filter } from '@threadline/core/backend';
 import { detectTerm, linkFilter, setRegional } from '@threadline/core/search';
-import type { ResolvedLoki } from '../src/config/load.ts';
+import { loadConfig, missingSecret, startIssues, type ResolvedLoki } from '../src/config/load.ts';
 import { LokiGrafanaBackend, MAX_EXPLORE_URL } from '../src/backends/loki-grafana.ts';
+import { Backends } from '../src/backends/registry.ts';
+import { ownSecrets, ownSecretScrubber } from '../src/search/own-secrets.ts';
 import { linesLogql } from '../src/backends/logql.ts';
 import { MockBackend } from '../src/backends/mock/index.ts';
 import { dispatcherFor, getJson } from '../src/backends/http.ts';
@@ -218,6 +223,100 @@ describe('Loki через новую Grafana: прокси только по uid
     const e = await code(backend.check(signal()));
     expect(e.code).toBe('not-found');
     expect(e.details).toContain('имя Loki');
+  });
+});
+
+describe('вход в Grafana логином и паролем', () => {
+  const PASSWORD = 'grafana-test-password-0123';
+  const USERNAME = 'threadline-viewer';
+  const BASIC = `Basic ${Buffer.from(`${USERNAME}:${PASSWORD}`).toString('base64')}`;
+
+  async function basicSetup(handler: Handler) {
+    const g = await fakeGrafana(handler);
+    servers.push(g);
+    const cfg: ResolvedLoki = {
+      type: 'loki-grafana',
+      url: g.url,
+      datasource: { name: 'Loki' },
+      usernameEnv: 'U',
+      passwordEnv: 'P',
+      username: USERNAME,
+      password: PASSWORD,
+      ca: undefined,
+      maxConcurrent: 4,
+      queueTimeoutSeconds: 10,
+      timeoutSeconds: 30,
+    };
+    return { g, backend: new LokiGrafanaBackend(cfg, { env: {} }) };
+  }
+
+  it('каждый запрос несёт Authorization: Basic с логином и паролем, токена нет', async () => {
+    const { g, backend } = await basicSetup(grafana85({ id: 7 }));
+    expect((await backend.check(signal())).labelNames).toEqual(['cluster', 'container', 'namespace']);
+    expect(g.requests.map((r) => new URL(r.url, 'http://x').pathname)).toEqual(['/api/datasources/id/Loki', '/api/datasources/proxy/7/loki/api/v1/labels']);
+    expect(g.requests.every((r) => r.headers.authorization === BASIC)).toBe(true);
+  });
+
+  it('пароль и заголовок base64 не попадают в текст ошибки', async () => {
+    const { backend } = await basicSetup((req, res) => {
+      res.writeHead(401, { 'content-type': 'text/plain' });
+      res.end(`invalid username or password, header: ${req.headers.authorization}, ${PASSWORD}`);
+    });
+    const e = await code(backend.check(signal()));
+    expect(e.code).toBe('unauthorized');
+    const text = JSON.stringify({ d: e.details, m: e.message });
+    expect(text).not.toContain(PASSWORD);
+    expect(text).not.toContain(BASIC.slice('Basic '.length));
+  });
+
+  const file = (url: string) => `
+auth: off
+defaults: { project: acme, environment: prod }
+backends:
+  grafana:
+    type: loki-grafana
+    url: ${url}
+    usernameEnv: THREADLINE_GRAFANA_USERNAME
+    passwordEnv: THREADLINE_GRAFANA_PASSWORD
+projects:
+  acme:
+    name: Acme
+    environments:
+      prod: { name: Прод, backend: grafana, selector: [{ label: namespace, op: '=', value: acme }] }
+`;
+  async function loaded(url: string, env: Record<string, string>) {
+    const dir = await mkdtemp(join(tmpdir(), 'threadline-grafana-basic-'));
+    await writeFile(join(dir, 'threadline.yaml'), file(url));
+    return loadConfig({ path: join(dir, 'threadline.yaml'), env });
+  }
+
+  it('логин и пароль из окружения доходят до Grafana; собственные секреты: пароль и заголовок base64', async () => {
+    const g = await fakeGrafana(grafana85({ id: 7 }));
+    servers.push(g);
+    const c = await loaded(g.url, { THREADLINE_GRAFANA_USERNAME: USERNAME, THREADLINE_GRAFANA_PASSWORD: PASSWORD });
+    expect(c.backends.grafana).toMatchObject({ username: USERNAME, password: PASSWORD });
+    expect('token' in c.backends.grafana!).toBe(false);
+    expect(missingSecret(c.backends.grafana!)).toBeUndefined();
+    const env = c.config.projects.acme!.environments.prod!;
+    expect(await new Backends(c).connection(env, { signal: signal() })).toMatchObject({ status: 'connected', backend: 'loki-grafana' });
+    expect(g.requests.length).toBeGreaterThan(0);
+    expect(g.requests.every((r) => r.headers.authorization === BASIC)).toBe(true);
+
+    const secrets = ownSecrets(c, {});
+    expect(secrets).toEqual(expect.arrayContaining([PASSWORD, BASIC.slice('Basic '.length)]));
+    expect(ownSecretScrubber(secrets)(`Authorization: ${BASIC}`)).toBe('Authorization: Basic ***');
+  });
+
+  it('нет переменной: среда «не настроена» и называет её; строгий запуск требует обе', async () => {
+    const half = await loaded('https://grafana.example', { THREADLINE_GRAFANA_USERNAME: USERNAME });
+    expect(missingSecret(half.backends.grafana!)).toBe('THREADLINE_GRAFANA_PASSWORD');
+    const env = half.config.projects.acme!.environments.prod!;
+    expect(await new Backends(half).connection(env, { signal: signal() })).toMatchObject({ status: 'not-configured', missingEnv: 'THREADLINE_GRAFANA_PASSWORD' });
+    const strict = { THREADLINE_STRICT_START: '1', THREADLINE_ALLOW_NO_LOGIN: '1', THREADLINE_DATABASE_URL: 'postgres://u:p@db.example:5432/t' };
+    expect(startIssues(half.config, strict).map((i) => i.path)).toEqual(['THREADLINE_GRAFANA_USERNAME', 'THREADLINE_GRAFANA_PASSWORD']);
+    expect(startIssues(half.config, { ...strict, THREADLINE_GRAFANA_USERNAME: USERNAME, THREADLINE_GRAFANA_PASSWORD: PASSWORD })).toEqual([]);
+    const none = await loaded('https://grafana.example', {});
+    expect(missingSecret(none.backends.grafana!)).toBe('THREADLINE_GRAFANA_USERNAME');
   });
 });
 

@@ -19,8 +19,8 @@ import { SHUTDOWN_TIMEOUT_ENV } from '../shutdown.ts';
 import { applyEnvOverlay, CA_FILE_ENV } from './env-overlay.ts';
 import { loadProjectLogos, type ProjectLogo } from './logo.ts';
 
-/** Loki через Grafana: токен сервисного аккаунта из tokenEnv. */
-export type ResolvedLoki = LokiGrafanaConfig & { token: string | undefined; ca: string | undefined };
+/** Loki через Grafana: токен сервисного аккаунта из tokenEnv или логин и пароль из usernameEnv и passwordEnv; переменной нет в настройке — нет и поля. */
+export type ResolvedLoki = LokiGrafanaConfig & { token?: string | undefined; username?: string | undefined; password?: string | undefined; ca: string | undefined };
 /** Loki напрямую: значения переменных tokenEnv или usernameEnv и passwordEnv; переменной нет в настройке — нет и поля. */
 export type ResolvedLokiDirect = LokiConfig & { token?: string | undefined; username?: string | undefined; password?: string | undefined; ca: string | undefined };
 export type ResolvedBackend = ResolvedLoki | ResolvedLokiDirect | MockConfig;
@@ -49,7 +49,7 @@ export const OIDC_CLIENT_SECRET_ENV = 'THREADLINE_OIDC_CLIENT_SECRET';
 export const SESSION_SECRET_ENV = 'THREADLINE_SESSION_SECRET';
 export const SESSION_SECRET_MIN = 32;
 export const DATABASE_URL_ENV = 'THREADLINE_DATABASE_URL';
-/** Строгий запуск: задан в образе. Обязательны адрес базы и токены хранилищ, развёрнутый экземпляр не запустится без них. */
+/** Строгий запуск: задан в образе. Обязательны адрес базы и учётные данные хранилищ, развёрнутый экземпляр не запустится без них. */
 export const STRICT_START_ENV = 'THREADLINE_STRICT_START';
 /** Запуск без входа только по явному разрешению: иначе забытые переменные дали бы всем права администратора. */
 export const ALLOW_NO_LOGIN_ENV = 'THREADLINE_ALLOW_NO_LOGIN';
@@ -143,10 +143,8 @@ export async function loadConfig(opts: LoadOptions = {}): Promise<ResolvedConfig
       ca = envCa;
       envCaUsed = true;
     }
-    backends[id] =
-      b.type === 'loki'
-        ? { ...b, ca, ...(b.tokenEnv ? { token: read(b.tokenEnv) } : {}), ...(b.usernameEnv ? { username: read(b.usernameEnv), password: read(b.passwordEnv) } : {}) }
-        : { ...b, token: read(b.tokenEnv), ca };
+    // У обоих типов вход одинаковый: токен Bearer или имя и пароль Basic.
+    backends[id] = { ...b, ca, ...(b.tokenEnv ? { token: read(b.tokenEnv) } : {}), ...(b.usernameEnv ? { username: read(b.usernameEnv), password: read(b.passwordEnv) } : {}) };
   }
   let authCa: string | undefined;
   const auth = result.config.auth;
@@ -239,16 +237,14 @@ export function readAuthSecrets(config: ResolvedConfig, env: Record<string, stri
 
 /** Переменные с учётными данными хранилища и что в каждой. У имитации и у Loki без входа их нет. */
 export function secretEnvs(b: BackendConfig): [name: string, what: string][] {
-  if (b.type === 'loki-grafana') return [[b.tokenEnv, 'токен']];
-  if (b.type !== 'loki') return [];
+  if (b.type === 'mock') return [];
   if (b.tokenEnv) return [[b.tokenEnv, 'токен']];
   return b.usernameEnv && b.passwordEnv ? [[b.usernameEnv, 'имя для входа'], [b.passwordEnv, 'пароль']] : [];
 }
 
 /** Имя переменной окружения, которой не хватает хранилищу, или undefined. */
 export function missingSecret(b: ResolvedBackend): string | undefined {
-  if (b.type === 'loki-grafana') return b.token ? undefined : b.tokenEnv;
-  if (b.type !== 'loki') return undefined;
+  if (b.type === 'mock') return undefined;
   if (b.tokenEnv) return b.token ? undefined : b.tokenEnv;
   if (b.usernameEnv && !b.username) return b.usernameEnv;
   if (b.passwordEnv && !b.password) return b.passwordEnv;

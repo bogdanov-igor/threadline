@@ -23,7 +23,7 @@ The server does not start without these variables. The image has strict start tu
 |---|---|---|
 | `THREADLINE_DATABASE_URL` | Secret | PostgreSQL address with the password |
 | `THREADLINE_GRAFANA_URL` | ConfigMap | Grafana address. It is not in the settings file |
-| `THREADLINE_GRAFANA_TOKEN` | Secret | Grafana token, Viewer role |
+| `THREADLINE_GRAFANA_TOKEN` | Secret | Grafana token, Viewer role. A Grafana user's username and password can replace it, see “Connecting log storage” |
 | `THREADLINE_PUBLIC_URL` | ConfigMap | the address of Threadline itself for the browser, without a path |
 | `THREADLINE_OIDC_ISSUER` | ConfigMap | issuer address of the OIDC provider, the realm address for Keycloak |
 | `THREADLINE_OIDC_CLIENT_ID` | ConfigMap | client ID at the provider |

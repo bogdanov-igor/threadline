@@ -1,5 +1,5 @@
 // Страница /admin/storages локального режима: своя Grafana или свой Loki. «Проверить» идёт в хранилище тем же check, что страница сервиса,
-// «Сохранить» пишет файл storages.json на этом компьютере и подключает хранилище без перезапуска. Токен обратно не приходит.
+// «Сохранить» пишет файл storages.json на этом компьютере и подключает хранилище без перезапуска. Токен и пароль обратно не приходят.
 import type { LocalStorageAuth, LocalStorageInfo, LocalStorageInput, ProbeResponse } from '@threadline/core';
 import { CircleAlert, CircleCheck, Loader2, RefreshCw, Save, ServerCrash, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -21,6 +21,8 @@ import { useLocalMode } from './slot.tsx';
 
 type Kind = 'loki-grafana' | 'loki';
 type DatasourceKind = 'name' | 'uid' | 'id';
+/** Вход в Grafana: токен сервисного аккаунта или логин и пароль пользователя. Без входа Grafana логи не отдаёт. */
+type GrafanaAuth = Exclude<LocalStorageAuth, 'none'>;
 
 export interface Draft {
   type: Kind;
@@ -31,12 +33,13 @@ export interface Draft {
   ds: string;
   tenant: string;
   auth: LocalStorageAuth;
+  grafanaAuth: GrafanaAuth;
   username: string;
   password: string;
   scopeLabel: string;
 }
 
-export const EMPTY: Draft = { type: 'loki-grafana', id: 'grafana', url: '', token: '', dsKind: 'name', ds: 'Loki', tenant: '', auth: 'none', username: '', password: '', scopeLabel: 'namespace' };
+export const EMPTY: Draft = { type: 'loki-grafana', id: 'grafana', url: '', token: '', dsKind: 'name', ds: 'Loki', tenant: '', auth: 'none', grafanaAuth: 'bearer', username: '', password: '', scopeLabel: 'namespace' };
 
 /** Тело запроса из формы: поля другого типа и другого входа не уходят. Чистая функция: её читает тест. */
 export function toInput(d: Draft): LocalStorageInput {
@@ -44,7 +47,7 @@ export function toInput(d: Draft): LocalStorageInput {
   if (d.type === 'loki-grafana') {
     const value = d.ds.trim();
     const datasource = d.dsKind === 'id' ? { id: Number(value) } : d.dsKind === 'uid' ? { uid: value } : { name: value };
-    return { ...base, datasource, token: d.token.trim() };
+    return { ...base, datasource, auth: d.grafanaAuth, ...(d.grafanaAuth === 'basic' ? { username: d.username.trim(), password: d.password } : { token: d.token.trim() }) };
   }
   return {
     ...base,
@@ -61,23 +64,23 @@ export function missingFields(d: Draft): string[] {
   if (!d.id.trim()) out.push('id');
   if (!d.url.trim()) out.push('url');
   if (!d.scopeLabel.trim()) out.push('scopeLabel');
-  if (d.type === 'loki-grafana') {
-    if (!d.token.trim()) out.push('token');
-    if (!d.ds.trim()) out.push('datasource');
-  } else if (d.auth === 'bearer' && !d.token.trim()) out.push('token');
-  else if (d.auth === 'basic') {
+  const auth = d.type === 'loki-grafana' ? d.grafanaAuth : d.auth;
+  if (auth === 'bearer' && !d.token.trim()) out.push('token');
+  if (auth === 'basic') {
     if (!d.username.trim()) out.push('username');
     if (!d.password) out.push('password');
   }
+  if (d.type === 'loki-grafana' && !d.ds.trim()) out.push('datasource');
   return out;
 }
 
-export type InvalidKey = 'id' | 'type' | 'grafanaUrl' | 'lokiUrl' | 'tenant' | 'auth' | 'grafanaToken' | 'bearer' | 'username' | 'password' | 'datasource' | 'scopeLabel' | 'other';
+export type InvalidKey = 'id' | 'type' | 'grafanaUrl' | 'lokiUrl' | 'tenant' | 'auth' | 'grafanaAuth' | 'grafanaToken' | 'bearer' | 'username' | 'password' | 'datasource' | 'scopeLabel' | 'other';
 
 /** Общий текст ошибки поля на языке интерфейса: по имени поля из ответа сервера и типу хранилища. */
 export function invalidKey(field: string, type: Kind): InvalidKey {
   if (field === 'url') return type === 'loki' ? 'lokiUrl' : 'grafanaUrl';
   if (field === 'token') return type === 'loki' ? 'bearer' : 'grafanaToken';
+  if (field === 'auth') return type === 'loki' ? 'auth' : 'grafanaAuth';
   const known: readonly string[] = ['id', 'type', 'tenant', 'auth', 'username', 'password', 'datasource', 'scopeLabel'];
   return known.includes(field) ? (field as InvalidKey) : 'other';
 }
@@ -188,9 +191,10 @@ interface CheckState {
   failed: boolean;
 }
 
-function StorageForm({ taken, onSaved }: { taken: string[]; onSaved: (id: string) => void }) {
+/** Форма подключения. initial — начальное заполнение: тест разметки открывает форму сразу с нужным входом. */
+export function StorageForm({ taken, onSaved, initial = EMPTY }: { taken: string[]; onSaved: (id: string) => void; initial?: Draft }) {
   const { t, i18n } = useTranslation();
-  const [d, setDraft] = useState<Draft>(EMPTY);
+  const [d, setDraft] = useState<Draft>(initial);
   const [idTouched, setIdTouched] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [check, setCheck] = useState<CheckState>({ pending: false, data: null, failed: false });
@@ -208,7 +212,7 @@ function StorageForm({ taken, onSaved }: { taken: string[]; onSaved: (id: string
     });
     if (key === 'id') setIdTouched(true);
     setErrors((e) => {
-      const { [key === 'ds' || key === 'dsKind' ? 'datasource' : key]: _drop, ...rest } = e;
+      const { [key === 'ds' || key === 'dsKind' ? 'datasource' : key === 'grafanaAuth' ? 'auth' : key]: _drop, ...rest } = e;
       return rest;
     });
     // Изменённая форма — уже другое подключение: прежний результат проверки к ней не относится.
@@ -296,9 +300,38 @@ function StorageForm({ taken, onSaved }: { taken: string[]; onSaved: (id: string
         </div>
         {grafana ? (
           <>
-            <Field label={t('local.form.token')} hint={t('local.form.tokenHint')} error={errors.token}>
-              {(p) => <Input {...p} name="token" type="password" autoComplete="off" spellCheck={false} value={d.token} onChange={(e) => set('token', e.target.value)} />}
-            </Field>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] leading-5 font-medium text-foreground">{t('local.form.grafanaAuth')}</span>
+              <Segmented
+                label={t('local.form.grafanaAuth')}
+                value={d.grafanaAuth}
+                onChange={(v) => set('grafanaAuth', v)}
+                options={[
+                  { value: 'bearer', label: t('local.form.grafanaAuthToken'), testId: 'local-grafana-auth-token' },
+                  { value: 'basic', label: t('local.form.grafanaAuthBasic'), testId: 'local-grafana-auth-basic' },
+                ]}
+              />
+              {errors.auth && <p className="text-[12px] leading-4 text-danger">{errors.auth}</p>}
+            </div>
+            {d.grafanaAuth === 'bearer' ? (
+              <Field label={t('local.form.token')} hint={t('local.form.tokenHint')} error={errors.token}>
+                {(p) => <Input {...p} name="token" type="password" autoComplete="off" spellCheck={false} value={d.token} onChange={(e) => set('token', e.target.value)} />}
+              </Field>
+            ) : (
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <div className="grid min-w-0 gap-4 md:grid-cols-2">
+                  <Field label={t('local.form.login')} error={errors.username}>
+                    {(p) => <Input {...p} name="username" autoComplete="off" spellCheck={false} value={d.username} onChange={(e) => set('username', e.target.value)} />}
+                  </Field>
+                  <Field label={t('local.form.password')} error={errors.password}>
+                    {(p) => <Input {...p} name="password" type="password" autoComplete="new-password" value={d.password} onChange={(e) => set('password', e.target.value)} />}
+                  </Field>
+                </div>
+                <p className="text-[12px] leading-4 text-muted-foreground" data-testid="local-grafana-basic-hint">
+                  {t('local.form.grafanaBasicHint')}
+                </p>
+              </div>
+            )}
             <div className="grid min-w-0 gap-4 md:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <span className="text-[13px] leading-5 font-medium text-foreground">{t('local.form.datasourceKind')}</span>
@@ -426,7 +459,7 @@ function StorageRow({ storage: s, onDeleted }: { storage: LocalStorageInfo; onDe
   const [confirm, setConfirm] = useState(false);
   const remove = useDeleteStorage();
   const kind = s.type === 'loki-grafana' ? 'Grafana · Loki' : 'Loki';
-  const auth = s.auth === 'basic' ? t('local.list.authBasic') : s.auth === 'bearer' ? t('local.list.authBearer') : t('local.list.authNone');
+  const auth = s.auth === 'basic' ? (s.type === 'loki-grafana' ? t('local.list.authLogin') : t('local.list.authBasic')) : s.auth === 'bearer' ? t('local.list.authBearer') : t('local.list.authNone');
   return (
     <li className="flex min-w-0 flex-col gap-2 border-t border-border px-5 py-3 first:border-t-0" data-testid="local-storage-row" data-storage={s.id}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1">

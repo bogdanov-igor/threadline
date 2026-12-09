@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import { openUserMenu, userMenu } from './helpers.ts';
 
 const TOKEN = 'e2e-local-token-0123456789';
+const PASSWORD = 'e2e-local-password-0123456789';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -62,6 +63,47 @@ test.describe('локальный режим', () => {
     await expect(page.getByTestId('local-storage-callout')).toHaveCount(0);
 
     await page.goto('/admin/storages');
+    await row.getByTestId('local-storage-delete').click();
+    await row.getByTestId('local-storage-delete-yes').click();
+    await expect(page.getByTestId('local-storages-empty')).toBeVisible();
+  });
+
+  test('Grafana: вход логином и паролем, подсказка, пароль скрыт и не возвращается', async ({ page }) => {
+    await page.goto('/admin/storages');
+    const form = page.getByTestId('local-storage-form');
+    // По умолчанию токен сервисного аккаунта.
+    await expect(form.getByTestId('local-grafana-auth-token')).toHaveAttribute('aria-pressed', 'true');
+    await expect(form.locator('input[name=token]')).toHaveAttribute('type', 'password');
+    await expect(form.getByTestId('local-grafana-basic-hint')).toHaveCount(0);
+
+    await form.getByTestId('local-grafana-auth-basic').click();
+    await expect(form.locator('input[name=token]')).toHaveCount(0);
+    await expect(form.getByTestId('local-grafana-basic-hint')).toContainText('auth.basic');
+    await expect(form.getByTestId('local-grafana-basic-hint')).toContainText('Viewer');
+    await form.getByLabel('Адрес Grafana').fill('http://127.0.0.1:9');
+    // Пустые логин и пароль: ошибки у полей без запроса.
+    await form.getByTestId('local-storage-check').click();
+    await expect(form.getByTestId('field-error')).toHaveCount(2);
+    await form.getByLabel('Логин', { exact: true }).fill('viewer');
+    await form.getByLabel('Пароль', { exact: true }).fill(PASSWORD);
+    await expect(form.getByLabel('Пароль', { exact: true })).toHaveAttribute('type', 'password');
+    await expect(form.getByTestId('field-error')).toHaveCount(0);
+
+    const checked = page.waitForRequest((r) => r.url().endsWith('/api/local/storages/check'));
+    await form.getByTestId('local-storage-check').click();
+    expect((await checked).postDataJSON()).toMatchObject({ type: 'loki-grafana', auth: 'basic', username: 'viewer', password: PASSWORD });
+    await expect(form.getByTestId('local-check-result')).toHaveAttribute('data-status', 'network');
+
+    const saved = page.waitForResponse((r) => r.url().endsWith('/api/local/storages') && r.request().method() === 'POST');
+    await form.getByTestId('local-storage-save').click();
+    const response = await saved;
+    expect(response.status()).toBe(201);
+    expect(await response.text()).not.toContain(PASSWORD);
+    const row = page.locator('[data-testid=local-storage-row][data-storage=grafana]');
+    await expect(row).toContainText('логин и пароль заданы');
+    await expect(page.locator('body')).not.toContainText(PASSWORD);
+
+    // Хранилище убирается: следующий тест ждёт призыв на стартовой странице.
     await row.getByTestId('local-storage-delete').click();
     await row.getByTestId('local-storage-delete-yes').click();
     await expect(page.getByTestId('local-storages-empty')).toBeVisible();
