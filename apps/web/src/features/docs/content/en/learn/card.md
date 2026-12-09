@@ -26,4 +26,4 @@
 
 You see all requests for this card in the chosen period, and you know where in the request its number appears.
 
-The number is masked on the screen. After a page reload you need to enter it again. If there are too many requests, narrow the period.
+The number is masked on the screen. After a page reload you need to enter it again. If there are more than 200 requests, the list shows the newest 200; narrow the period to see the rest.

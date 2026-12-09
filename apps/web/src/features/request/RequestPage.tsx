@@ -1,4 +1,4 @@
-import { buildTrace, decisiveReason, type OperationKey, type RequestDetail, type RequestStatus, type RequestSummary, type SearchState, type Trace, type ViewRecord } from '@threadline/core/search';
+import { buildTrace, decisiveReason, type OperationKey, type RequestDetail, type RequestSummary, type SearchState, type Trace, type ViewRecord } from '@threadline/core/search';
 import { buildFlowGraph, logsByStep, recordError, stepGroups, stepOrder, type OperationView } from '@threadline/core/flow';
 import { anyDetailBlock, blockVisible, shownTab, visibleTabs, type RequestTab } from '@threadline/core/view';
 import { ArrowLeft, ChevronDown, CircleCheck, CircleX, Ellipsis, Info, PanelRightOpen, RotateCcw, Search, ServerCrash, Unlink } from 'lucide-react';

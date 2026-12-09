@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="version 0.3.4">
+  <img src="docs/assets/badges/version.svg" alt="version 0.3.5">
   <img src="docs/assets/badges/license.svg" alt="licence: PolyForm Noncommercial">
   <img src="docs/assets/badges/logs.svg" alt="logs from Loki, directly or through Grafana">
   <img src="docs/assets/badges/ui.svg" alt="interface in Russian and English">
@@ -359,12 +359,14 @@ How the parts connect and what is stored where:
 ![How a search runs: a pasted value, every spelling of it, a first pass that counts requests by the hour, a second pass that reads their records, stitching by correlation_id, names and outcomes from the catalog, masks on the server for the role, and the flow in the browser](docs/assets/how-it-works.svg)
 
 The first pass counts which requests contain your value, in one-hour chunks,
-newest first, without reading a single line; past 200 requests it stops and
-asks you to narrow the search. The second pass fetches every record of those
-requests, including the ones where the value never appears, plus five minutes
+newest first, without reading a single line; past 200 requests it keeps the
+newest 200 and says how many there are in all. The second pass fetches every
+record of those requests, including the ones where the value never appears, plus five minutes
 on each side. The server parses the records, groups them into requests, names
 what the catalog knows, decides each request's status and reason, applies the
-masks and only then answers the browser.
+masks and only then answers the browser. Identical requests in a row, such as
+a client polling a status every second, collapse into one row you can expand;
+a failure always breaks the run.
 
 Loki is treated gently: at most 4 requests to one storage at a time, identical
 requests at the same moment go once, the same search within 60 seconds comes
