@@ -20,7 +20,7 @@ import type { Tree } from './menu.ts';
 import { ReadingSnapshot, useActiveSection, useReadingPosition, useScrolledPast } from './reading.ts';
 import { cardTargets, repeats } from './rehype-docs.ts';
 import { GROUP_ICONS, groupOf, placeOf, rememberPage, sectionKey } from './sections.ts';
-import { DOCS_GRID, DOCS_MAIN, DOCS_SIDEBAR, DOCS_TOC } from './slot.tsx';
+import { DOCS_BAR, DOCS_GRID, DOCS_MAIN, DOCS_SIDEBAR, DOCS_TEXT, DOCS_TOC } from './slot.tsx';
 import './docs.css';
 
 const HOME_TREES: readonly Tree[] = ['docs', 'learn'];
@@ -253,7 +253,7 @@ function Article({ tree, id, page, groups, pages, headings, toc, tocIds, active,
         </aside>
         <div className={DOCS_MAIN}>
           {/* Полоса над текстом уже 1280: кнопка меню уже 1024 и «На странице». Закреплена под шапкой, высота 48 (--docs-top). */}
-          <div data-docs-bar className="sticky top-14 z-20 -mx-[var(--page-gutter)] flex h-12 items-center gap-3 border-b border-border bg-background/90 px-[var(--page-gutter)] backdrop-blur-md lg:-mx-10 lg:px-10 xl:hidden" data-testid="docs-bar">
+          <div data-docs-bar className={cn(DOCS_BAR, 'sticky top-14 z-20 flex items-center gap-3 bg-background/90 backdrop-blur-md')} data-testid="docs-bar">
             <Drawer tree={tree} groups={groups} current={id} language={language} />
             <span className="h-5 w-px shrink-0 bg-border lg:hidden" aria-hidden />
             <span aria-hidden={!titleGone} className={cn('min-w-0 flex-1 truncate text-[13.5px] font-medium text-foreground-2 transition-opacity duration-150 max-sm:hidden', !titleGone && 'opacity-0')} data-testid="docs-bar-title">
@@ -261,7 +261,7 @@ function Article({ tree, id, page, groups, pages, headings, toc, tocIds, active,
             </span>
             {withToc && <TocMenu entries={toc} active={active} onPick={pin} />}
           </div>
-          <article lang={page.language} className="mx-auto w-full max-w-[768px] pt-8 lg:pt-10" data-testid="docs-text">
+          <article lang={page.language} className={DOCS_TEXT} data-testid="docs-text">
             <header className="mb-4" data-testid="docs-header">
               <div className="flex min-h-8 items-center gap-3">
                 <Breadcrumb tree={tree} page={id} pages={pages} />

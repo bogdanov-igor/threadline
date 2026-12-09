@@ -81,7 +81,7 @@ export const RecordItem = memo(function RecordItem({ record: r, timeZone, mode, 
       data-error={isError || undefined}
       className={cn(
         'hover-reveal-group scroll-mt-32',
-        isError && (declined ? 'shadow-[inset_3px_0_0_var(--color-warning)]' : 'shadow-[inset_3px_0_0_var(--color-danger)]'),
+        isError && (declined ? 'shadow-[inset_3px_0_0_var(--color-warning-fill)]' : 'shadow-[inset_3px_0_0_var(--color-danger)]'),
         highlighted && 'bg-accent/60',
       )}
     >

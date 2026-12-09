@@ -34,8 +34,12 @@
   --danger: #b42318;
   --danger-bg: #fdecea;
   --danger-line: rgb(180 35 24 / 0.22);
-  --warning: #9a4a0b;
-  --warning-bg: #fdf0e3;
+  /* Отказ и предупреждение: янтарь, а не оранжевый — от красного сбоя отличается оттенком. Текст и значки — --warning (6,5:1 на фоне,
+     6:1 на --warning-bg), полосы, точки и клетки — --warning-fill (белая подпись на полосе 4,7:1), рамки — --warning-line. */
+  --warning: #8a4f0d;
+  --warning-bg: #fbf4e8;
+  --warning-fill: #a3661b;
+  --warning-line: rgb(138 79 13 / 0.24);
   --hit-bg: #ffd84d;
   --hit-fg: #0b1b33;
   --bg-sub: #f6f8fb;
@@ -64,9 +68,10 @@
   --tooltip-line: transparent;
   /* Одно поле страницы: 16px уже 1024, шире 24px. Его же берёт шапка, поэтому края совпадают. */
   --page-gutter: 16px;
-  /* Колонка страниц с содержанием (components/shell/Page.tsx): обычная и у страниц-форм. Поле страницы снаружи колонки. */
+  /* Колонка страниц с содержанием (components/shell/Page.tsx), узкое содержимое у её левого края и боковое меню. Поле страницы снаружи колонки. */
   --page-max: 1280px;
   --page-narrow: 880px;
+  --page-side: 256px;
 }
 
 @media (min-width: 1024px) {
@@ -96,8 +101,12 @@
   --danger: #ff7b72;
   --danger-bg: #2a1517;
   --danger-line: rgb(255 123 114 / 0.28);
-  --warning: #f5a65b;
-  --warning-bg: #2a2014;
+  /* Приглушённый янтарь: яркий оранжевый на тёмном фоне резал глаз. Текст 8:1 на фоне и 7:1 на --warning-bg; полосы и точки
+     темнее текста и не светятся (5:1 к фону, тёмная подпись на полосе 5,4:1). */
+  --warning: #cfa668;
+  --warning-bg: #241e16;
+  --warning-fill: #a88148;
+  --warning-line: rgb(207 166 104 / 0.3);
   --hit-bg: #ffe58a;
   --hit-fg: #00122f;
   --bg-sub: #1a1d22;
@@ -150,6 +159,8 @@
   --color-danger-line: var(--danger-line);
   --color-warning: var(--warning);
   --color-warning-bg: var(--warning-bg);
+  --color-warning-fill: var(--warning-fill);
+  --color-warning-line: var(--warning-line);
   --color-sub: var(--bg-sub);
   --color-sunk: var(--bg-sunk);
   --color-code: var(--code);
@@ -188,11 +199,13 @@
   html:has(.sticky :focus) {
     scroll-padding-top: 0;
   }
-  /* Документация: место под полосу прокрутки занято всегда, короткая страница не сдвигает колонки и шапку. Окно поверх страницы это место не удваивает: блокировка прокрутки Radix иначе добавила бы поле справа. */
-  html:has([data-docs-shell]) {
+  /* Страницы с содержанием (components/shell/Page.tsx) и документация: место под полосу прокрутки занято всегда, короткая и длинная
+     страница стоят на одной колонке. У страниц в размер окна и у экранов состояния места нет, как и полосы. Окно поверх страницы
+     это место не удваивает: блокировка прокрутки Radix иначе добавила бы поле справа. */
+  html:has([data-content-page], [data-docs-shell]) {
     scrollbar-gutter: stable;
   }
-  html:has([data-docs-shell]) body[data-scroll-locked] {
+  html:has([data-content-page], [data-docs-shell]) body[data-scroll-locked] {
     margin-right: 0 !important;
   }
   body {

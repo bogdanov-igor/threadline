@@ -26,7 +26,7 @@ export function toneOf(status: IndicatorStatus): Tone {
 export const TONE_CLASSES: Record<Tone, { dot: string }> = {
   success: { dot: 'bg-success' },
   demo: { dot: 'bg-primary' },
-  warning: { dot: 'bg-warning' },
+  warning: { dot: 'bg-warning-fill' },
   danger: { dot: 'bg-danger' },
   neutral: { dot: 'bg-muted-foreground' },
 };

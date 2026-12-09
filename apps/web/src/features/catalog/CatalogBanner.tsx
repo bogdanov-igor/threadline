@@ -37,7 +37,7 @@ export function CatalogBanner({ timeZone, className }: { timeZone: string; class
   const at = state.data?.loadedAt ?? null;
   const time = at !== null ? (formatDateTime(at, timeZone).split(' ')[1] ?? '').slice(0, 5) : '';
   return (
-    <div role="status" data-testid="catalog-banner" data-kind={kind} className={cn('flex min-w-0 items-center gap-2 border-t border-warning/25 bg-warning-bg px-4 py-1.5 text-[12.5px] leading-5 text-warning lg:px-6 2xl:px-8', className)}>
+    <div role="status" data-testid="catalog-banner" data-kind={kind} className={cn('flex min-w-0 items-center gap-2 border-t border-warning-line bg-warning-bg px-4 py-1.5 text-[12.5px] leading-5 text-warning lg:px-6 2xl:px-8', className)}>
       <DatabaseZap className="size-4 shrink-0" aria-hidden />
       <span className="min-w-0 truncate">{kind === 'stale' ? t('catalog.banner.stale', { time }) : t('catalog.banner.unavailable')}</span>
     </div>

@@ -3,6 +3,7 @@ import { AlertTriangle, CircleAlert, Info, MoreHorizontal, type LucideIcon } fro
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PAGE_FRAME } from '@/components/shell/Page.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { Card } from '@/components/ui/card.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu.tsx';
@@ -168,13 +169,13 @@ export function FormSection({ title, children, className }: { title: string; chi
 // ---------- Раздел зоны «Проект» ----------
 
 /**
- * Зона целиком — колонка страниц с содержанием (components/shell/Page.tsx): боковое меню начинается у её левого края, раздел кончается у правого.
- * Пока окно не шире колонки с полями (1328), справа у раздела поле страницы, как раньше.
+ * Зона целиком — общая колонка страниц с содержанием вместе с полем (PAGE_FRAME из components/shell/Page.tsx): боковое меню
+ * начинается у её левого края, раздел кончается у правого, как у остальных страниц на любой ширине окна.
  */
-export const ZONE_FRAME = 'mx-auto w-full max-w-[var(--page-max)]';
+export const ZONE_FRAME = PAGE_FRAME;
 
-/** Содержимое раздела: одно поле страницы справа, слева больше от бокового меню, высота окна, чтобы подвал стоял внизу. */
-export const ZONE_PAGE = 'flex min-w-0 flex-1 flex-col gap-4 pt-5 pb-6 pr-[var(--page-gutter)] pl-[var(--page-gutter)] min-[1280px]:pl-8 min-[1328px]:pr-0';
+/** Содержимое раздела: от бокового меню на 32px, как текст документации; высота окна, чтобы подвал стоял внизу. Поле страницы даёт ZONE_FRAME. */
+export const ZONE_PAGE = 'flex min-w-0 flex-1 flex-col gap-4 pt-5 pb-6 lg:pt-6 min-[1280px]:pl-8';
 
 /** Заголовок раздела: слева название и подпись, справа действия. Длинное название обрезается, действия не уезжают. */
 export function ZoneHead({ title, titleText, titleExtra, subtitle, subtitleText, actions, testId }: { title: ReactNode; titleText?: string; titleExtra?: ReactNode; subtitle?: ReactNode; subtitleText?: string; actions?: ReactNode; testId?: string }) {
@@ -201,7 +202,7 @@ export function ZoneHead({ title, titleText, titleExtra, subtitle, subtitleText,
 /** Подвал раздела настроек: прилипает к низу окна, линия идёт на всю ширину содержимого. */
 export function ZoneFooter({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
-    <div className="sticky bottom-0 z-10 -mr-[var(--page-gutter)] -mb-6 -ml-[var(--page-gutter)] mt-auto flex min-h-[57px] flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-background px-[var(--page-gutter)] py-3 min-[1280px]:-ml-8 min-[1280px]:pl-8 min-[1328px]:-mr-0 min-[1328px]:pr-0" data-testid={testId}>
+    <div className="sticky bottom-0 z-10 -mx-[var(--page-gutter)] -mb-6 mt-auto flex min-h-[57px] flex-wrap items-center gap-x-3 gap-y-2 border-t border-border bg-background px-[var(--page-gutter)] py-3 min-[1280px]:-mr-0 min-[1280px]:-ml-8 min-[1280px]:pr-0 min-[1280px]:pl-8" data-testid={testId}>
       {children}
     </div>
   );
@@ -306,7 +307,7 @@ export function Cell({ text, className, children, testId }: { text?: string; cla
 // ---------- Сообщения ----------
 
 const NOTICE_TONE = {
-  warning: { box: 'border-warning/30 bg-warning-bg text-warning', icon: AlertTriangle },
+  warning: { box: 'border-warning-line bg-warning-bg text-warning', icon: AlertTriangle },
   danger: { box: 'border-danger/25 bg-danger-bg text-danger', icon: CircleAlert },
   neutral: { box: 'border-border bg-muted/60 text-foreground', icon: Info },
 } as const;

@@ -72,13 +72,13 @@ const LINE: Record<LineTone, string> = {
 const CELL: Record<FlowTone, string> = {
   success: 'bg-success',
   error: 'bg-danger',
-  warning: 'bg-warning',
+  warning: 'bg-warning-fill',
   pending: 'bg-input',
   none: 'bg-input',
 };
 
 /** Клетка неудачной попытки: красная — только решающая, отказ и другая неудача жёлтые, повтор серый. */
-const CELL_LOOK: Record<FailureLook, string> = { danger: 'bg-danger', decline: 'bg-warning', minor: 'bg-warning/60', retry: 'bg-muted-foreground/45' };
+const CELL_LOOK: Record<FailureLook, string> = { danger: 'bg-danger', decline: 'bg-warning-fill', minor: 'bg-warning-fill/60', retry: 'bg-muted-foreground/45' };
 
 /** Штриховка шага без ответа: красная у решающего сбоя, серая у ожидания, повтора и другой неудачи. */
 const hatchOf = (o: FlowViewNode['outcome']) => `repeating-linear-gradient(135deg,var(${failureLook(o) === 'danger' ? '--hatch-err' : '--hatch-neu'}) 0 6px,transparent 6px 12px)`;
@@ -129,7 +129,7 @@ function TimeBar({ node }: { node: FlowViewNode }) {
   const left = whole ? 0 : Math.min(100, node.startShare * 100);
   const width = whole ? 100 : none ? 100 - left : Math.min(100 - left, node.share * 100);
   const look = failureLook(node.outcome);
-  const fill = look === 'danger' ? 'bg-danger' : look === 'decline' || look === 'minor' ? 'bg-warning' : 'bg-muted-foreground';
+  const fill = look === 'danger' ? 'bg-danger' : look === 'decline' || look === 'minor' ? 'bg-warning-fill' : 'bg-muted-foreground';
   return (
     <span aria-hidden data-testid="node-time" className="absolute right-3 bottom-1.5 left-3 h-[3px] rounded-[2px] bg-border">
       <span

@@ -118,7 +118,7 @@ export function EnvironmentRow({ open, onToggle, ...props }: EnvProps & { open: 
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
         <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-w-0 flex-1 basis-64 items-center gap-2.5 text-left" data-testid="env-toggle">
           <ChevronRight className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} aria-hidden />
-          <span className={cn('size-2 shrink-0 rounded-full', view === null ? 'bg-muted-foreground/40' : view.tone === 'success' ? 'bg-success' : view.tone === 'danger' ? 'bg-danger' : 'bg-warning')} aria-hidden />
+          <span className={cn('size-2 shrink-0 rounded-full', view === null ? 'bg-muted-foreground/40' : view.tone === 'success' ? 'bg-success' : view.tone === 'danger' ? 'bg-danger' : 'bg-warning-fill')} aria-hidden />
           <span className="min-w-0 truncate text-section font-semibold text-heading" title={env.name}>
             {env.name || t('projects.env.untitled')}
           </span>

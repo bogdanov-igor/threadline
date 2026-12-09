@@ -75,7 +75,7 @@ function ListBody({ data }: { data: ProjectSettingsResponse }) {
   const current = data.projects.some((p) => p.id === last && p.hidden === null) ? last : data.defaults.project;
 
   return (
-    <ContentPage className="flex flex-col gap-3.5">
+    <ContentPage className="flex flex-col gap-3.5" data-testid="projects-page">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-title font-semibold text-heading">{t('projects.list.title')}</h1>
@@ -175,7 +175,7 @@ function ProjectRow({ project: p, current }: { project: ProjectSetting; current:
         <div className="flex min-w-0 flex-wrap items-center gap-1" title={envs}>
           {p.environments.slice(0, SHOWN_ENVS).map((e) => (
             <Chip key={e.id} className={cn(MARK, 'min-w-0')}>
-              {(e.missingStore || e.outOfScope) && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning" />}
+              {(e.missingStore || e.outOfScope) && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning-fill" />}
               <span className="min-w-0 truncate">{e.name}</span>
             </Chip>
           ))}
