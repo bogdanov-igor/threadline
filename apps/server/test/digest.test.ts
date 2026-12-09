@@ -131,7 +131,7 @@ describe('сводка демо-среды', () => {
     expect(day.period).toMatchObject({ preset: '24h', toMs: ANCHOR + 1000, fromMs: ANCHOR + 1000 - 24 * 60 * MIN, retentionDays: null });
   });
 
-  it('методы систем из справочника, сбои с заголовками правил, «ответа нет» у проверки мошенничества', () => {
+  it('методы систем из справочника, сбои с заголовками правил, отказы отдельно, «ответа нет» у проверки мошенничества', () => {
     const card = rowOf(day, 'Card processor', 'Card number by token')!;
     expect(card.failures).toBeGreaterThan(0);
     expect(card.total).toBeGreaterThan(card.failures);
@@ -142,8 +142,10 @@ describe('сводка демо-среды', () => {
     const fraud = rowOf(day, 'Fraud check', 'Risk assessment')!;
     expect(fraud.counts.error).toBeGreaterThan(0);
     expect(fraud.errors.map((e) => e.kind)).toContain('no-response');
+    // «Not enough money» в демо — отказ: он в счётчике отказов, а не среди сбоев и их причин.
     const ledger = rowOf(day, 'Payment core', 'Payment charge')!;
-    expect(ledger.errors.map((e) => e.title)).toContain("Not enough money in the customer's account");
+    expect(ledger.counts.decline).toBeGreaterThan(0);
+    expect(ledger.errors.map((e) => e.title)).not.toContain("Not enough money in the customer's account");
     // Порядок — по сбоям.
     const failures = day.rows.map((x) => x.failures);
     expect(failures).toEqual([...failures].sort((a, b) => b - a));
