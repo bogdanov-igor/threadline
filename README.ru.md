@@ -19,6 +19,14 @@
   Есть и приложение для macOS, подписанное и заверенное Apple: <a href="https://github.com/bogdanov-igor/threadline-desktop">threadline-desktop</a>
 </p>
 
+<p align="center">
+  <a href="https://threadline-9sf.pages.dev/#video"><img src="docs/assets/demo-loop.ru.webp" alt="Номер карты из обращения вводят в строку поиска Threadline, и он сразу становится маской. Найдено три запроса; запрос со сбоем открывается с причиной сверху: система Card processor ответила Card not found at the processor на шаге 3 из 3." width="100%"></a>
+</p>
+
+<p align="center">
+  Весь путь за 1:22, от обращения в поддержку до сводки: <a href="https://threadline-9sf.pages.dev/#video">видео на сайте</a> (без звука, подписи в кадре)
+</p>
+
 ---
 
 Threadline — просмотрщик логов, который отвечает на один вопрос: что случилось

@@ -19,6 +19,14 @@
   Also as a desktop app for macOS, signed and notarized: <a href="https://github.com/bogdanov-igor/threadline-desktop">threadline-desktop</a>
 </p>
 
+<p align="center">
+  <a href="https://threadline-9sf.pages.dev/en/#video"><img src="docs/assets/demo-loop.webp" alt="A card number from a support ticket goes into the Threadline search box and turns into a mask. Three requests are found; the failed one opens with the reason on top: system Card processor responded Card not found at the processor at step 3 of 3." width="100%"></a>
+</p>
+
+<p align="center">
+  The whole flow in 1:22, from a support ticket to the Summary page: <a href="https://threadline-9sf.pages.dev/en/#video">watch the video</a> (no sound, captions in the picture)
+</p>
+
 ---
 
 Threadline is a log viewer for one question: what happened to this request.
