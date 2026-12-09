@@ -186,6 +186,13 @@ no restart. Then create a project and an environment on the project pages.
 - Your own root certificate: `NODE_EXTRA_CA_CERTS=/path/root-ca.pem pnpm local`.
   Proxy: `HTTPS_PROXY`, `NO_PROXY`.
 
+**Desktop app.** No Node.js at hand? The same local mode comes as an app with
+its own window: [threadline-desktop](https://github.com/bogdanov-igor/threadline-desktop),
+macOS first, Windows and Linux next. It is for a trial and for developers, not
+for a support team: masks and roles are off in it, so card numbers and secrets
+show as they are. Only that build can switch masks off; a server cannot do it
+through its configuration, variables or command line.
+
 ## Who sees what
 
 Roles come from your OIDC provider; Threadline keeps no users. Of several

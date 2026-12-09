@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { EXAMPLE_LANGUAGES, EXAMPLE_LIMITS, type ExampleLabel, type SearchExample } from '../api.ts';
 import type { ConfigIssue } from './index.ts';
 import { PERIOD_PRESETS, type PeriodPreset } from '../search/api.ts';
-import { maskText } from '../search/masking.ts';
+import { maskText } from '../search/mask-gate.ts';
 import { MAX_TERM_LENGTH, MAX_TERMS, MIN_LONG_TERM_LENGTH, MIN_TERM_LENGTH, detectTerm } from '../search/terms.ts';
 
 export const EXAMPLE_PERIODS = Object.keys(PERIOD_PRESETS) as [PeriodPreset, ...PeriodPreset[]];

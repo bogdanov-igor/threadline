@@ -1,6 +1,6 @@
 // Факты потока для операции и ключи операции запроса — из записей с разметкой справочника, на сервере, до маскирования.
 import type { ViewRecord } from '../search/api.ts';
-import { maskText } from '../search/masking.ts';
+import { maskText } from '../search/mask-gate.ts';
 import { catalogOf, idKey, markupFailure, shortId, type FlowCatalogMarkup } from './catalog.ts';
 import { hostOf, plainSystem, uriParts } from '../catalog/host.ts';
 import { strictPathTemplate } from '../catalog/path.ts';

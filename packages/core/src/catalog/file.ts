@@ -2,7 +2,7 @@
 // Разбор YAML — на сервере; здесь — уже разобранный объект.
 
 import { z } from 'zod';
-import { maskText } from '../search/masking.ts';
+import { maskText } from '../search/mask-gate.ts';
 import { MASK_KIND_CODES, MASK_KINDS, type MaskKind } from '../search/mask-kinds.ts';
 import { maskingKeyIssues, MAX_MASKING_KEYS } from '../search/mask-fields.ts';
 import { compileMasking, type MaskingRowLike } from '../search/mask-pass.ts';

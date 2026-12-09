@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { LOGO_MAX_BYTES, PROJECT_LIMITS, RESERVED_PROJECT_IDS } from '../api.ts';
 import { BUILTIN_FORMAT } from '../profile/builtin.ts';
 import { isMissingField, REQUIRED_FIELD } from '../required-field.ts';
-import { maskText } from '../search/masking.ts';
+import { maskText } from '../search/mask-gate.ts';
 import { isValidTimeZone } from '../time.ts';
 import { checkExamples, exampleSchema, normalizeExamples, normalizeLabel } from './examples.ts';
 import {
