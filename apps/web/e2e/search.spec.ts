@@ -109,7 +109,7 @@ test.describe('поиск: панель', () => {
     expect(await rows(page).count()).toBeGreaterThan(3);
   });
 
-  test('пример с телефоном в местной записи: все написания найдены, ошибок нет — чипы «Сбои» и «Отказы» недоступны', async ({ page }) => {
+  test('пример с телефоном в местной записи: все написания найдены, сбоев нет — чипы «Сбои» и «Отказы» недоступны', async ({ page }) => {
     await page.goto('/pay/demo');
     await exampleCards(page).filter({ hasText: 'Phone number in national format' }).click();
     await waitDone(page);
@@ -117,7 +117,7 @@ test.describe('поиск: панель', () => {
     await expect(rows(page)).toHaveCount(MOCK_PHONE.spellings.length);
     await expect(page.getByTestId('status-filter-error')).toBeDisabled();
     await expect(page.getByTestId('status-filter-decline')).toBeDisabled();
-    await expect(page.getByTestId('results-summary')).toContainText('ошибок нет');
+    await expect(page.getByTestId('results-summary')).toContainText('сбоев нет');
   });
 
   test('английский интерфейс: подписи примеров по-английски, щелчок ищет то же', async ({ page }) => {

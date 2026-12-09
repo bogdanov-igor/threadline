@@ -218,7 +218,7 @@ test.describe('переключатель', () => {
       return route.fulfill({ response: res, json: body });
     });
     await search(page, 'pay.example');
-    await expect(page.getByTestId('results-summary')).toContainText('ошибок нет');
+    await expect(page.getByTestId('results-summary')).toContainText('сбоев нет');
     await expect(page.getByTestId('status-filter-decline')).toBeVisible();
     const row = page.getByRole('tab', { name: 'Запросы' }).locator('xpath=ancestor::div[contains(@class,"h-10")][1]');
     const r = await box(row);

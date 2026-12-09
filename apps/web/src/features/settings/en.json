@@ -11,7 +11,7 @@
       "lifetimeDays": {
         "label": "Short link lifetime",
         "hint": "A whole number from {{min}} to {{max}}. Shortening applies to existing links at once, lengthening only to new ones.",
-        "shorten": "The lifetime goes down from {{from}} to {{to}}: links older than {{to}} days stop opening and are deleted at the next cleanup.",
+        "shorten": "The lifetime goes down from {{from}} to {{to}}: links past the new lifetime stop opening and are deleted at the next cleanup.",
         "invalid": "Enter a whole number from {{min}} to {{max}}."
       }
     },

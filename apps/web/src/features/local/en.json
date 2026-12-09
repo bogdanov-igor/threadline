@@ -63,7 +63,7 @@
       "grafanaAuth": "Choose how to sign in to Grafana",
       "grafanaToken": "A Grafana service account token with the Viewer role: printable characters without spaces",
       "bearer": "A Bearer token: printable characters without spaces",
-      "username": "A name up to 256 characters, without a colon",
+      "username": "Up to 256 characters, without a colon",
       "password": "A password up to 1024 characters, without control characters",
       "datasource": "A Loki data source: a name, a uid or a numeric id",
       "scopeLabel": "A label name: Latin letters, digits and underscores, not starting with a digit",

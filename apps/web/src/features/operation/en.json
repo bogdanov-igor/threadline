@@ -15,8 +15,8 @@
     "claimed": "per callback, the logs do not confirm processing",
     "partial": "based on incomplete data",
     "pendingHint": "The operation is still running: click “Refresh” later.",
-    "errors_one": "{{count}} request with errors",
-    "errors_other": "{{count}} requests with errors",
+    "errors_one": "{{count}} request failed",
+    "errors_other": "{{count}} requests failed",
     "searching": "Searching…"
   },
   "trail": {
@@ -49,10 +49,10 @@
     "noStatus": "status is not logged",
     "callbackEarly": "callback before the creation response",
     "group": "×{{count}}",
-    "failed": "with errors: {{count}}",
+    "failed": "failed: {{count}}",
     "expand": "Show group requests: {{title}}",
     "collapse": "Collapse group requests: {{title}}",
-    "exchangeOk": "exchange without errors",
+    "exchangeOk": "exchange without failures",
     "open": "Show request steps: {{title}}",
     "close": "Hide request steps: {{title}}"
   },
@@ -133,7 +133,7 @@
   },
   "summary": {
     "title": "What happened",
-    "loading": "Looking for the error reason…",
+    "loading": "Looking for the cause…",
     "lead": {
       "failure": "Operation “{{name}}” did not go through.",
       "claimed": "Operation “{{name}}” went through only according to the callback.",
@@ -144,11 +144,11 @@
     },
     "at": "request {{index}} of {{total}}",
     "step": "Step “{{step}}” in",
-    "noStep": "Error in",
+    "noStep": "Problem in",
     "details": "Details in",
     "status": "Status “{{status}}” in",
     "statusOnly": "Status “{{status}}”",
-    "calm": "Requests with errors: {{count}}, the first error is in",
+    "calm": "Failed requests: {{count}}, the first one is in",
     "sharedNote": "the reason may belong to another one"
   },
   "strip": {

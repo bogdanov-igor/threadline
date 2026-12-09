@@ -104,7 +104,8 @@ function whatTitle(m: BusinessModel, t: TFunction): string {
     return m.failed?.system ? t('business.what.noAnswer', { system: m.failed.system }) : t('business.what.noAnswerAny');
   }
   if (step) return t('business.what.failed', { step });
-  return m.reason?.message ?? t('business.what.error');
+  // Без шага и слов причины: у отказа строка самого запроса жёлтая, и «сбой» был бы неправдой.
+  return m.reason?.message ?? t(m.failed?.tone === 'decline' ? 'business.what.declined' : 'business.what.error');
 }
 
 /** Что передать фразе о запросе: что делал запрос, чем кончился, переход к шагу. */
