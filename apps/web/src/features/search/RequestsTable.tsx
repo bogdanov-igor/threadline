@@ -201,7 +201,7 @@ function TableFrame({ children, frameRef }: { children: ReactNode; frameRef?: Re
       ref={frameRef}
       style={vars}
       data-testid="requests-frame"
-      className={cn('min-h-0 overflow-hidden rounded-[var(--radius-card)] border border-border bg-card work:overflow-y-auto work:scroll-pt-9', FRAME_GRID)}
+      className={cn('relative min-h-0 overflow-hidden rounded-[var(--radius-card)] border border-border bg-card work:overflow-y-auto work:scroll-pt-9', FRAME_GRID)}
     >
       <div aria-hidden className={cn(ROW, SUB, HEAD_H, 'items-center border-b border-border bg-sub text-[12px] font-semibold text-muted-foreground xl:sticky xl:top-0 xl:z-[2] xl:[grid-row:1] xl:self-start')}>
         <div className={cn('grid gap-x-3 pl-5 xl:gap-x-4', endPad, HEAD_COLS)}>

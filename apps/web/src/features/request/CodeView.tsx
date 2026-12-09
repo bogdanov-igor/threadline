@@ -178,7 +178,7 @@ export function CodeBody({ code, empty, wrap, active, fill = false, className }:
       <pre
         ref={preRef}
         tabIndex={0}
-        className={cn('max-h-[480px] overflow-auto', codeAreaClass(numbered, wrapped), fill && 'work:max-h-none work:min-h-0 work:flex-1', className)}
+        className={cn('relative max-h-[480px] overflow-auto', codeAreaClass(numbered, wrapped), fill && 'work:max-h-none work:min-h-0 work:flex-1', className)}
         {...(fold.regions.length > 0 ? foldHandlers(fold) : {})}
       >
         <code className={codeInnerClass(numbered, wrapped)}>{content}</code>

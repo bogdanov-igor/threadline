@@ -43,7 +43,7 @@ Choose “15 min”, “1 h”, “6 h” or “24 h”. The default is 6 hours.
 
 For another time, click “Custom”. There are two ways:
 
-- **“Range”.** Set “Start” and “End”.
+- **“Range”.** Set “Start” and “End”: type, for example, `09.12.2026 18:10`, or pick the day and time in the calendar. It opens with the icon in the field.
 - **“Around a time”.** Paste a time from the log and choose a margin: ±5, ±15, ±30 or ±60 minutes. `2026-11-02 16:20:29`, `02.11 16:20` or `16:20` will work.
 
 ![The “Custom period” window: “Around a time” is selected, the time is 10:30, the margin is ±15, the resulting range is below](shot:guide-search-period)

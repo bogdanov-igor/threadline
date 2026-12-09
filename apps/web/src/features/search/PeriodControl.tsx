@@ -3,17 +3,17 @@ import { PERIOD_PRESETS, type PeriodPreset } from '@threadline/core/search';
 import { useId, useRef, useState, type FormEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button.tsx';
-import { DateTimeField } from '@/components/ui/date-time-field.tsx';
-import { Input } from '@/components/ui/input.tsx';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover.tsx';
 import { Segmented } from '@/components/ui/segmented.tsx';
+import { DateTimeField } from '@/features/calendar/DateTimeField.tsx';
 import { shortDateTime, timeParts } from '@/lib/format.ts';
 import { focusFirstField, moveInGroup } from '@/lib/focus.ts';
 import { cn } from '@/lib/utils.ts';
-import { epochToLocalInput, parseLogTime } from '@/lib/zoned-time.ts';
+import { epochToFieldText, parseLogTime } from '@/lib/zoned-time.ts';
 import { AROUND_MINUTES, aroundBounds, checkAround, checkPeriodFields, DEFAULT_AROUND, isPreset, type AroundMinutes, type PeriodChoice, type PeriodError, type PeriodField } from './model.ts';
 
 const PRESETS = Object.keys(PERIOD_PRESETS) as PeriodPreset[];
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 type WindowMode = 'range' | 'around';
 const WINDOW_MODES: WindowMode[] = ['range', 'around'];
@@ -58,6 +58,8 @@ export function PeriodControl({
   const [timeText, setTimeText] = useState('');
   const [minutes, setMinutes] = useState<AroundMinutes>(DEFAULT_AROUND);
   const id = useId();
+  // Первый день, который ещё хранится: раньше календарь не пускает. Считается при открытии окна, а не на каждой отрисовке.
+  const [oldestMs, setOldestMs] = useState(() => Date.now() - retentionDays * DAY_MS);
 
   const custom = !isPreset(value);
   const around = custom ? (value.around ?? null) : null;
@@ -67,10 +69,11 @@ export function PeriodControl({
   const openCustom = (next: boolean) => {
     if (next) {
       const now = Date.now();
+      setOldestMs(now - retentionDays * DAY_MS);
       const f = custom ? value.fromMs : now - PERIOD_PRESETS[value.preset];
       const tt = custom ? value.toMs : now;
-      setFrom(epochToLocalInput(f, timeZone));
-      setTo(epochToLocalInput(tt, timeZone));
+      setFrom(epochToFieldText(f, timeZone));
+      setTo(epochToFieldText(tt, timeZone));
       setFormError(null);
       setErrorField(null);
       setMode(around ? 'around' : 'range');
@@ -194,12 +197,16 @@ export function PeriodControl({
                     <DateTimeField
                       id={`${id}-from`}
                       inputRef={fromRef}
+                      timeZone={timeZone}
+                      minMs={oldestMs}
                       calendarLabel={t('period.calendar')}
+                      dialogLabel={t('period.from')}
+                      placeholder={t('period.fieldPlaceholder')}
                       value={from}
                       aria-invalid={errorField === 'from' || undefined}
                       aria-describedby={errorField === 'from' ? `${id}-error` : `${id}-zone`}
-                      onChange={(e) => {
-                        setFrom(e.target.value);
+                      onValueChange={(v) => {
+                        setFrom(v);
                         setFormError(null);
                         setErrorField(null);
                       }}
@@ -212,12 +219,16 @@ export function PeriodControl({
                     <DateTimeField
                       id={`${id}-to`}
                       inputRef={toRef}
+                      timeZone={timeZone}
+                      minMs={oldestMs}
                       calendarLabel={t('period.calendar')}
+                      dialogLabel={t('period.to')}
+                      placeholder={t('period.fieldPlaceholder')}
                       value={to}
                       aria-invalid={errorField === 'to' || undefined}
                       aria-describedby={errorField === 'to' ? `${id}-error` : `${id}-zone`}
-                      onChange={(e) => {
-                        setTo(e.target.value);
+                      onValueChange={(v) => {
+                        setTo(v);
                         setFormError(null);
                         setErrorField(null);
                       }}
@@ -230,21 +241,22 @@ export function PeriodControl({
                     <label htmlFor={`${id}-at`} className="text-[12px] leading-4 text-muted-foreground">
                       {t('period.at')}
                     </label>
-                    <Input
-                      ref={atRef}
+                    <DateTimeField
                       id={`${id}-at`}
-                      type="text"
-                      autoComplete="off"
-                      spellCheck={false}
+                      inputRef={atRef}
+                      timeZone={timeZone}
+                      minMs={oldestMs}
+                      seconds
+                      calendarLabel={t('period.calendar')}
+                      dialogLabel={t('period.at')}
                       value={timeText}
                       placeholder={t('period.atPlaceholder')}
                       aria-invalid={!!formError || undefined}
                       aria-describedby={formError ? `${id}-error` : `${id}-zone`}
-                      onChange={(e) => {
-                        setTimeText(e.target.value);
+                      onValueChange={(v) => {
+                        setTimeText(v);
                         setFormError(null);
                       }}
-                      className="tabular"
                     />
                   </div>
                   <div className="flex min-w-0 flex-col gap-1">

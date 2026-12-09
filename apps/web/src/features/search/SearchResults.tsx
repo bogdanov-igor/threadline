@@ -317,14 +317,18 @@ export function SearchResults({ c, searchId, run = 0 }: { c: ResultsController; 
               <RequestsTableSkeleton text={t('requests.waiting')} />
             ) : null}
           </TabsContent>
-          <TabsContent value="lines" className="min-h-0 pt-3 data-[state=inactive]:hidden work:overflow-y-auto">
-            <HitsContext.Provider value={hitForms}>
-              <LinesTab searchId={searchId} selection={c.selection} requests={data.requests} parts={data.envs} />
-            </HitsContext.Provider>
+          {/* Своя прокрутка в рабочем режиме. relative: подписи для чтения с экрана стоят абсолютно и без него удлиняли бы окно — вторая полоса и пустота под списком.
+              Отступ сверху внутри прокрутки: закреплённая дата встаёт к самому краю, строки над ней не видны. */}
+          <TabsContent value="lines" className="relative min-h-0 data-[state=inactive]:hidden work:overflow-y-auto">
+            <div className="pt-3">
+              <HitsContext.Provider value={hitForms}>
+                <LinesTab searchId={searchId} selection={c.selection} requests={data.requests} parts={data.envs} />
+              </HitsContext.Provider>
+            </div>
           </TabsContent>
           {/* Строка операции появляется после чтения первого запроса: на этом месте она тоже не двигает таблицу. Пустой блок места не занимает. */}
           {under && (
-            <div className="mt-3 flex max-h-[40%] shrink-0 flex-col gap-3 overflow-y-auto empty:hidden compact:order-[-1] compact:max-h-none">
+            <div className="relative mt-3 flex max-h-[40%] shrink-0 flex-col gap-3 overflow-y-auto empty:hidden compact:order-[-1] compact:max-h-none">
               {noticeBlocks}
               <OperationStripSlot state={data} selection={c.selection} />
             </div>

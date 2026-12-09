@@ -137,6 +137,8 @@ export default defineConfig({
           if (editorCache.set.has(id)) return /\/node_modules\/(?:\.pnpm\/yaml@[^/]+\/node_modules\/)?yaml\//.test(id) ? 'editor-yaml' : 'editor';
           // Защита показа страницы из лога: нужна, только когда человек выбрал «Как страница».
           if (/\/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?dompurify\//.test(id)) return 'sanitize';
+          // Календарь поля даты: react-day-picker и date-fns нужны только в открытом окне периода (features/calendar/CalendarPanel.tsx).
+          if (/\/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:react-day-picker|date-fns|@date-fns)\//.test(id)) return 'calendar';
           if (/\/node_modules\/(react|react-dom|scheduler|react-router|cookie|set-cookie-parser)\//.test(id)) return 'react';
           if (/\/node_modules\/(@tanstack|i18next|react-i18next|html-parse-stringify|void-elements)\//.test(id)) return 'data';
           return 'ui';

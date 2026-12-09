@@ -48,6 +48,8 @@ In a group of buttons, for example the period choice, `Tab` stops once. Inside t
 
 ## Date and time fields
 
-Inside a field, you type digits in a row and the cursor moves to the next part itself. Left and right arrows move between parts, up and down change the value. `Tab` goes straight to the next field. The calendar opens with the icon in the field.
+Type the date and time or paste them from a log: `09.12.2026 18:10`, `2026-12-09 18:10` or just `18:10`. The time is in the project time zone.
+
+`Alt+↓` or the icon in the field opens the calendar. In it, arrows choose the day, `PageUp` and `PageDown` turn the months, and `Enter` puts the day into the field. Below are the time and the “Now” button. `Esc` or “Done” closes the calendar and the cursor returns to the field. `Tab` from a field goes straight to the next field.
 
 The year is accepted from 2000 to 2099. If the start is later than the end, the message is under the fields and the cursor returns to “Start”.

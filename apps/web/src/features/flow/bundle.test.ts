@@ -30,7 +30,9 @@ const UI_CEILING = 56_997 + 2048 + 512 + 1024 + 512;
 // уже проверенными и собирает образцы без разбора RE2, поэтому проверка выражений в главный чанк не попадает.
 // Страница запроса рассказом, 1 КБ: фраза итога, свёрнутые успешные шаги, отказ третьим исходом и сворачивание тел.
 // Окно приложения и картинки, 1 КБ: класс in-app с Cmd+A и вход ленивого чанка иллюстраций; сами рисунки в нём.
-const MAIN_CEILING = 106_672 + 2048 + 512 + 1536 + 1792 + 1024 + 1792 + 1024 + 1024 + 1024;
+// Своё поле даты вместо datetime-local, 0,5 КБ: текст в формате интерфейса с разбором как у времени из лога, кнопка и окно календаря.
+// Сам календарь (react-day-picker, date-fns, две локали) и его строки лежат в ленивых чанках.
+const MAIN_CEILING = 106_672 + 2048 + 512 + 1536 + 1792 + 1024 + 1792 + 1024 + 1024 + 1024 + 512;
 
 // Редактор файла проекта: страница и библиотеки CodeMirror и yaml в своих ленивых чанках, сверх загруженного страницей.
 // Ожидалось 130–170 КБ gzip, бюджет 180 КБ. Замер сборки: страница 11 928 байт, editor 122 008, editor-yaml 30 434, всего 164 370 байт gzip.
@@ -52,6 +54,10 @@ const CODE_WINDOW_BUDGET = 4 * 1024;
 
 // Показ страницы из лога: DOMPurify около 9 КБ gzip, грузится при выборе «Как страница».
 const SANITIZE_BUDGET = 12 * 1024;
+
+// Календарь поля даты: react-day-picker, date-fns с локалями ru и en-GB и код окна — около 26 КБ gzip, грузится в открытом окне периода.
+const CALENDAR_ENTRY = 'src/features/calendar/CalendarPanel.tsx';
+const CALENDAR_BUDGET = 30 * 1024;
 
 interface Chunk {
   file: string;
@@ -224,6 +230,21 @@ describe('чанк графа потока', () => {
     expect(page.has(sanitize!.file)).toBe(false);
     expect(closure(manifest, 'src/features/request/CodeWindow.tsx').has(sanitize!.file)).toBe(false);
     expect(size(sanitize!.file)).toBeLessThanOrEqual(SANITIZE_BUDGET);
+  });
+
+  it('календарь поля даты: свой ленивый чанк, react-day-picker и date-fns не в странице и не в ui, в бюджете', () => {
+    const entry = manifest[CALENDAR_ENTRY];
+    expect(entry, 'вход календаря в манифесте').toBeDefined();
+    const page = closure(manifest, 'index.html');
+    expect(page.has(entry!.file)).toBe(false);
+    const lib = Object.values(manifest).find((c) => c.name === 'calendar');
+    expect(lib, 'чанк calendar').toBeDefined();
+    expect(page.has(lib!.file)).toBe(false);
+    const own = [...closure(manifest, CALENDAR_ENTRY)].filter((f) => !page.has(f));
+    expect(own).toContain(lib!.file);
+    expect(own.reduce((n, f) => n + size(f), 0)).toBeLessThanOrEqual(CALENDAR_BUDGET);
+    // Префикс классов react-day-picker: в общем коде страницы его нет.
+    for (const f of [manifest['index.html']!.file, sharedUi()!.file]) expect(readFileSync(join(out, f), 'utf8')).not.toContain('rdp-');
   });
 
   it('файла с zod нет ни в одном чанке интерфейса: раздел настроек файла проекта остаётся на сервере', () => {

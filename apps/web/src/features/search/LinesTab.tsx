@@ -152,7 +152,7 @@ function EnvLines({ searchId, selection, requests, env, envs }: { searchId: stri
       <div className={RECORD_LIST} aria-busy="true" data-testid="lines-loading">
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <div key={i} className="flex h-9 items-center gap-3 px-3">
-            <Skeleton className="h-4 w-[84px]" />
+            <Skeleton className="h-4 w-[92px]" />
             <Skeleton className="h-4 w-14" />
             <Skeleton className="h-4 w-2/5" />
           </div>
@@ -193,7 +193,7 @@ function EnvLines({ searchId, selection, requests, env, envs }: { searchId: stri
               <Fragment key={r.id}>
                 {/* Дата — строкой-разделителем, когда она меняется; в строках только время. */}
                 {date !== prev && (
-                  <li className="tabular sticky top-[57px] z-[1] flex h-7 work:top-0 items-center bg-muted/95 px-3 text-[12px] font-medium text-muted-foreground backdrop-blur-sm" data-date>
+                  <li className="tabular sticky top-[57px] z-[1] flex h-7 items-center bg-muted px-3 text-[12px] font-medium text-muted-foreground work:top-0" data-date>
                     {date}
                   </li>
                 )}

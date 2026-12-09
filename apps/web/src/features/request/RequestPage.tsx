@@ -703,7 +703,7 @@ function FullRequestContent({ data, selection, searchId, operation, back = null,
         </TabsContent>
 
         {/* Записи остаются смонтированными после первого открытия: раскрытые блоки не сворачиваются. */}
-        <TabsContent value="records" forceMount className={cn('min-w-0 pt-4 outline-none data-[state=inactive]:hidden', fill && cn(GUTTERS, 'pb-5 work:min-h-0 work:flex-1 work:overflow-y-auto'))} data-testid="records-tab">
+        <TabsContent value="records" forceMount className={cn('relative min-w-0 pt-4 outline-none data-[state=inactive]:hidden', fill && cn(GUTTERS, 'pb-5 work:min-h-0 work:flex-1 work:overflow-y-auto'))} data-testid="records-tab">
           {(visited.has('records') || shown === 'records') && <RecordsList data={data} timeZone={tz} target={hitTarget} />}
         </TabsContent>
       </Tabs>
@@ -877,7 +877,7 @@ export function Reasons({
         <div id={bodyId} hidden={!open} className="min-w-0 pr-3 pb-3 pl-3" data-testid="reasons-body">
           {rest > 0 && (
             /* Длинный список прокручивается сам: граф и панель шага остаются на экране. */
-            <ul className="flex max-h-[min(40dvh,264px)] min-w-0 flex-col overflow-y-auto pr-1 text-[13px]" data-selectable>
+            <ul className="relative flex max-h-[min(40dvh,264px)] min-w-0 flex-col overflow-y-auto pr-1 text-[13px]" data-selectable>
               {others.map(line)}
             </ul>
           )}

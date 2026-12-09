@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { epochToLocalInput, localInputToEpoch, parseLocalInput, parseLogTime, wallTimeAt, wallTimeToEpoch, zoneOffsetAt } from './zoned-time.ts';
+import { epochToFieldText, epochToLocalInput, formatWallTime, localInputToEpoch, parseLocalInput, parseLogTime, wallTimeAt, wallTimeToEpoch, zoneOffsetAt } from './zoned-time.ts';
 
 const H = 60 * 60 * 1000;
 
@@ -157,5 +157,17 @@ describe('время, вставленное из лога', () => {
     expect(error('02.11.2026')).toBe('date-only');
     expect(error('')).toBe('empty');
     expect(error('  ""  ')).toBe('empty');
+  });
+});
+
+describe('текст поля даты', () => {
+  it('как время во всём интерфейсе: «ДД.ММ.ГГГГ чч:мм», секунды по просьбе', () => {
+    expect(formatWallTime({ year: 2026, month: 12, day: 9, hour: 8, minute: 5 })).toBe('09.12.2026 08:05');
+    expect(formatWallTime({ year: 2026, month: 1, day: 2, hour: 23, minute: 59, second: 7 }, true)).toBe('02.01.2026 23:59:07');
+  });
+
+  it('момент в поясе проекта, пояс браузера не участвует', () => {
+    expect(epochToFieldText(Date.UTC(2026, 11, 9, 13, 10), 'Asia/Karachi')).toBe('09.12.2026 18:10');
+    expect(epochToFieldText(Date.UTC(2026, 11, 31, 22, 30), 'Europe/Moscow')).toBe('01.01.2027 01:30');
   });
 });

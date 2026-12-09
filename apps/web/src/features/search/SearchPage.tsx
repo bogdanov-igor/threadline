@@ -23,7 +23,7 @@ type OnEnvOutOfView = (hidden: boolean) => void;
  * место под полосу, как страницы с содержанием (components/shell/Page.tsx): колонка стоит там же, где у них.
  */
 function SearchBody({ scroll = false, children }: { scroll?: boolean; children: ReactNode }) {
-  return <div className={cn('flex min-h-0 flex-1 flex-col py-4', GUTTERS, scroll && 'work:overflow-y-auto work:[scrollbar-gutter:stable]')}>{children}</div>;
+  return <div className={cn('flex min-h-0 flex-1 flex-col py-4', GUTTERS, scroll && 'relative work:overflow-y-auto work:[scrollbar-gutter:stable]')}>{children}</div>;
 }
 
 /** Страница среды — страница поиска. */
