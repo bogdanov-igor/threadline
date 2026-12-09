@@ -80,12 +80,12 @@ export default function HtmlPage({ find, fill, className }: { find: HtmlFind; fi
   return (
     <div ref={wrapper} tabIndex={-1} className={cn('flex h-[360px] min-w-0 flex-col gap-2 border-t border-border bg-code p-2 outline-none', fill && 'work:h-auto work:min-h-0 work:flex-1', className)} data-testid="code-page">
       {find.before && (
-        <p className="max-h-24 shrink-0 overflow-auto whitespace-pre-wrap text-[12.5px] leading-[19px] [overflow-wrap:anywhere] text-foreground-2" data-testid="code-page-before">
+        <p className="max-h-24 shrink-0 overflow-auto whitespace-pre-wrap text-[12.5px] leading-[19px] [overflow-wrap:anywhere] text-foreground-2" data-testid="code-page-before" data-selectable>
           {find.before}
         </p>
       )}
       {find.after && (
-        <p className="max-h-24 shrink-0 overflow-auto whitespace-pre-wrap text-[12.5px] leading-[19px] [overflow-wrap:anywhere] text-foreground-2" data-testid="code-page-after">
+        <p className="max-h-24 shrink-0 overflow-auto whitespace-pre-wrap text-[12.5px] leading-[19px] [overflow-wrap:anywhere] text-foreground-2" data-testid="code-page-after" data-selectable>
           {find.after}
         </p>
       )}

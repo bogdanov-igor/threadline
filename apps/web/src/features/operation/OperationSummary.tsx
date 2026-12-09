@@ -171,7 +171,7 @@ function Sentence({ icon, hint, children }: { icon: ReactNode; hint?: string; ch
   return (
     <div className="flex min-w-0 items-start gap-2">
       {icon}
-      <p className="line-clamp-2 min-w-0 [overflow-wrap:anywhere] text-foreground" title={hint} data-testid="operation-summary-text">
+      <p className="line-clamp-2 min-w-0 [overflow-wrap:anywhere] text-foreground" title={hint} data-testid="operation-summary-text" data-selectable>
         {children}
       </p>
     </div>

@@ -109,7 +109,7 @@ function OutcomeBlock({ step, c, records, editable, brief, line, lineText, reque
   const showText = !!text && !(chip && (sameText(text, chip) || sameText(text, errorParts(chip).message)));
 
   return (
-    <section className="flex min-w-0 flex-col gap-1 text-[12px] leading-4" aria-label={t('catalog.step.title')} data-testid="step-catalog" data-verdict={verdict} data-source={source}>
+    <section className="flex min-w-0 flex-col gap-1 text-[12px] leading-4" aria-label={t('catalog.step.title')} data-testid="step-catalog" data-verdict={verdict} data-source={source} data-selectable>
       {/* Итог, длительность и кнопки справочника. Метка итога обрезается, кнопки не сжимаются. */}
       {(line || hasActions) && (
         // Узкой панели не хватает места на причину и кнопку рядом: кнопка уходит на следующую строку, причина не сжимается до буквы.

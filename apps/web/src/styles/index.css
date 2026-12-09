@@ -211,6 +211,48 @@
   }
 }
 
+/*
+ * Окно приложения для компьютера (класс in-app ставит lib/in-app.ts): страница целиком не выделяется, как в программе.
+ * Выделяется то, что копируют из логов: код и тела, моноширинные значения и id, блоки с data-selectable (фраза о запросе, причины,
+ * «Что делать», текст документации) и поля ввода. Правила в слое base: select-none у отдельного элемента сильнее. В браузере правил нет.
+ */
+@layer base {
+  html.in-app {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  html.in-app :where(pre, code, .font-mono, [data-selectable]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  /* Кнопки, ссылки, пункты меню и списков, подписи и метки — оформление вместе со всем, что внутри, и в блоке с data-selectable тоже. */
+  html.in-app
+    :where(button, a, label, summary, kbd, [role^='menuitem'], [role='option'], [data-slot$='chip']),
+  html.in-app
+    :where(button, a, label, summary, kbd, [role^='menuitem'], [role='option'], [data-slot$='chip'])
+    * {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* Ссылка в тексте выделяется вместе с ним. Поле ввода — всегда, и внутри подписи. */
+  html.in-app
+    :where(
+      [data-selectable] a,
+      [data-selectable] a *,
+      input,
+      textarea,
+      [contenteditable]:not([contenteditable='false']),
+      .cm-editor
+    ) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  /* Картинки, значки и ссылки не вытаскиваются из окна. */
+  html.in-app :where(img, a) {
+    -webkit-user-drag: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
