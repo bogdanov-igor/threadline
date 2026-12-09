@@ -2,7 +2,7 @@
 
 A mask is asterisks instead of part of a value or the whole value. The `masking` section says which data types to hide and which fields to add to them.
 
-Only an Administrator can change the section. A file from another role that changes the section is not applied at all: `Only an administrator can change the masking section: the file was not applied`. A section that matches the database does not count as an edit, so other roles can leave it in the text as it is.
+Only an Administrator can change the section. A file from another role that changes this section is not applied at all: `Only an administrator can change the masking section: the file was not applied`. A section that matches the database does not count as an edit, so other roles can leave it in the text as it is.
 
 ## Example
 
@@ -31,9 +31,9 @@ This file does three things: it adds two fields to phone, turns off address and 
 | `enabled` | yes | `true` or `false` |
 | `keys` | no | Fields added to the built-in ones. No field: the list is empty |
 
-Each line sets a whole data type. If you erase `keys`, the data type has no more added fields.
+Each line sets a whole data type. If you erase `keys`, the data type is left with no added fields.
 
-If a data type is not in the section, it does not change. If there is no section, the setting does not change.
+A data type that is not in the section does not change. If there is no section at all, the setting does not change.
 
 ## Data types
 
@@ -82,10 +82,10 @@ What you cannot do:
 
 The check rejects text that a mask would change. The value does not appear in the message, only the path to it.
 
-- **Values in texts.** A card number or phone in `name`, `title`, `description` and other fields: `уберите номер карты, секрет или значение другого вида маски: маскирование скрыло бы часть текста` (remove the card number, secret or other masked value: masking would hide part of the text).
-- **Field names.** Built-in fields of data types that are on by default, and secrets, cannot be given as an ID, status field, `{path}`, `equals`, `oneOf` and `regex`. Only `exists` is allowed: it does not reveal the value.
-- **Fields you added to a data type.** You can give them: the value is shown masked.
-- **Project setting.** The text is checked both by built-in masks and by this project's setting. The `masking` and `settings.view` sections are not checked: they hold field names and constant values.
+- A card number or phone in `name`, `title`, `description` and other fields is rejected with the message `уберите номер карты, секрет или значение другого вида маски: маскирование скрыло бы часть текста` (remove the card number, secret or other masked value: masking would hide part of the text).
+- Built-in fields of data types that are on by default, and secret fields, cannot be given as an ID, status field, `{path}`, `equals`, `oneOf` and `regex`. Only `exists` is allowed: it does not reveal the value.
+- Fields you added to a data type yourself can be given: the value is shown masked.
+- The text is checked both by built-in masks and by this project's setting. The `masking` and `settings.view` sections are not checked: they hold field names and constant values.
 
 A data type cannot be hidden, only turned off. A `hidden` field on a data type line gives an error.
 

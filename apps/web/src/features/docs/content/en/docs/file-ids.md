@@ -80,7 +80,7 @@ Rules for choosing a type:
 
 - The same number in different systems: one type.
 - An external system has its own number: its own type. For example, `transfer` and `partner_transfer`.
-- Types already in the project need not be repeated in the file. If you repeat one, the whole type is replaced, along with its dictionary.
+- You do not need to repeat types that are already in the project. If you repeat one, the whole type is replaced, along with its dictionary.
 
 ## Where the ID is
 
@@ -140,7 +140,7 @@ An operation type can have a status dictionary, in the order of the operation's 
 | `name` | Name for people, up to 80 characters |
 | `outcome` | `pending`: still in progress. `success`: success. `failure`: failure |
 
-Values are compared without regard to case. A value not in the dictionary is shown as it is, with no name and outcome. If the document does not describe what a value means, do not add it: it just shows as it is.
+Values are compared without regard to case. A value not in the dictionary is shown as it is, with no name and outcome. If the document does not describe what a value means, do not add it to the dictionary: it just shows as it is.
 
 ### The status field of a method
 
@@ -169,7 +169,7 @@ A status does not change the step color or the request status. A poll that retur
 
 To make a step red, you need an outcome rule.
 
-A status on the response to an entry is read only if such a record is in the log. No record, no status.
+A status on the response to an entry is read only if such a record is in the log.
 
 ## What the op and kind fields give on screen
 
@@ -188,7 +188,7 @@ A status on the response to an entry is read only if such a record is in the log
 
 **There is no status.** Check `in`, `path` and that the method has `op`. If the response body was not parsed or has no such field, there is no status either: the rest of the step works.
 
-**Requests of one operation are not linked.** They must have the same value of the same type. Different numbers in different systems: add a method where both appear. For example, a response that has both your number and the partner's number.
+**Requests of one operation are not linked.** They must have the same value of the same type. If the systems use different numbers, add a method where both appear. For example, a response that has both your number and the partner's number.
 
 ## What to read next
 

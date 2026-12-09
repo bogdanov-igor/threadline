@@ -131,7 +131,7 @@ The request `GET /v1/users/42/cards/unmask` gets the name â€œReveal card numberâ
 
 ## Action: the rpc field
 
-JSON-RPC and SOAP have one address for everything, and the action is in the body. The path alone is not enough for them. Each action is its own record with an `rpc` field.
+JSON-RPC and SOAP have one address for everything, and the action is in the body. So the path alone is not enough for them: each action is its own record with an `rpc` field.
 
 ```yaml full
 version: 1
@@ -166,7 +166,7 @@ How the record is chosen:
 - There is an action but no record with this `rpc`: the record for this path without `rpc`.
 - There is no action: only a record without `rpc`.
 
-This is a trap. A record without `rpc` on such an address gets all unfamiliar actions, and they are labeled with the wrong name. Do not add one.
+So a record without `rpc` on such an address gets all unfamiliar actions and labels them with the wrong name. Do not add one.
 
 A body with a `method` field but no `jsonrpc` does not count as an action.
 
