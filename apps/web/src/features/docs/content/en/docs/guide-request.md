@@ -8,13 +8,13 @@ The page answers five questions. Read it from top to bottom.
 
 1. **What came in.** The request name in the title. If the catalog has no name for it, the address is shown.
 2. **Where it went.** The chain of systems under the title. It is called “Request path”.
-3. **Where it broke.** The bar under the title tells the request in one sentence: what it did, which system responded what at which step, and how it ended. For example: “QR payment → system “Payment gateway” responded “cancelled” at step 5 of 6 → the operation was declined”. This is how a decline ends, and the bar is amber then. For a failure the bar is red, and the sentence ends with “the request did not go through”. Click the part about the step to select that step. On the right it says whose error it is: “External system error”, an error of the project itself or “System not described”. Other errors open with the “N more errors” button. If there is such a button or a “what to do” button on the right, the note on whose error it is shows in the opened bar. A request without errors gets a calm bar: “all 6 steps passed in 1.2 s”. If a step is still waiting, the sentence says so: “waiting for a response from system …”.
-4. **How long it took.** “Total” and “External”, that is, in external systems. The difference between them is the time of the service itself.
+3. **Where it broke.** The bar under the title tells the request in one sentence: what it did, which system responded what at which step, and how it ended. For example: “QR payment → system “Payment gateway” responded “cancelled” at step 5 of 6 → the operation was declined”. This is how a decline ends, and then the bar is amber. For a failure the bar is red, and the sentence ends with “the request did not go through”. Click the part about the step to select that step. On the right it says whose error it is: “External system error”, an error of the project itself or “System not described”. Other errors open with the “N more errors” button. If there is such a button or a “what to do” button on the right, the note on whose error it is shows in the opened bar. A request without errors gets a calm bar: “all 6 steps passed in 1.2 s”. If a step is still waiting, the sentence says so: “waiting for a response from system …”.
+4. **How long it took.** “Total” and “External”, that is, in external systems. The difference between them is the time spent in the service itself.
 5. **What it means.** The “What to do” line right under the sentence. People write its text in the catalog. A long text is cut to four lines, and “More” shows all of it. If there is no such line, nobody has described the error yet: the “what to do” button on the right opens a request to pass the link to support.
 
 ![The opened bar above the diagram: the request sentence, the other errors and whose error it is](shot:guide-request-story)
 
-A few more useful things are nearby:
+Also on the page:
 
 - **“To results”** returns to the list, to the row of this request.
 - **“2 of 12”** with its buttons and the `[` and `]` keys opens the next or previous result without going back to the list: the same rows in the same order you saw. While the search runs, the number has a “+”. The buttons appear only if the request was opened from the list in this tab. After a reload they are gone.
@@ -28,7 +28,7 @@ The “Diagram” tab draws the steps from left to right by time. Each rectangle
 
 ![Diagram: entry, two calls to a system, the second one red with the error text](shot:guide-request-scheme)
 
-Threadline selects the step that decided the outcome itself: the first step with an error or, if there are no errors, the step still waiting for a response. Its panel is open right away, even if you collapsed it on another request. Click another step to view it.
+Threadline itself selects the step that decided the outcome: the first step with an error or, if there are no errors, the step still waiting for a response. Its panel is open right away, even if you collapsed it on another request. Click another step to view it.
 
 ### How to read a step
 
@@ -121,7 +121,7 @@ The panel shows the selected step.
 
 Only rows with data are visible. The step address is above, in the “Address” line.
 
-A row says what is inside: the kind and size of the body, the number of headers or records. A yellow number: how many times the value you searched for appears there. The request and the response show one line of the body below: for a step with an error it is the line with the reason, otherwise the line with the found value.
+A row says what is inside: the kind and size of the body, the number of headers or records. A yellow number shows how many times the value you searched for appears there. The request and the response show one line of the body below: for a step with an error it is the line with the reason, otherwise the line with the found value.
 
 ### Large window
 
@@ -154,7 +154,7 @@ Notes can stand under the text:
 
 ### Error as a page
 
-Sometimes an external system responds not with data but with a page: for example, a gateway writes “502 Bad Gateway”. Such a page comes as the whole body or sits inside a JSON field. Then “As a page” appears next to “Formatted” and “As logged”: the page is shown as in a browser, with the text around it on top.
+Sometimes an external system responds with a page instead of data: for example, a gateway writes “502 Bad Gateway”. Such a page comes as the whole body or sits inside a JSON field. Then “As a page” appears next to “Formatted” and “As logged”: the page is shown as in a browser, with the text around it on top.
 
 The page is shown safely: no scripts, images, links or forms. Masked values stay masked, and “Show hidden” works the same way as in code. A card or phone number that only comes together on the page, for example from table cells or across tags, is hidden by Threadline itself; the caption under the page says how many are hidden. Threadline does not show a page that is too large and says so: its code stays in “Formatted”.
 

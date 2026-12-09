@@ -18,8 +18,8 @@ Paste a value into the “Search values” field and press Enter or a comma. The
 
 Field rules:
 
-- You can use up to five values. One record must contain all of them. It works like several `|=` in Grafana.
-- Upper and lower case letters are different.
+- You can use up to five values. One record must contain all of them, as with several `|=` in Grafana.
+- Case matters.
 - Each value must have at least 2 characters. At least one must have 6 or more: short values appear too often.
 - Quotes and backslashes are not allowed.
 
@@ -44,7 +44,7 @@ Choose “15 min”, “1 h”, “6 h” or “24 h”. The default is 6 hours.
 For another time, click “Custom”. There are two ways:
 
 - **“Range”.** Set “Start” and “End”: type, for example, `09.12.2026 18:10`, or pick the day and time in the calendar. It opens with the icon in the field.
-- **“Around a time”.** Paste a time from the log and choose a margin: ±5, ±15, ±30 or ±60 minutes. `2026-11-02 16:20:29`, `02.11 16:20` or `16:20` will work.
+- **“Around a time”.** Paste a time from the log and choose a margin: ±5, ±15, ±30 or ±60 minutes. Any of `2026-11-02 16:20:29`, `02.11 16:20` or `16:20` works.
 
 ![The “Custom period” window: “Around a time” is selected, the time is 10:30, the margin is ±15, the resulting range is below](shot:guide-search-period)
 
@@ -81,7 +81,7 @@ The environment selector then shows, for example, “Prod +1”. The full list i
 - The results come as one list. Each row has a label with its environment.
 - The same request ID in two environments gives two rows: each has its own records and its own outcome.
 - A row opens the request in its own environment. “To results” returns to the common list.
-- Under the line with the number found there is a line of environments: how many requests each one found or what happened to it.
+- Under the total, a line of environments shows how many requests each one found or what happened to it.
 - If one environment did not answer, what was found in the others stays on the screen. The message names the environment, and “Retry” runs the search in all environments again.
 - The “All records” tab shows the lines of one environment. Choose the environment above the lines.
 - A short link keeps all environments of the search.
@@ -101,7 +101,7 @@ The condition works differently on the tabs:
 - **“Requests”.** A request is not in the list if at least one of its records has the value.
 - **“All records”.** Only the lines with this value are removed. This is `!=` from Grafana.
 
-Also important:
+More about the condition:
 
 - You can use up to five values, each with at least 2 characters.
 - The value must not match what you are searching for: the result would be empty.
@@ -128,7 +128,7 @@ A new search resets the filters. They are not included in a short link.
 
 An app can ask the same thing once a second, for example the status of a QR payment. Each such poll is a separate request, and the list would become a long run of identical rows.
 
-So identical successful requests in a row take one row: the status, the path, “Repeat ×149” and the time from the first to the last. The “Duration” column shows the longest of them.
+So identical successful requests in a row share one row: the status, the path, “Repeat ×149” and the time from the first to the last. The “Duration” column shows the longest of them.
 
 ![Two “Repeat” rows for GET /v1/users/{user}/qr/{qr} with a “QR status timed out” failure between them, and “Showing the newest 200 of 250 requests” under the list](shot:guide-search-repeats)
 
@@ -149,7 +149,7 @@ The question mark icon next to the filters is called “How the status is determ
 
 One such failure decides the status: the first failed call, or, without failed calls, the first record with an error. A failed attempt followed by a successful retry of the same call is a retry: it decides the status only if there are no other failures. If the catalog calls it a decline (payment cancelled, insufficient funds), the status is “Decline”, amber. Otherwise it is “Failure”, red. With no failures the status is “Success”. The catalog can decide differently: it is described on its own page.
 
-The response the partner finally received is not written to the logs. So it is not here.
+The response the partner finally received is not written to the logs, so it is not here.
 
 ## Why nothing was found
 
@@ -167,9 +167,9 @@ Check in this order:
 
 ### The “No requests with correlation_id” message
 
-Lines were found, but they have no request ID. They cannot be collected into a request, so Threadline opens the “All records” tab itself. Service lines of background tasks look like this, for example.
+Lines were found, but they have no request ID. They cannot be collected into a request, so Threadline opens the “All records” tab itself. For example, service lines of background tasks look like this.
 
-In “Brief” mode the message is called “No requests found”. Click “Detailed” to see the lines.
+In “Brief” mode the message reads “No requests found”. Click “Detailed” to see the lines.
 
 ### The “No requests left” message
 

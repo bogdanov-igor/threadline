@@ -1,6 +1,6 @@
 # Something broke
 
-First find out where it broke: on your side, in Threadline or in the log storage. This decides who to write to.
+First find out where it broke: on your side, in Threadline or in the log storage. The answer tells you who to write to.
 
 ![Two questions and five answers: your network, Threadline, everything works, settings, log storage or network](diagram:guide-status)
 
@@ -17,7 +17,7 @@ First find out where it broke: on your side, in Threadline or in the log storage
 
 ## Step 2. The “Service settings” page
 
-Threadline opened, but search returns an error. So you need to find out whether it is the settings or the log storage.
+Threadline opened, but search returns an error. Now find out whether the problem is in the settings or in the log storage.
 
 1. Click the circle with your initials on the right of the header and choose “Service settings”.
 2. Click “Check” in the log storage row. Log storage is the place Threadline reads logs from: Loki, through Grafana or directly.
@@ -50,7 +50,7 @@ The environment selector also shows the check result: open the list and read the
 
 ## What does not count as a fault
 
-- **“no response yet”.** The system simply did not respond before the end of the period.
+- **“no response yet”.** The system did not have time to respond before the end of the period.
 - **“The result has expired”.** The server keeps a result for 15 minutes. Click “Search again”.
 - **No button.** Your role or mode does not have it.
 - **“No access”.** No role is assigned to you. Contact the sign-in service administrator.
@@ -79,7 +79,7 @@ The environment selector also shows the check result: open the list and read the
 
 ![The “Report a problem” form: description, a warning about personal data, “Send”](shot:guide-status-report)
 
-Threadline attaches a short link to this page itself, if there is one. Log contents do not go into the message.
+Threadline attaches a short link to this page by itself, if the page has one. Log contents do not go into the message.
 
 > Do not paste card numbers, phones or client names into the description.
 
