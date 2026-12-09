@@ -199,17 +199,17 @@
   "statusOutcome": {
     "pending": "In progress",
     "success": "Success",
-    "failure": "Declined"
+    "failure": "Decline"
   },
   "outcome": {
     "success": "success",
-    "error": "error",
+    "error": "failure",
     "decline": "decline",
     "pending": "processing",
     "ignore": "not an error"
   },
   "severity": {
-    "error": "Error",
+    "error": "Failure",
     "decline": "Decline",
     "ok": "Not an error"
   },
@@ -459,8 +459,8 @@
     "textMatch": "From 3 characters. Case, extra spaces and line breaks do not matter.",
     "sample": "Example text: {{text}}",
     "action": "Hint for second-line support: what to check and whom to contact.",
-    "severityOk": "“Not an error”: the step is not red and the request does not count as an error.",
-    "severityDecline": "“Decline”: a business decline by a partner or our system — payment cancelled, insufficient funds. The step is amber, and a request decided by such a step is “Declined”. An error outcome rule with this error also gives a decline.",
+    "severityOk": "“Not an error”: the step is not red and the request does not count as a failure.",
+    "severityDecline": "“Decline”: a business decline by a partner or our system — payment cancelled, insufficient funds. The step is amber, and a request decided by such a step gets “Decline” too. A “failure” outcome rule with this error also gives a decline.",
     "partnerCode": "The project code that the partner will get per the registry.",
     "priority": "Within a level, a lower priority is checked first; method rules come before system and project rules.",
     "fieldPath": "JSON: names separated by dots (data.status). XML: the element name. The “equals” check is case-insensitive.",

@@ -184,7 +184,7 @@ function SearchKinds({ timeZone, retentionDays }: { timeZone: string; retentionD
           </div>
         ))}
       </dl>
-      <p className="text-[12px] leading-4 text-muted-foreground">{t('search.examples.note', { days: retentionDays, zone: `${timeZone}, ${timeZoneOffsetLabel(timeZone)}` })}</p>
+      <p className="text-[12px] leading-4 text-muted-foreground">{t('search.examples.note', { count: retentionDays, zone: `${timeZone}, ${timeZoneOffsetLabel(timeZone)}` })}</p>
     </section>
   );
 }

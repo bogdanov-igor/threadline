@@ -730,7 +730,7 @@ test.describe('блок «Что случилось»', () => {
   test('без чтения записей: прошла после ошибки, отказ статусом, запрос на несколько операций', async ({ page }) => {
     const reads = countReads(page);
     await openOperation(page, operationUrl(MOCK_FLOW.retriedPayout, Date.now() - 19.2 * H, '', 'card_payout'));
-    await expect(text(page)).toHaveText('Операция «Payout» прошла. Запросов с ошибкой: 1, первая ошибка в запросе 1 из 2.');
+    await expect(text(page)).toHaveText('Операция «Payout» прошла. Неудачных запросов: 1, первая неудача в запросе 1 из 2.');
     await expect(summary(page)).toHaveAttribute('data-kind', 'calm');
 
     await openOperation(page);

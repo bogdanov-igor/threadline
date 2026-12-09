@@ -224,7 +224,8 @@
     },
     "examples": {
       "title": "What you can search for",
-      "note": "Enter or a comma adds a value, up to 5 values. Records are kept for {{days}} days. Times are in the project time zone: {{zone}}.",
+      "note_one": "Enter or a comma adds a value, up to 5 values. Records are kept for {{count}} day. Times are in the project time zone: {{zone}}.",
+      "note_other": "Enter or a comma adds a value, up to 5 values. Records are kept for {{count}} days. Times are in the project time zone: {{zone}}.",
       "text": "Any value that gets into the logs. If there are several values, a record must contain all of them.",
       "userId": {
         "name": "user_id",
@@ -324,15 +325,15 @@
     "found_one": "{{count}} request found",
     "found_other": "{{count}} requests found",
     "foundSoFar": "{{found}} so far",
-    "withErrors": "with errors: {{count}}",
-    "withDeclines": "declined: {{count}}",
-    "noErrors": "no errors",
+    "withErrors": "{{count}} failed",
+    "withDeclines": "{{count}} declined",
+    "noErrors": "no failures",
     "searching": "Searching…",
     "notRun": "Search not run",
     "legend": {
       "button": "How the status is determined",
-      "error": "Error means the deciding failure of the request is one of these: a WARNING or higher record, an HTTP 400 or higher response from an external system, an error sign in the response body, an outgoing call with no response for over 30 seconds. The first failed call decides, or, without failed calls, the first record with an error.",
-      "decline": "Declined means the deciding failure is a business decline by a partner or our system per the catalog: payment cancelled, insufficient funds.",
+      "error": "Failure means the deciding problem of the request is one of these: a WARNING or higher record, an HTTP 400 or higher response from an external system, an error sign in the response body, an outgoing call with no response for over 30 seconds. The first failed call decides, or, without failed calls, the first record with an error.",
+      "decline": "Decline means the catalog calls the deciding problem a business decline by a partner or our system: payment cancelled, insufficient funds.",
       "retry": "A failed attempt followed by a successful retry of the same call is a retry: it does not affect the status.",
       "notYet": "The catalog may decide otherwise: an outcome rule sets the response outcome, a “not an error” mark removes the status, and a “decline” mark turns it into a decline.",
       "partner": "The project's response to the partner is visible only if it is written to the logs."
@@ -343,7 +344,7 @@
     },
     "statusFilter": {
       "label": "Show by outcome",
-      "errors": "Errors",
+      "errors": "Failures",
       "declines": "Declines",
       "none": "No such requests"
     },
@@ -419,8 +420,8 @@
       "cidHint": "correlation_id"
     },
     "status": {
-      "error": "Error",
-      "decline": "Declined",
+      "error": "Failure",
+      "decline": "Decline",
       "success": "Success"
     },
     "day": {
@@ -464,7 +465,7 @@
     "cid": "Request ID",
     "nocid": "records without correlation_id",
     "share": "Share",
-    "reasons": "Error reasons",
+    "reasons": "What happened",
     "notes": "Notes",
     "recordsTitle": "Request records",
     "notFound": {
@@ -807,8 +808,8 @@
       "failed_other": "{{count}} failed",
       "calls_one": "{{count}} exchange",
       "calls_other": "{{count}} exchanges",
-      "errors_one": "{{count}} error",
-      "errors_other": "{{count}} errors",
+      "errors_one": "{{count}} failed",
+      "errors_other": "{{count}} failed",
       "attempts_one": "{{count}} attempt",
       "attempts_other": "{{count}} attempts",
       "allFailed": "all failed",
@@ -821,12 +822,12 @@
     },
     "outcome": {
       "success": "Success",
-      "error": "Error",
-      "decline": "Declined",
+      "error": "Failure",
+      "decline": "Decline",
       "retry": "Retry",
       "entryOk": "Outcome: success",
-      "entryError": "Outcome: error",
-      "entryDecline": "Outcome: declined",
+      "entryError": "Outcome: failure",
+      "entryDecline": "Outcome: decline",
       "allOk": "all successful",
       "claimed": "claimed in callback"
     },
@@ -837,7 +838,7 @@
     },
     "aria": {
       "step": "Step {{order}} of {{total}}",
-      "error": "Step with an error",
+      "error": "Failed step",
       "start": "start {{offset}}",
       "parallel": "parallel, branch {{branch}}",
       "logs": "logs: {{count}}",
@@ -925,8 +926,8 @@
     },
     "verdict": {
       "success": "success",
-      "error": "error",
-      "decline": "declined",
+      "error": "failure",
+      "decline": "decline",
       "retry": "retry, the call then succeeded",
       "minor": "did not decide the request outcome",
       "pending": "processing",

@@ -280,12 +280,12 @@ describe('обрыв связи во время поиска', () => {
 describe('чипы «Сбои» и «Отказы»', () => {
   const chip = (html: string, status: 'error' | 'decline') => /<button[^>]*data-testid="status-filter-[a-z]+"[^>]*>.*?<\/button>/gs.exec(html.slice(html.indexOf(`data-testid="status-filter-${status}"`) - 300))?.[0] ?? '';
 
-  it('сбоев и отказов нет: оба чипа недоступны, в сводке «ошибок нет»', () => {
+  it('сбоев и отказов нет: оба чипа недоступны, в сводке «сбоев нет»', () => {
     const html = render(state({ found: 2, requests: [req('c1', NOW - H), req('c2', NOW - 2 * H)], requestsTotal: 2 }));
     for (const status of ['error', 'decline'] as const) expect(chip(html, status)).toMatch(/disabled=""/);
     expect(text(chip(html, 'error'))).toContain('Сбои');
     expect(text(chip(html, 'decline'))).toContain('Отказы');
-    expect(html).toContain('ошибок нет');
+    expect(html).toContain('сбоев нет');
   });
 
   it('есть сбой и отказ: оба доступны, число рядом со словом, в сводке оба', () => {

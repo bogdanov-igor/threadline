@@ -700,7 +700,7 @@ test.describe('граф потока: доступность', () => {
   test('подпись узла называет номер, имя, итог и длительность; одна остановка Tab', async ({ page }) => {
     await openProcessorError(page);
     const error = scheme(page).locator('button[data-node][data-tone=error]');
-    await expect(error).toHaveAttribute('aria-label', /^.+Card not found.*Шаг с ошибкой.*\d+ мс.*Шаг \d+ из \d+$/);
+    await expect(error).toHaveAttribute('aria-label', /^.+Card not found.*Шаг со сбоем.*\d+ мс.*Шаг \d+ из \d+$/);
     expect(
       await nodes(page).evaluateAll((els) => els.filter((e) => e.getAttribute('tabindex') === '0').length),
     ).toBe(1);

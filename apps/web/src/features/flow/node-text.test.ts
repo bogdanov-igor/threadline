@@ -138,7 +138,7 @@ describe('пометки', () => {
     ],
     [{ kind: 'parallel', count: 5 } as const, 'Ещё 5 параллельных'],
     [{ kind: 'more', count: 190, errors: 0 } as const, 'ещё 190 шагов'],
-    [{ kind: 'more', count: 21, errors: 3 } as const, 'ещё 21 шаг · 3 ошибки'],
+    [{ kind: 'more', count: 21, errors: 3 } as const, 'ещё 21 шаг · 3 не прошли'],
     [{ kind: 'related', count: 8 } as const, 'ещё 8 запросов операции'],
     [{ kind: 'issued', short: '4821' } as const, 'id выдан …4821'],
     [{ kind: 'callback-early' } as const, 'колбэк раньше ответа на создание'],
@@ -251,7 +251,7 @@ describe('подпись для диктора', () => {
     });
     const aria = nodeLines(n, 'brief', 4, 12, null).aria;
     expect(aria).toBe(
-      'Процессинг карт · Данные карты. Карта не найдена. Внешняя система. Шаг с ошибкой. Данные карты. 340 мс, начало +1,2 с. параллельно, ветка 2. логов: 3, есть ERROR. Шаг 4 из 12',
+      'Процессинг карт · Данные карты. Карта не найдена. Внешняя система. Шаг со сбоем. Данные карты. 340 мс, начало +1,2 с. параллельно, ветка 2. логов: 3, есть ERROR. Шаг 4 из 12',
     );
   });
 
@@ -308,7 +308,7 @@ describe('группы и неполные записи', () => {
   it('красная группа «ещё N шагов»: размер — в имени, причина — в итоге, без имени одной из систем', () => {
     const n = vnode('g', { name: 'fraud', outcome: { ...error, reason: 'Upstream failure 500' }, mark: { kind: 'more', count: 176, errors: 35 }, group: { kind: 'more', count: 176, failed: 35, errors: 35, representative: 'r', children: { nodes: [], edges: [] }, cost: 10 } });
     const lines = nodeLines(n, 'full', 1, 1, null);
-    expect(lines.name).toBe('ещё 176 шагов · 35 ошибок');
+    expect(lines.name).toBe('ещё 176 шагов · 35 не прошли');
     expect(lines.outcome).toBe('Upstream failure 500');
   });
 

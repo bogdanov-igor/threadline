@@ -106,7 +106,7 @@
     "label": "Failures {{unit}}: {{values}}",
     "byHour": "by hour",
     "byDay": "by day",
-    "point": "{{when}}: {{calls}} calls, {{failures}} failed",
+    "point": "{{when}}: calls {{calls}}, failures {{failures}}",
     "partial": "{{share}} read",
     "unread": "not read"
   },

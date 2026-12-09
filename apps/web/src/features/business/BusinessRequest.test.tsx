@@ -57,7 +57,7 @@ describe('экран запроса для Бизнеса', () => {
     expect(html).not.toContain('request-reasons');
     expect(text(html)).toMatch(new RegExp(`${FIXTURE_ENTRY}\\s?: все 5 шагов прошли за 2,4 с`));
     expect(html).toContain('Прошло 5 из 5');
-    expect(html).toContain('Все шаги прошли, ошибок нет.');
+    expect(html).toContain('Все шаги прошли, сбоев нет.');
     expect(html).toContain('Списано');
     expect(html.match(/data-testid="business-step"/g)).toHaveLength(5);
   });
@@ -68,7 +68,7 @@ describe('экран запроса для Бизнеса', () => {
     // Фраза о запросе: что делал запрос, кто что ответил на каком шаге, чем кончилось.
     expect(text(html)).toMatch(new RegExp(`${FIXTURE_ENTRY} → система «[^»]+» ответила «${FIXTURE_TITLE}» на шаге 3 из 3 → запрос не выполнен`));
     expect(html).toContain(FIXTURE_ACTION);
-    expect(html).toContain('2 из 3, ошибка на шаге 3');
+    expect(html).toContain('2 из 3, не прошёл шаг 3');
     expect(html).toContain('Дальше шагов в записях нет.');
     expect(html).not.toContain('Ошибка на шаге 3');
     expect(html).not.toContain('reasons-undescribed');
@@ -98,6 +98,21 @@ describe('экран запроса для Бизнеса', () => {
     expect(html).not.toContain('/v1/');
   });
 
+  it('отказ: блок «Что случилось» жёлтый, как на странице запроса; слово «Отказ» в шапке и в строке шага', () => {
+    const d = fixture('known', { status: 'decline' });
+    const decline = <T extends { error?: { severity: string } | null }>(x: T): T => (x.error ? { ...x, error: { ...x.error, severity: 'decline' } } : x);
+    const html = render({ ...d, records: d.records.map((r) => (r.catalog ? { ...r, catalog: decline(r.catalog) } : r)), summary: { ...d.summary, reasons: d.summary.reasons.map(decline) } });
+    const block = /<section[^>]*data-testid="request-reasons"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(block).toContain('data-tone="warning"');
+    expect(block).toContain('bg-warning-bg');
+    expect(block).not.toContain('bg-danger-bg');
+    expect(text(html)).toContain('операция отклонена');
+    expect(html).toMatch(/data-status="decline"[^>]*>.*?Отказ/s);
+    expect(html).toMatch(/data-tone="decline".*?Отказ ·/s);
+    // Сбой остаётся красным.
+    expect(/<section[^>]*data-testid="request-reasons"[^>]*>/.exec(screen('known'))?.[0]).toContain('data-tone="danger"');
+  });
+
   it('ожидание: не «Успешно», а «Ждём ответа»; неполные записи: итог неизвестен, просьбы обновить страницу нет', () => {
     const pending = text(render(waiting(false)));
     expect(pending).not.toContain('Успешно');
@@ -109,7 +124,7 @@ describe('экран запроса для Бизнеса', () => {
     expect(unread).toContain('Ответ не прочитан');
     expect(unread).toContain('→ ответа от системы «Процессинг карт» нет в прочитанных записях');
     expect(pending).toContain('→ ждёт ответа от системы «Процессинг карт» на шаге 2 из 2');
-    expect(unread).not.toContain('завершился ошибкой');
+    expect(unread).not.toContain('завершился сбоем');
   });
 
   it('о ссылке только правда: обещания скрыть данные клиента нет; без ссылки подпись о ней не показывается и причина видна', () => {

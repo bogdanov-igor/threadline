@@ -1,12 +1,12 @@
 {
   "took": "took {{duration}}",
   "side": {
-    "label": "Summary",
+    "label": "Outcome",
     "took": "Took",
     "steps": "Steps",
     "passed": "{{passed}} of {{total}} passed",
-    "failedAt": "{{passed}} of {{total}}, error at step {{index}}",
-    "okNote": "All steps passed, no errors.",
+    "failedAt": "{{passed}} of {{total}}, step {{index}} failed",
+    "okNote": "All steps passed, no failures.",
     "pendingNote": "One of the steps is still waiting for a response, so the result may change.",
     "unknownNote": "The cause is not described in Threadline yet, so this page only shows which step failed.",
     "noAnswerNote": "No response ever arrived.",
@@ -22,7 +22,7 @@
   "step": {
     "ok": "Passed",
     "failed": "Failed",
-    "declined": "Declined",
+    "declined": "Decline",
     "retry": "Retry",
     "noAnswer": "No response",
     "pending": "Waiting for a response",
@@ -33,7 +33,8 @@
   "what": {
     "label": "What happened",
     "failed": "Step “{{step}}” failed",
-    "error": "The request ended with an error",
+    "error": "The request ended in a failure",
+    "declined": "The operation was declined",
     "noAnswer": "System “{{system}}” did not respond",
     "noAnswerAny": "An external system did not respond",
     "waited": "Step “{{step}}” waited {{duration}} for a response and did not get one.",
