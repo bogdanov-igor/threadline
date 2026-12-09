@@ -50,10 +50,12 @@ test.describe('оболочки страниц', () => {
     await expect(page).toHaveURL(/\/docs\/guide-search$/);
     await expect(page.getByTestId('docs-nav').locator('a[aria-current="page"]')).toHaveAttribute('href', '/docs/guide-search');
 
-    // Мышью по второму результату: список поверх подложки и карточек, его ничто не закрывает.
+    // Мышью по результату из списка: он поверх подложки и карточек, его ничто не закрывает.
     await page.goto('/docs');
     await search.fill('роль');
-    const second = page.getByTestId('docs-search-hit').nth(1);
+    await expect(page.getByTestId('docs-search-hit').first()).toBeVisible();
+    // Раздел страницы «Роли и маски», а не она сама: у раздела адрес с якорем.
+    const second = page.getByTestId('docs-search-hit').filter({ hasText: 'Роли и маски' }).nth(1);
     await expect(second).toBeVisible();
     const box = (await second.boundingBox())!;
     expect(await second.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x!, y!)), [box.x + box.width / 2, box.y + box.height / 2])).toBe(true);

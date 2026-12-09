@@ -570,6 +570,8 @@ test.describe('меню проекта', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('header-to-search')).toBeFocused();
     await page.keyboard.press('ArrowDown');
+    await expect(page.getByTestId('header-summary')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
     await expect(page.getByTestId('header-catalog')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(projectButton(page)).toBeFocused();
