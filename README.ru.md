@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="версия 0.3.6">
+  <img src="docs/assets/badges/version.svg" alt="версия 0.3.7">
   <img src="docs/assets/badges/license.svg" alt="лицензия PolyForm Noncommercial">
   <img src="docs/assets/badges/logs.ru.svg" alt="логи из Loki напрямую или через Grafana">
   <img src="docs/assets/badges/ui.ru.svg" alt="интерфейс на русском и английском">
@@ -20,11 +20,11 @@
 </p>
 
 <p align="center">
-  <a href="https://threadline-9sf.pages.dev/#video"><img src="docs/assets/demo-loop.ru.webp" alt="Номер карты из обращения вводят в строку поиска Threadline, и он сразу становится маской. Найдено три запроса; запрос со сбоем открывается с причиной сверху: система Card processor ответила Card not found at the processor на шаге 3 из 3." width="100%"></a>
+  <a href="https://threadline-9sf.pages.dev/ru/#video"><img src="docs/assets/demo-loop.ru.webp" alt="Номер карты из обращения вводят в строку поиска Threadline, и он сразу становится маской. Найдено три запроса; запрос со сбоем открывается с причиной сверху: система Card processor ответила Card not found at the processor на шаге 3 из 3." width="100%"></a>
 </p>
 
 <p align="center">
-  Весь путь за 1:22, от обращения в поддержку до сводки: <a href="https://threadline-9sf.pages.dev/#video">видео на сайте</a> (без звука, подписи в кадре)
+  Весь путь за 1:22, от обращения в поддержку до сводки: <a href="https://threadline-9sf.pages.dev/ru/#video">видео на сайте</a> (без звука, подписи в кадре)
 </p>
 
 ---

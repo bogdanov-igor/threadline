@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="version 0.3.6">
+  <img src="docs/assets/badges/version.svg" alt="version 0.3.7">
   <img src="docs/assets/badges/license.svg" alt="licence: PolyForm Noncommercial">
   <img src="docs/assets/badges/logs.svg" alt="logs from Loki, directly or through Grafana">
   <img src="docs/assets/badges/ui.svg" alt="interface in Russian and English">
@@ -20,11 +20,11 @@
 </p>
 
 <p align="center">
-  <a href="https://threadline-9sf.pages.dev/en/#video"><img src="docs/assets/demo-loop.webp" alt="A card number from a support ticket goes into the Threadline search box and turns into a mask. Three requests are found; the failed one opens with the reason on top: system Card processor responded Card not found at the processor at step 3 of 3." width="100%"></a>
+  <a href="https://threadline-9sf.pages.dev/#video"><img src="docs/assets/demo-loop.webp" alt="A card number from a support ticket goes into the Threadline search box and turns into a mask. Three requests are found; the failed one opens with the reason on top: system Card processor responded Card not found at the processor at step 3 of 3." width="100%"></a>
 </p>
 
 <p align="center">
-  The whole flow in 1:22, from a support ticket to the Summary page: <a href="https://threadline-9sf.pages.dev/en/#video">watch the video</a> (no sound, captions in the picture)
+  The whole flow in 1:22, from a support ticket to the Summary page: <a href="https://threadline-9sf.pages.dev/#video">watch the video</a> (no sound, captions in the picture)
 </p>
 
 ---
