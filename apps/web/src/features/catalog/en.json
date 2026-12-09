@@ -464,7 +464,7 @@
     "sample": "Example text: {{text}}",
     "action": "Hint for second-line support: what to check and whom to contact.",
     "severityOk": "“Not an error”: the step is not red and the request does not count as a failure.",
-    "severityDecline": "“Decline”: a business decline by a partner or our system — payment cancelled, insufficient funds. The step is amber, and a request decided by such a step gets “Decline” too. A “failure” outcome rule with this error also gives a decline.",
+    "severityDecline": "“Decline”: a business decline by a partner or our system, for example payment cancelled or insufficient funds. The step is amber, and a request decided by such a step gets “Decline” too. A “failure” outcome rule with this error also gives a decline.",
     "partnerCode": "The project code that the partner will get per the registry.",
     "priority": "Within a level, a lower priority is checked first; method rules come before system and project rules.",
     "fieldPath": "JSON: names separated by dots (data.status). XML: the element name. The “equals” check is case-insensitive.",
