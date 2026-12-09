@@ -370,27 +370,42 @@ function StepView({ step, trace, summary, byId, timeZone, logs, groups, stepNumb
   );
 }
 
-// Номер, начало, пауза перед, длительность, итог: ширина панели от 380 px, итог забирает остаток.
-const ATTEMPT_COLS = 'grid grid-cols-[24px_84px_76px_56px_minmax(0,1fr)] items-center gap-x-2 px-2';
+// Номер, начало, пауза перед, длительность, итог: ширина панели от 380 px, итог забирает остаток. Колонки по самому длинному
+// значению: время «23:44:57», через сутки «09.12 23:44», заголовок «Пауза перед», «999 мс». Слово итога с значком влезает целиком.
+const ATTEMPT_COLS = 'grid grid-cols-[22px_58px_76px_50px_minmax(0,1fr)] items-center gap-x-1.5 px-2';
+const ATTEMPT_COLS_DAYS = 'grid grid-cols-[22px_76px_76px_50px_minmax(0,1fr)] items-center gap-x-1.5 px-2';
 const CALL_COLS = 'grid grid-cols-[24px_minmax(0,1fr)_60px_minmax(0,1fr)] items-center gap-x-2 px-2';
 
 type ResultTone = 'success' | 'danger' | 'warning' | 'retry' | 'muted';
+
+interface EntryResult {
+  /** Слово итога: «Повтор», «Отказ», «Успешно». В строке списка оно не обрезается, обрезается только пояснение. */
+  word: string | null;
+  /** Пояснение после слова или текст ошибки без слова. */
+  rest: string | null;
+  text: string;
+  tone: ResultTone;
+}
+
+function resultOf(word: string | null, rest: string | null, tone: ResultTone): EntryResult {
+  return { word, rest, text: [word, rest].filter(Boolean).join(' · '), tone };
+}
 
 /**
  * Итог строки списка: причина или слово, в «Кратко» без статуса и кодов. Красный — только решающая попытка;
  * отказ — «Отказ», жёлтый; повтор, после которого вызов прошёл, — «Повтор», нейтральный; другая неудача — жёлтая.
  */
-function entryResult(e: GroupEntry, brief: boolean, t: TFunction): { text: string; tone: ResultTone } {
+function entryResult(e: GroupEntry, brief: boolean, t: TFunction): EntryResult {
   const o = e.outcome;
   const look = failureLook(o);
   const reason = o.noResponse ? t(noAnswerKey(o)) : o.reason ? (brief ? meaningOf(o.reason) : o.reason) : null;
-  if (o.noResponse && o.pending) return { text: reason ?? '', tone: 'muted' };
-  if (look === 'retry') return { text: [t('flow.outcome.retry'), reason].filter(Boolean).join(' · '), tone: 'retry' };
-  if (look === 'decline') return { text: [t('flow.outcome.decline'), reason].filter(Boolean).join(' · '), tone: 'warning' };
-  if (look === 'minor') return { text: reason ?? t('flow.outcome.error'), tone: 'warning' };
-  if (look === 'danger') return { text: reason ?? t('flow.outcome.error'), tone: 'danger' };
-  if (o.tone === 'success') return { text: !brief && o.http !== null ? `${t('flow.outcome.success')} · HTTP ${o.http}` : t('flow.outcome.success'), tone: 'success' };
-  return { text: '', tone: 'muted' };
+  if (o.noResponse && o.pending) return resultOf(null, reason, 'muted');
+  if (look === 'retry') return resultOf(t('flow.outcome.retry'), reason, 'retry');
+  if (look === 'decline') return resultOf(t('flow.outcome.decline'), reason, 'warning');
+  if (look === 'minor') return reason ? resultOf(null, reason, 'warning') : resultOf(t('flow.outcome.error'), null, 'warning');
+  if (look === 'danger') return reason ? resultOf(null, reason, 'danger') : resultOf(t('flow.outcome.error'), null, 'danger');
+  if (o.tone === 'success') return resultOf(t('flow.outcome.success'), !brief && o.http !== null ? `HTTP ${o.http}` : null, 'success');
+  return resultOf(null, null, 'muted');
 }
 
 const RESULT_ICON = { success: CircleCheck, danger: CircleX, warning: TriangleAlert, retry: RotateCcw, muted: Clock } as const;
@@ -409,9 +424,10 @@ function GroupList({ group, selected, brief, timeZone, baseMs, onSelect }: { gro
     const { date, time } = timeParts(baseMs + ms, timeZone);
     return manyDays ? `${date.slice(0, 5)} ${time.slice(0, 5)}` : time.slice(0, 8);
   };
+  const cols = parallel ? CALL_COLS : manyDays ? ATTEMPT_COLS_DAYS : ATTEMPT_COLS;
   return (
     <section className="min-w-0 shrink-0 overflow-hidden rounded-[10px] border border-border" aria-label={t(parallel ? 'trace.attempts.titleParallel' : 'trace.attempts.title')} data-testid="step-attempts" data-kind={group.kind}>
-      <div className={cn(parallel ? CALL_COLS : ATTEMPT_COLS, 'h-7 border-b border-border bg-sub text-[12px] text-muted-foreground')} aria-hidden>
+      <div className={cn(cols, 'h-7 border-b border-border bg-sub text-[12px] text-muted-foreground')} aria-hidden>
         <span>{t('trace.attempts.number')}</span>
         {parallel ? (
           <span>{t('trace.attempts.system')}</span>
@@ -456,7 +472,7 @@ function GroupList({ group, selected, brief, timeZone, baseMs, onSelect }: { gro
                 aria-current={current || undefined}
                 onClick={() => onSelect?.(e.stepId)}
                 data-testid="attempt-row"
-                className={cn(parallel ? CALL_COLS : ATTEMPT_COLS, 'h-7 w-full text-left transition-colors hover:bg-accent/60', current && 'bg-accent')}
+                className={cn(cols, 'h-7 w-full text-left transition-colors hover:bg-accent/60', current && 'bg-accent')}
               >
                 <span className="tabular font-medium text-foreground">{e.index}</span>
                 {parallel ? (
@@ -472,9 +488,14 @@ function GroupList({ group, selected, brief, timeZone, baseMs, onSelect }: { gro
                   </>
                 )}
                 <span className="tabular truncate text-foreground-2">{e.durationMs !== null ? formatDuration(e.durationMs) : '—'}</span>
-                <span className={cn('flex min-w-0 items-center gap-1', RESULT_TONE[result.tone])} title={result.text}>
+                <span className={cn('flex min-w-0 items-center gap-1 overflow-hidden', RESULT_TONE[result.tone])} title={result.text}>
                   {result.text && <Icon className="size-3.5 shrink-0" aria-hidden />}
-                  <span className="min-w-0 truncate">{result.text}</span>
+                  {result.word && (
+                    <span className="shrink-0" data-testid="attempt-word">
+                      {result.word}
+                    </span>
+                  )}
+                  {result.rest && <span className="min-w-0 truncate">{result.word ? `· ${result.rest}` : result.rest}</span>}
                 </span>
               </button>
             </li>

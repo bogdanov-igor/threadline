@@ -112,10 +112,11 @@ test.describe('схема: текст узлов', () => {
     await expect(page.getByTestId('request-header')).not.toContainText('возможно, ответ из кэша');
   });
 
-  test('красная группа: число шагов и ошибок видно, имени одной системы нет', async ({ page }) => {
+  test('красная группа: число шагов и непрошедших видно, имени одной системы нет', async ({ page }) => {
     await openRequest(page, 'cards/sync');
     const more = scheme(page).locator('button[data-node][data-group=more][data-tone=error]').first();
-    await expect(more.getByTestId('node-name')).toHaveText(/^ещё \d+ шаг\S* · \d+ ошиб/);
+    // Счётчик включает и сбои, и отказы: «не прошли», а не «ошибок».
+    await expect(more.getByTestId('node-name')).toHaveText(/^ещё \d+ шаг\S* · \d+ не прош/);
     await expect(more.getByTestId('node-outcome')).not.toBeEmpty();
     const errors = scheme(page).locator('button[data-node][data-group=errors]').first();
     if (await errors.count()) await expect(errors.getByTestId('node-method')).toContainText(/×\d+/);

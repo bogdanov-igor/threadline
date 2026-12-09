@@ -3,7 +3,8 @@
 # Названы только системы и методы, которых не проверяют другие наборы тестов (процессинг, коммутатор, проверка
 # мошенничества, эквайер и входы /v1/cards/lookup и transfers там проверяются по хостам и путям). Типы операций и поля id —
 # под сценарии операции (MOCK_FLOW): выплата с колбэком, платежи платёжного ядра, рассрочки. /v1/payments/confirm
-# намеренно не описан: catalog.spec добавляет его из шага.
+# намеренно не описан: catalog.spec добавляет его из шага. Код 12 платёжного ядра — отказ, как в config/catalog/pay.yaml: снимки
+# документации берут этот набор и должны показывать то же, что демо-проект.
 version: 1
 project: pay
 idTypes:
@@ -44,7 +45,7 @@ systems:
       - { http: POST, path: /v1/installments/charge, name: Installment charge, op: installment,
           fields: [{ in: request, path: request_id, type: installment }] }
     errors:
-      - { code: '12', title: "Not enough money in the customer's account", action: Offer the customer another card, partnerCode: '150' }
+      - { code: '12', title: "Not enough money in the customer's account", action: Offer the customer another card, severity: decline, partnerCode: '150' }
   - key: payout
     name: Payout network
     hosts: ['payout.pay.example:9443']

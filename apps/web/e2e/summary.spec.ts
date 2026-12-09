@@ -25,14 +25,18 @@ test.describe('сводка', () => {
     await expect(page.getByTestId('digest-coverage')).toContainText('Прочитан весь период');
     await expect(page.getByTestId('digest-coverage')).toContainText('Читались только строки отправок и ответов.');
     expect(await rows(page).count()).toBeGreaterThan(3);
-    // Строки по убыванию сбоев.
-    const failures = await page.locator('[data-testid=digest-row] td:nth-child(3)').allInnerTexts();
+    // Строки по убыванию сбоев. Под числом сбоев бывает строка отказов: берётся только первое число.
+    const failures = await page.locator('[data-testid=digest-row] td:nth-child(3) > div:first-child').allInnerTexts();
     const numbers = failures.map((x) => Number(x.replace(/\D/g, '')));
     expect(numbers).toEqual([...numbers].sort((a, b) => b - a));
     const charge = chargeRow(page);
     await expect(charge).toHaveCount(1);
     await expect(charge.getByTestId('digest-system')).toHaveText('Payment core');
-    await expect(charge.getByTestId('digest-causes').last()).toContainText("Not enough money in the customer's account");
+    // Нехватка денег по справочнику — отказ: отказы своей строкой под нулём сбоев, в частые причины не входят.
+    await expect(charge.locator('td:nth-child(3) > div:first-child')).toHaveText('0');
+    await expect(charge.getByTestId('digest-declines')).toContainText('отказ');
+    await expect(charge.getByTestId('digest-causes')).toHaveCount(0);
+    await expect(rows(page).first().getByTestId('digest-causes').last()).toBeVisible();
     await expect(charge.getByTestId('digest-trend')).toHaveAttribute('aria-label', /^Сбои по дням: /);
     await expect(page.getByRole('columnheader', { name: 'По дням' })).toBeVisible();
   });
@@ -92,7 +96,9 @@ test.describe('сводка', () => {
     await waitDone(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await expect(page.getByRole('columnheader', { name: 'Частые причины' })).toBeHidden();
-    await expect(chargeRow(page).getByTestId('digest-causes').first()).toBeVisible();
+    // Первая строка — больше всего сбоев: у неё есть и причины, и примеры.
+    await expect(rows(page).first().getByTestId('digest-causes').first()).toBeVisible();
+    await expect(rows(page).first().getByTestId('digest-examples').first()).toBeVisible();
   });
 
   for (const scheme of ['light', 'dark'] as const) {

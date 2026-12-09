@@ -254,6 +254,13 @@ test.describe('граф потока: узлы и рёбра', () => {
     await expect(list.getByTestId('attempt-row')).toHaveCount(3);
     await expect(list.getByTestId('attempt-row').nth(2)).toHaveAttribute('aria-current', 'true');
     await expect(list.getByTestId('attempt-row').nth(0)).toContainText('Повтор');
+    // Панель обычной ширины: слово итога со значком целиком в своей колонке, обрезается только пояснение.
+    await expect(list.getByTestId('attempt-word')).toHaveText(['Повтор', 'Повтор', 'Успешно']);
+    for (const word of await list.getByTestId('attempt-word').all()) {
+      const cell = (await word.locator('..').boundingBox())!;
+      const box = (await word.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(cell.x + cell.width + 0.5);
+    }
     // У второй попытки пауза перед ней, у первой нет.
     await expect(list.getByTestId('attempt-pause').nth(0)).toHaveText('—');
     await expect(list.getByTestId('attempt-pause').nth(1)).not.toHaveText('—');

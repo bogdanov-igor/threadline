@@ -157,13 +157,15 @@ test.describe('справочник: названия в результатах'
     await expect(page.getByTestId('request-header').getByRole('heading', { level: 1 })).toHaveText('Card sync');
   });
 
-  test('ошибка платёжного ядра: причина и «Итог» с текстом справочника, «что делать» и кодом партнёра', async ({ page }) => {
+  test('отказ платёжного ядра: причина и «Итог» с текстом справочника, «что делать» и кодом партнёра', async ({ page }) => {
     await search(page, 'Insufficient funds');
     await expect(rows(page).getByTestId('request-reason').filter({ hasText: "Not enough money in the customer's account" }).first()).toContainText('Payment core');
     await rows(page).filter({ hasText: "Not enough money in the customer's account" }).first().locator('[data-row-link]').click(ROW_HIT);
     await selectStep(page, 'Payment core');
     const block = details(page).getByTestId('step-catalog');
-    await expect(block).toHaveAttribute('data-verdict', 'error');
+    // Код 12 в справочнике набора — отказ, как в демо-проекте: «Итог» жёлтый со словом «Отказ».
+    await expect(block).toHaveAttribute('data-verdict', 'decline');
+    await expect(details(page).getByTestId('step-word')).toHaveText(/Отказ/);
     await expect(block).toContainText('внешняя система');
     await expect(block).toContainText("Not enough money in the customer's account");
     await expect(block).toContainText('Offer the customer another card');
