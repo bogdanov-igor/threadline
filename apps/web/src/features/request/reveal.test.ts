@@ -57,6 +57,13 @@ describe('withRevealed', () => {
     expect(blocks.find((b) => b.name === 'raw')!.text).toBe('open raw');
     expect(recordBlocks(rec('a')).find((b) => b.name === 'raw')!.text).toBe('raw ********0001');
   });
+
+  it('подпись маски — того содержимого, что показано: у записи, у open, у показа', () => {
+    const r = rec('a', { masked: { body: ['card_number', 'phone'] }, open: { ...OPEN, masked: { body: ['card_number'] } } });
+    expect(withRevealed({ ...r, open: null }, null).masked).toEqual({ body: ['card_number', 'phone'] });
+    expect(withRevealed(r, null).masked).toEqual({ body: ['card_number'] });
+    expect(withRevealed(r, new Map([['a', { id: 'a', ...OPEN }]]))).not.toHaveProperty('masked');
+  });
 });
 
 describe('запрос показа', () => {

@@ -4,7 +4,7 @@
 
 import { sha1 } from '../catalog/sha1.ts';
 import { luhnValid } from '../luhn.ts';
-import type { ViewRecord } from './api.ts';
+import type { MaskedKinds, ViewRecord } from './api.ts';
 import { isMaskKind, MASK_KIND_CODES, MASK_KINDS, type MaskKind, type MaskViewer } from './mask-kinds.ts';
 import { plainDigits } from './mask-markup.ts';
 import {
@@ -1021,22 +1021,33 @@ export interface OpenContent {
   uri: string | null;
   sections: ViewRecord['sections'];
   raw: string;
+  /** Виды, скрытые в теле и payload этого содержимого. Ставит сервер после маски. */
+  masked?: MaskedKinds;
 }
 
 export interface OpenRecord extends OpenContent {
   id: string;
 }
 
-function contentOf(r: ViewRecord, policy: MaskPolicy, keep: ReadonlySet<string>, hits: Set<MaskKind> | null): OpenContent {
+/** Виды, которые проход скрыл в теле и в payload, отдельно: подпись под телом называет только свои. */
+export interface SectionHits {
+  body: Set<MaskKind>;
+  payload: Set<MaskKind>;
+}
+
+export const sectionHits = (): SectionHits => ({ body: new Set(), payload: new Set() });
+
+/** own — виды тела и payload отдельно; в hits они тоже попадают. Сами значения от сбора видов не зависят. */
+function contentOf(r: ViewRecord, policy: MaskPolicy, keep: ReadonlySet<string>, hits: Set<MaskKind> | null, own: SectionHits | null = null): OpenContent {
   const s = r.sections;
+  const uri = r.http?.uri ? maskKindsText(r.http.uri, policy, keep, hits) : (r.http?.uri ?? null);
+  const headers = maskKindsDeep(s.headers, policy, keep, hits);
+  const body = s.body === null ? null : maskKindsText(s.body, policy, keep, own ? own.body : hits);
+  const payload = maskKindsDeep(s.payload, policy, keep, own ? own.payload : hits);
+  if (own && hits) for (const k of [...own.body, ...own.payload]) hits.add(k);
   return {
-    uri: r.http?.uri ? maskKindsText(r.http.uri, policy, keep, hits) : (r.http?.uri ?? null),
-    sections: {
-      headers: maskKindsDeep(s.headers, policy, keep, hits),
-      body: s.body === null ? null : maskKindsText(s.body, policy, keep, hits),
-      payload: maskKindsDeep(s.payload, policy, keep, hits),
-      context: maskKindsDeep(s.context, policy, keep, hits) as ViewRecord['sections']['context'],
-    },
+    uri,
+    sections: { headers, body, payload, context: maskKindsDeep(s.context, policy, keep, hits) as ViewRecord['sections']['context'] },
     raw: maskKindsText(r.raw, policy, keep, hits),
   };
 }
@@ -1044,10 +1055,12 @@ function contentOf(r: ViewRecord, policy: MaskPolicy, keep: ReadonlySet<string>,
 /**
  * Запись после базовой маски: все обычные поля строгие, в hits — виды, которые маска действительно скрыла в содержимом.
  * Значение выключенного вида приходит только полем open: браузер сам строит итог шага и подсказки из обычных полей.
+ * sections и openSections — те же виды по телу и payload обычных полей и поля open.
  */
-export function maskKindsRecord(r: ViewRecord, masking: CompiledMasking, keep: ReadonlySet<string>): { record: ViewRecord; hits: Set<MaskKind> } {
+export function maskKindsRecord(r: ViewRecord, masking: CompiledMasking, keep: ReadonlySet<string>): { record: ViewRecord; hits: Set<MaskKind>; sections: SectionHits; openSections: SectionHits | null } {
   const hits = new Set<MaskKind>();
-  const content = contentOf(r, masking.strict, keep, hits);
+  const sections = sectionHits();
+  const content = contentOf(r, masking.strict, keep, hits, sections);
   const record: ViewRecord = {
     ...r,
     title: maskKindsText(r.title, masking.strict, keep),
@@ -1059,11 +1072,15 @@ export function maskKindsRecord(r: ViewRecord, masking: CompiledMasking, keep: R
   };
   if (r.catalog) record.catalog = maskKindsEnvelope(r.catalog, masking.strict, keep);
   if (r.flow) record.flow = maskKindsEnvelope(r.flow, masking.strict, keep);
-  if ([...hits].some((t) => !masking.shown.kinds.has(t))) record.open = contentOf(r, masking.shown, keep, null);
-  return { record, hits };
+  let openSections: SectionHits | null = null;
+  if ([...hits].some((t) => !masking.shown.kinds.has(t))) {
+    openSections = sectionHits();
+    record.open = contentOf(r, masking.shown, keep, null, openSections);
+  }
+  return { record, hits, sections, openSections };
 }
 
-/** Ответ показа: запись после первого прохода зрителя и прохода по видам, которые ему не открыты. Только содержимое, без разметки. */
-export function openRecordOf(r: ViewRecord, reveal: MaskPolicy, keep: ReadonlySet<string>): OpenRecord {
-  return { id: r.id, ...contentOf(r, reveal, keep, null) };
+/** Ответ показа: запись после первого прохода зрителя и прохода по видам, которые ему не открыты. Только содержимое, без разметки. own — виды тела и payload. */
+export function openRecordOf(r: ViewRecord, reveal: MaskPolicy, keep: ReadonlySet<string>, own: SectionHits | null = null): OpenRecord {
+  return { id: r.id, ...contentOf(r, reveal, keep, null, own) };
 }

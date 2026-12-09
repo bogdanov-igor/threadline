@@ -494,7 +494,18 @@
       "stays": "Stay masked: {{kinds}}.",
       "kind": {
         "card_number": "card number",
-        "secrets": "secrets"
+        "secrets": "secrets",
+        "card_data": "card data",
+        "card_token": "card token",
+        "account_number": "account number",
+        "phone": "phone",
+        "national_id": "national ID",
+        "passport": "passport",
+        "surname": "surname",
+        "first_name": "first name and patronymic",
+        "birth_date": "date of birth",
+        "email": "e-mail",
+        "address": "address"
       },
       "partial": "Some records have changed and stay masked. Open the request again.",
       "expired": "The search has expired: run it again to show the values.",
@@ -575,6 +586,21 @@
     "hits_other": "{{count}} matches",
     "hitsHint": "A masked value is highlighted by its visible part.",
     "hitsCapped": "The first {{max}} are highlighted.",
+    "fold": {
+      "fields_one": "{{count}} field",
+      "fields_other": "{{count}} fields",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "expand": "Expand: {{what}}",
+      "collapse": "Collapse: {{what}}",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all"
+    },
+    "rough": {
+      "json": "The JSON could not be parsed: shown indented by brackets.",
+      "xml": "The XML could not be parsed: shown indented by tags."
+    },
+    "masked": "Masked: {{kinds}}.",
     "window": {
       "open": "Open in a large window",
       "close": "Close the window",

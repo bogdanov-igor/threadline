@@ -12,7 +12,7 @@ export function NestedBlocks({ nested: { items, truncated, limit }, target }: { 
   return (
     <div role="group" aria-label={t('record.nested.label')} className="ml-3 flex min-w-0 flex-col gap-2 border-l-2 border-border pl-3" data-nested>
       {items.map((n, i) => (
-        <CodeView key={`${i}-${n.path}`} name="nested" title={n.title} text={n.text} lang={n.lang} defaultOpen={items.length <= OPEN_UP_TO} {...(target ? { target: { ...target, nested: n.path } } : {})} />
+        <CodeView key={`${i}-${n.path}`} name="nested" title={n.title} text={n.text} lang={n.lang} masked={n.masked} defaultOpen={items.length <= OPEN_UP_TO} {...(target ? { target: { ...target, nested: n.path } } : {})} />
       ))}
       {truncated && (
         <p className="text-[12px] text-muted-foreground" data-testid="nested-truncated">

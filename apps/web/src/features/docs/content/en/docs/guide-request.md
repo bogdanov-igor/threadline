@@ -124,10 +124,18 @@ The window title has the step name and outcome. The tabs under it are the same a
 
 - “Formatted” and “As logged”: two views of the same text;
 - the “Find in text” field. While it is empty, the value you searched for is highlighted;
+- the “Expand all” or “Collapse all” icon;
 - a line-wrap icon;
-- the “Copy” icon: it copies what is visible.
+- the “Copy” icon: it copies the whole text of the view, folded parts included.
 
 A red line in the response body shows where the error reason was taken from. If there are several records or nested bodies, they stand as buttons above the text.
+
+A long body opens folded: objects and arrays deeper than the second level or longer than 20 lines take one line, such as `{… 12 fields}` or `[… 5 items]`. A wrapper with a single nested object, like `data` or a SOAP envelope, does not count as a level. The arrow next to the line number, or the marker itself, expands and folds them. With the keyboard: `Tab` to an arrow, the up and down arrows move between them, right and left expand and fold. The value you searched for and the error reason line are always expanded.
+
+Notes can stand under the text:
+
+- “Masked: card token, phone”: which values are hidden in this body. After “Show hidden” it lists what stays hidden from you;
+- “The JSON could not be parsed: shown indented by brackets”: the body is cut off or broken but readable line by line. The same goes for XML.
 
 - The arrows in the title and the `J` and `K` keys open the next or previous step. The same step is selected on the page.
 - `/` puts the cursor into the text search.

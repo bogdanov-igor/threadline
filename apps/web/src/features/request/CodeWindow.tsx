@@ -10,6 +10,7 @@ import { storage } from '@/lib/storage.ts';
 import { cn } from '@/lib/utils.ts';
 import { CodeBody, HitCount, ModeSwitch, useCode, type CodeChoice } from './CodeView.tsx';
 import type { WindowBlock } from './code-window.ts';
+import { FoldAllButton } from './FoldedCode.tsx';
 import { defaultRect, fits, moveRect, parseRect, resizeRect, type Rect, type Viewport } from './window-rect.ts';
 
 const KEY = 'threadline.codeWindow';
@@ -151,6 +152,7 @@ export default function CodeWindow({ block, nonce, initial, onBack, onClose }: {
           {(code.canToggle || code.html) && <ModeSwitch value={code.choice} raw={code.canToggle} page={code.html !== null} onChange={code.choose} />}
           {!block.empty && (
             <>
+              {!code.page && <FoldAllButton fold={code.fold} />}
               {!code.page && !code.longLine && (
                 <Tooltip content={t('record.wrap')}>
                   <Button type="button" variant="ghost" size="sm" className="w-8 px-0" aria-pressed={wrap} aria-label={t('record.wrap')} onClick={() => setWrap(!wrap)}>

@@ -233,7 +233,7 @@ function RecordBody({ record, hitTarget }: { record: ViewRecord; hitTarget: bool
   return (
     <div className="flex min-w-0 flex-col gap-2 border-t border-border bg-muted/30 px-3 py-3 sm:pl-10">
       {blocks.map((b) => (
-        <CodeView key={b.name} name={b.name} title={b.title} text={b.text} lang={b.lang} raw={b.raw} empty={b.empty} defaultOpen={b.open} nested={b.nested} forceOpen={onlyRaw && b.name === 'raw'} target={{ step: panelStep, tab: null, name: b.name, nth: 0, record: record.id, nested: null }} />
+        <CodeView key={b.name} name={b.name} title={b.title} text={b.text} lang={b.lang} raw={b.raw} empty={b.empty} defaultOpen={b.open} nested={b.nested} rough={b.rough} masked={b.masked} forceOpen={onlyRaw && b.name === 'raw'} target={{ step: panelStep, tab: null, name: b.name, nth: 0, record: record.id, nested: null }} />
       ))}
     </div>
   );

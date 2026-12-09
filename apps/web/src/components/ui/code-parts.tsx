@@ -36,8 +36,11 @@ export function renderPieces(pieces: readonly Piece[]): ReactNode[] {
   });
 }
 
+/** Строка с номером; строка причины ошибки отмечена. */
+export const numberedLineClass = (reason: boolean) => cn(LINE, reason && REASON_LINE);
+
 /** Части токенов по строкам: перевод строки остаётся в тексте скрытым, копия и textContent те же. */
-function byLines(pieces: readonly Piece[]): Piece[][] {
+export function byLines(pieces: readonly Piece[]): Piece[][] {
   const lines: Piece[][] = [[]];
   for (const p of pieces) {
     const parts = p.text.split('\n');
@@ -53,7 +56,7 @@ function byLines(pieces: readonly Piece[]): Piece[][] {
 export function renderNumbered(pieces: readonly Piece[], reasonAt: number | null = null): ReactNode[] {
   const lines = byLines(pieces);
   return lines.map((line, i) => (
-    <span key={i} data-n={i + 1} data-reason={i === reasonAt || undefined} className={cn(LINE, i === reasonAt && REASON_LINE)}>
+    <span key={i} data-n={i + 1} data-reason={i === reasonAt || undefined} className={numberedLineClass(i === reasonAt)}>
       {/* Строка без текста: выделение мышью пропустило бы её. Перенос даёт её в копии и не прибавляет высоты. */}
       {line.length === 0 ? <br /> : renderPieces(line)}
       {i < lines.length - 1 && <span hidden>{'\n'}</span>}

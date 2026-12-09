@@ -511,3 +511,30 @@ test.describe('причины без HTML', () => {
     expect(ticket).not.toMatch(/<\/?(html|head|body|center)/i);
   });
 });
+
+test.describe('свёртка тела в блоке записи', () => {
+  test('«Свернуть всё», отметка, стрелки у кнопки свёртки; «Копировать» берёт весь текст', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openRequest(page);
+    const block = (await withdrawRecord(page)).locator('[data-block=response]');
+    const pre = block.locator('pre');
+    await expect(pre).toContainText('"message"');
+    await block.getByRole('button', { name: 'Свернуть всё' }).click();
+    await expect(block.getByTestId('fold-marker')).toHaveText('… 2 поля');
+    await expect(pre).toContainText('"error": {… 2 поля}');
+    await expect(pre).not.toContainText('"message"');
+    await block.getByRole('button', { name: /^Копировать/ }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('"message"');
+
+    await block.getByTestId('fold-marker').click();
+    await expect(pre).toContainText('"message"');
+    await expect(block.getByRole('button', { name: 'Развернуть всё' })).toHaveCount(0);
+    await block.getByRole('button', { name: 'Свернуть: 2 поля' }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(block.getByRole('button', { name: 'Развернуть: 2 поля' })).toBeFocused();
+    await expect(pre).not.toContainText('"message"');
+    await page.keyboard.press('ArrowRight');
+    await expect(pre).toContainText('"message"');
+  });
+});
+

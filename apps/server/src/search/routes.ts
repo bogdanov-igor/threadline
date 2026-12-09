@@ -9,6 +9,7 @@ import { environmentSelector, type EnvironmentConfig, type SearchConfig } from '
 import type { CompiledProfile } from '@threadline/core/profile';
 import {
   buildView,
+  firstPassKinds,
   MAX_TERM_LENGTH,
   kindsStayingHidden,
   linkFilter,
@@ -20,10 +21,12 @@ import {
   maskDeepOpeningCards,
   maskKindsEnvelope,
   maskKindsRecord,
+  maskedKinds,
   MAX_PERIOD_MS,
   notingHiddenCards,
   PERIOD_PRESETS,
   openRecordOf,
+  sectionHits,
   summarize,
   validateExcludes,
   validateTerms,
@@ -42,6 +45,7 @@ import {
   type RequestDetail,
   type RequestSummary,
   type SearchCreated,
+  type SectionHits,
   type SearchErrorCode,
   type SearchRequestBody,
   type SearchState,
@@ -293,14 +297,35 @@ function collectIds(v: unknown, out: Set<string>): void {
 
 type KindMask = typeof maskKindsRecord;
 
-/** Второй проход по записям после базовой маски; исключение — заглушка, в журнал — только тип ошибки. */
-export function kindRecords(records: readonly ViewRecord[], masking: CompiledMasking, keep: ReadonlySet<string>, log: Pick<FastifyBaseLogger, 'error'>, mask: KindMask = maskKindsRecord): { records: ViewRecord[]; hits: Set<MaskKind> } {
+/** Виды первого прохода у записи с этим номером; null — подписи под телом нет. */
+type FirstKinds = ((i: number) => SectionHits | null) | null;
+
+/** Виды под маской не посчитались: подписи под телом нет, содержимое записи то же. */
+function quiet<T>(fn: () => T): T | null {
+  try {
+    return fn();
+  } catch {
+    return null;
+  }
+}
+
+/** Подпись под телом: виды обоих проходов у обычных полей и у поля open, каждому содержимому свои. */
+function withMasked(m: ReturnType<KindMask>, first: SectionHits): ViewRecord {
+  const masked = maskedKinds(first, m.sections);
+  const open = m.record.open && m.openSections ? maskedKinds(first, m.openSections) : undefined;
+  const record = masked ? { ...m.record, masked } : m.record;
+  return open && record.open ? { ...record, open: { ...record.open, masked: open } } : record;
+}
+
+/** Второй проход по записям после базовой маски; исключение — заглушка, в журнал — только тип ошибки. firstKinds — для подписи под телом. */
+export function kindRecords(records: readonly ViewRecord[], masking: CompiledMasking, keep: ReadonlySet<string>, log: Pick<FastifyBaseLogger, 'error'>, mask: KindMask = maskKindsRecord, firstKinds: FirstKinds = null): { records: ViewRecord[]; hits: Set<MaskKind> } {
   const hits = new Set<MaskKind>();
-  const out = records.map((r) => {
+  const out = records.map((r, i) => {
     try {
       const m = mask(r, masking, keep);
       for (const t of m.hits) hits.add(t);
-      return m.record;
+      const first = firstKinds ? quiet(() => firstKinds(i)) : null;
+      return first ? withMasked(m, first) : m.record;
     } catch (e) {
       log.error(`маскирование записи не удалось: ${errorName(e)}`);
       return placeholder(r);
@@ -342,7 +367,7 @@ export function detail(
   const k = withIds(keep, records);
   const shown = withCatalogIds(k, out.view);
   const first = notingHiddenCards(() => maskRecords(out.view, k, log));
-  const second = kindRecords(first.value, masking, shown, log);
+  const second = kindRecords(first.value, masking, shown, log, maskKindsRecord, (i) => firstPassKinds(out.view[i]!, first.value[i]!, k));
   const res: RequestDetail = {
     summary: summaryOut(out.summary, k, log, masking),
     records: second.records,
@@ -357,7 +382,8 @@ export function linesResponse(page: LinesPage, log: FastifyBaseLogger, masking: 
   // Id открыт только в своей записи: request_id одной записи не снимает маску с того же значения в чужой.
   const records = page.records.flatMap((r) => {
     const k = withIds(NO_IDS, [r]);
-    return kindRecords(maskRecords([r], k, log), masking, withCatalogIds(k, [r]), log).records;
+    const first = maskRecords([r], k, log);
+    return kindRecords(first, masking, withCatalogIds(k, [r]), log, maskKindsRecord, () => firstPassKinds(r, first[0]!, k)).records;
   });
   // Курсор — время и хэши строк, данных логов в нём нет.
   return { records, nextCursor: page.next ? encodeCursor(page.next) : null };
@@ -387,7 +413,7 @@ function firstPassOf(masking: ViewerMasking): <T>(value: T, keep: ReadonlySet<st
   return masking.opensCards ? maskDeepOpeningCards : maskDeep;
 }
 
-type OpenMask = (r: ViewRecord, reveal: MaskPolicy, keep: ReadonlySet<string>) => OpenRecord;
+type OpenMask = (r: ViewRecord, reveal: MaskPolicy, keep: ReadonlySet<string>, own?: SectionHits | null) => OpenRecord;
 
 /** Записи ответа показа: первый проход зрителя, проход по видам, которые ему не открыты, подмена своих секретов. Запись, упавшая на маске, в ответ не идёт. */
 export function revealRecords(view: readonly ViewRecord[], masking: ViewerMasking, keep: ReadonlySet<string>, scrub: OwnSecretScrubber, log: Pick<FastifyBaseLogger, 'error'>, mask: OpenMask = openRecordOf): OpenRecord[] {
@@ -395,7 +421,12 @@ export function revealRecords(view: readonly ViewRecord[], masking: ViewerMaskin
   const out: OpenRecord[] = [];
   for (const r of view) {
     try {
-      out.push(scrubOwnSecrets(mask(first(r, keep), masking.reveal, keep), scrub));
+      const passed = first(r, keep);
+      const own = sectionHits();
+      const open = scrubOwnSecrets(mask(passed, masking.reveal, keep, own), scrub);
+      // Подпись под телом после показа: что осталось скрытым у этого зрителя.
+      const masked = quiet(() => maskedKinds(firstPassKinds(r, passed, keep), own));
+      out.push(masked ? { ...open, masked } : open);
     } catch (e) {
       log.error(`маскирование записи не удалось: ${errorName(e)}`);
     }

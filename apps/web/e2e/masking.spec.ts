@@ -1019,3 +1019,18 @@ test.describe('Скопировать как cURL', () => {
     await expect(page.getByTestId('copy-curl')).toHaveCount(0);
   });
 });
+
+test.describe('подпись маски под телом', () => {
+  test('виды, скрытые в этом теле; после показа — то, что показ не открывает', async ({ page }) => {
+    await openRequest(page);
+    await openResponse(page);
+    const note = viewer(page).getByTestId('code-masked');
+    await expect(note).toHaveText('Скрыто маской: номер карты, данные карты, телефон, личный номер, фамилия, адрес.');
+    await closeViewer(page);
+    await reveal(page);
+    await openData(page, 'Ответ');
+    await openBody(page);
+    await expect(note).toHaveText('Скрыто маской: номер карты.');
+  });
+});
+

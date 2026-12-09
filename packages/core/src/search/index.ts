@@ -5,6 +5,7 @@ export * from './status.ts';
 export * from './masking.ts';
 export * from './mask-kinds.ts';
 export * from './mask-pass.ts';
+export * from './masked-kinds.ts';
 export * from './regional.ts';
 export { nationalOf, parsePhone, phoneTailPattern, type PhoneValue } from './phone.ts';
 export * from './mask-fields.ts';

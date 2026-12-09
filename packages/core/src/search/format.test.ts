@@ -46,9 +46,20 @@ describe('formatBody: JSON', () => {
     expect(formatBody('[{"a":[]}]')).toEqual({ text: '[\n  {\n    "a": []\n  }\n]', lang: 'json' });
   });
 
-  it('битый JSON — как есть', () => {
-    expect(formatBody('{"result":"err')).toEqual({ text: '{"result":"err', lang: 'text' });
+  it('обрезанный или битый JSON — с отступами по скобкам вне строк, текст не меняется', () => {
+    expect(formatBody('{"result":"err')).toEqual({ text: '{\n  "result": "err', lang: 'json', rough: true });
+    expect(formatBody('{"a":{"b":[1,{"c":"x,y}"}],"d":tru').text).toBe(['{', '  "a": {', '    "b": [', '      1,', '      {', '        "c": "x,y}"', '      }', '    ],', '    "d": tru'].join('\n'));
+    // Скобки не сходятся: отступ не уходит левее нуля. Два тела подряд — каждое с новой строки.
+    expect(formatBody('{"a":[1}]}').text).toBe(['{', '  "a": [', '    1', '  }', ']', '}'].join('\n'));
+    expect(formatBody('{"a":1}{"b":2}').text).toBe(['{', '  "a": 1', '}', '{', '  "b": 2', '}'].join('\n'));
+    expect(formatBody('{"a": True False}').text).toBe('{\n  "a": True False\n}');
+    // Глубже предела — как есть, как и у разобранного.
+    expect(formatBody(`${'['.repeat(200)}1`)).toEqual({ text: `${'['.repeat(200)}1`, lang: 'text' });
+  });
+
+  it('не похоже на JSON — как есть', () => {
     expect(formatBody('{not json}')).toEqual({ text: '{not json}', lang: 'text' });
+    expect(formatBody('[GIN] 2024/01/01 | 200 | GET /x')).toEqual({ text: '[GIN] 2024/01/01 | 200 | GET /x', lang: 'text' });
   });
 });
 
@@ -117,17 +128,13 @@ describe('formatBody: XML', () => {
     expect(formatXml('<a>\n  <b> x </b>\n</a>\n')).toBe('<a>\n  <b>x</b>\n</a>');
   });
 
-  it('неразбираемый XML — как есть', () => {
-    for (const bad of [
-      '<a><b></a>',
-      '<a><b>',
-      '<a',
-      '<a><!-- open</a>',
-      '<html><body><hr><p>502</p></body></html>',
-    ]) {
-      expect(formatBody(bad)).toEqual({ text: bad, lang: 'text' });
-      expect(formatXml(bad)).toBe(bad);
-    }
+  it('неразбираемый XML: formatXml — как есть, тело — с отступами по тегам', () => {
+    for (const bad of ['<a><b></a>', '<a><b>', '<a', '<a><!-- open</a>', '<html><body><hr><p>502</p></body></html>']) expect(formatXml(bad)).toBe(bad);
+    expect(formatBody('<a><b></a>')).toEqual({ text: '<a>\n  <b>\n  </a>', lang: 'xml', rough: true });
+    expect(formatBody('<Envelope><Body><code>1</code><msg>обре').text).toBe(['<Envelope>', '  <Body>', '    <code>1</code>', '    <msg>', '      обре'].join('\n'));
+    expect(formatBody('<a><!-- open</a>')).toEqual({ text: '<a>\n  <!-- open</a>', lang: 'xml', rough: true });
+    // Одна строка без тегов внутри и страница HTML остаются как есть.
+    for (const same of ['<a', '<html><body><hr><p>502</p></body></html>', '<!DOCTYPE html><html><body><br></body></html>']) expect(formatBody(same)).toEqual({ text: same, lang: 'text' });
   });
 
   it('большое тело форматируется быстро', () => {
@@ -146,5 +153,9 @@ describe('formatBody: XML', () => {
     const t1 = performance.now();
     expect(formatBody(json).lang).toBe('json');
     expect(performance.now() - t1).toBeLessThan(500);
+    // Обрезанное большое тело: отступы по скобкам за то же время.
+    const t2 = performance.now();
+    expect(formatBody(json.slice(0, -100)).rough).toBe(true);
+    expect(performance.now() - t2).toBeLessThan(500);
   });
 });

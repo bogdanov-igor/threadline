@@ -1,5 +1,5 @@
 // Из каких блоков состоят подробности записи и какие из них раскрыты сразу.
-import { extractNestedResult, formatBody, NESTED_MAX_BLOCKS, type FormattedBody, type NestedLang, type ViewRecord } from '@threadline/core/search';
+import { extractNestedResult, formatBody, isMaskKind, NESTED_MAX_BLOCKS, type FormattedBody, type MaskKind, type NestedLang, type ViewRecord } from '@threadline/core/search';
 import { blockVisible, type ViewBlock, type ViewMode, type ViewSettings } from '@threadline/core/view';
 import i18n from '../../i18n/index.ts';
 import { formatDuration, formatHeaders, pretty } from '../../lib/format.ts';
@@ -20,6 +20,10 @@ export interface Block {
   open: boolean;
   /** Тела, вложенные строками в тело или payload: показываются блоками под ним. */
   nested?: NestedList;
+  /** JSON или XML не разобран: отступы по скобкам, под кодом пометка. */
+  rough?: boolean;
+  /** Виды маски, скрытые в теле или payload: подпись под кодом. */
+  masked?: readonly MaskKind[];
 }
 
 export interface NestedList {
@@ -34,6 +38,8 @@ export interface NestedBlock {
   lang: NestedLang;
   title: string;
   text: string;
+  /** Виды маски тела, в котором лежит вложенное, если в нём самом есть маска. */
+  masked?: readonly MaskKind[];
 }
 
 /** Блоки вложенных тел; ошибка разбора не ломает показ записи — тогда вложенных нет. */
@@ -53,10 +59,22 @@ export function nestedBlocks(text: string | null): NestedList | undefined {
   };
 }
 
+/** Виды маски из ответа сервера: незнакомый код пропускается. */
+const kindsOf = (list: readonly string[] | undefined): readonly MaskKind[] | undefined => {
+  const kinds = list?.filter(isMaskKind);
+  return kinds && kinds.length > 0 ? kinds : undefined;
+};
+
+/** Вложенное тело получает подпись тела, если в нём самом есть «*»: где именно стоит маска, сервер не сообщает. */
 const withNested = (b: Block, source: string | null): Block => {
   const nested = nestedBlocks(source);
-  return nested ? { ...b, nested } : b;
+  if (!nested) return b;
+  const masked = b.masked;
+  return { ...b, nested: masked ? { ...nested, items: nested.items.map((n) => (n.text.includes('*') ? { ...n, masked } : n)) } : nested };
 };
+
+/** Пометка и подпись, если есть: блок без них остаётся прежним объектом той же формы. */
+const withNotes = (b: Block, rough: boolean, masked: readonly MaskKind[] | undefined): Block => ({ ...b, ...(rough ? { rough: true } : {}), ...(masked ? { masked } : {}) });
 
 /** Тело, которое не удалось отформатировать, показывается как есть. */
 export function safeFormat(body: string): FormattedBody {
@@ -86,10 +104,10 @@ function oneLine(v: unknown): string | null {
   }
 }
 
-function bodyBlock(name: 'body' | 'response', title: string, body: string | null): Block {
-  const f = body === null ? { text: '', lang: 'empty' as const } : safeFormat(body);
+function bodyBlock(name: 'body' | 'response', title: string, body: string | null, masked: readonly MaskKind[] | undefined): Block {
+  const f: FormattedBody = body === null ? { text: '', lang: 'empty' } : safeFormat(body);
   const empty = f.lang === 'empty';
-  return withNested({ name, title, text: f.text, lang: bodyLang(f), raw: empty ? null : rawIfDiffers(body, f.text), empty, open: true }, body);
+  return withNested(withNotes({ name, title, text: f.text, lang: bodyLang(f), raw: empty ? null : rawIfDiffers(body, f.text), empty, open: true }, f.rough === true, empty ? undefined : masked), body);
 }
 
 /** Вкладка панели шага: адрес, заголовки и тело — блоки внутри «Запроса» и «Ответа». */
@@ -129,20 +147,20 @@ export function recordBlocks(r: ViewRecord): Block[] {
     const title = [t('record.section.response')];
     if (http?.status != null) title.push(t('record.responseStatus', { status: http.status }));
     if (http?.durationMs != null) title.push(formatDuration(http.durationMs));
-    out.push(bodyBlock('response', title.join(' · '), sections.body));
+    out.push(bodyBlock('response', title.join(' · '), sections.body, kindsOf(r.masked?.body)));
     if (headers) out.push(headers);
   } else {
     if (http && (http.method || http.uri)) {
       out.push({ name: 'request', title: t('record.section.request'), text: [http.method, http.uri].filter(Boolean).join(' '), lang: 'text', raw: null, empty: false, open: true });
     }
     if (headers) out.push(headers);
-    if (sections.body !== null) out.push(bodyBlock('body', t('record.section.body'), sections.body));
+    if (sections.body !== null) out.push(bodyBlock('body', t('record.section.body'), sections.body, kindsOf(r.masked?.body)));
   }
   if (sections.payload != null) {
     const text = pretty(sections.payload);
     const source = oneLine(sections.payload);
     const payload: Block = { name: 'payload', title: t('record.section.payload'), text, lang: detectLang(text), raw: rawIfDiffers(source, text), empty: false, open: true };
-    out.push(withNested(payload, source));
+    out.push(withNested(withNotes(payload, false, kindsOf(r.masked?.payload)), source));
   }
   if (sections.context && Object.keys(sections.context).length > 0) {
     const text = pretty(sections.context);

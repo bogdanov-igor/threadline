@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { BackendError } from '@threadline/core/backend';
 import type { Role } from '@threadline/core/access';
-import { BUILTIN_MASKING, viewerMasking, type RequestDetail, type SearchState } from '@threadline/core/search';
+import { BUILTIN_MASKING, MASK_KIND_CODES, viewerMasking, type MaskedKinds, type RequestDetail, type SearchState } from '@threadline/core/search';
 import { buildApp } from '../src/app.ts';
 import { LOCAL_VIEWER } from '../src/auth/access.ts';
 import { MOCK_PERSONAL, MOCK_SPECIAL } from '../src/backends/mock/dataset-pay.ts';
@@ -30,8 +30,17 @@ let calls = 0;
 const logs: string[] = [];
 
 interface RevealBody {
-  records: { id: string; uri: string | null; sections: { body: string | null }; raw: string }[];
+  records: { id: string; uri: string | null; sections: { body: string | null }; raw: string; masked?: MaskedKinds }[];
 }
+
+/** Подпись под телом: только тело и payload, только коды видов. */
+const onlyKinds = (m: MaskedKinds | undefined) => {
+  for (const [part, kinds] of Object.entries(m ?? {})) {
+    expect(['body', 'payload']).toContain(part);
+    expect(kinds.length).toBeGreaterThan(0);
+    for (const k of kinds as string[]) expect(MASK_KIND_CODES).toContain(k);
+  }
+};
 
 const as = (role: Role | undefined) => (role ? { 'x-test-role': role } : {});
 const get = async <T = unknown>(url: string, role?: Role) => {
@@ -122,6 +131,17 @@ describe('маска на выходе', () => {
     expect(body.records.some((r) => r.open)).toBe(false);
   });
 
+  it('подпись под телом: у записи коды видов, скрытых в её теле, без значений', async () => {
+    const { body } = await get<RequestDetail>(`/api/searches/${job}/requests/${V.cid}`);
+    for (const r of body.records) onlyKinds(r.masked);
+    const phone = body.records.find((r) => r.sections.body?.includes('+********0102'));
+    expect(phone?.masked?.body).toContain('phone');
+    const card = body.records.find((r) => r.sections.body?.includes('555555******0101'));
+    expect(card?.masked?.body).toContain('card_number');
+    const lines = await get<{ records: RequestDetail['records'] }>(`/api/searches/${job}/lines`);
+    expect(lines.body.records.some((r) => r.masked?.body?.includes('phone'))).toBe(true);
+  });
+
   it('correlation_id и id разметки открыты, сшивка работает', async () => {
     const { body } = await get<RequestDetail>(`/api/searches/${job}/requests/${V.cid}`);
     expect(body.summary.correlationId).toBe(V.cid);
@@ -137,7 +157,13 @@ describe('показ', () => {
     expect(r.status).toBe(200);
     expect(r.headers['cache-control']).toBe('no-store');
     expect(Object.keys(r.body)).toEqual(['records']);
-    for (const x of r.body.records) expect(Object.keys(x).sort()).toEqual(['id', 'raw', 'sections', 'uri']);
+    for (const x of r.body.records) expect(Object.keys(x).filter((k) => k !== 'masked').sort()).toEqual(['id', 'raw', 'sections', 'uri']);
+    // Подпись после показа: только то, что показ этому зрителю не открывает.
+    for (const x of r.body.records) {
+      onlyKinds(x.masked);
+      for (const k of [...(x.masked?.body ?? []), ...(x.masked?.payload ?? [])]) expect(['card_number', 'secrets']).toContain(k);
+    }
+    expect(r.body.records.some((x) => x.masked?.body?.includes('card_number'))).toBe(true);
     for (const v of [V.nationalId, V.surname, V.expiry, V.holder, V.account, V.accountId, V.bankAccountId, V.cardToken]) expect(r.text).toContain(v);
     expect(r.text).not.toContain(V.pan);
     expect(r.text).not.toContain(V.password);

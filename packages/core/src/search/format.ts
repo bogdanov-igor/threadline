@@ -4,6 +4,8 @@ import { looksLikeHttp, parseHttpMessage, type HttpMessage } from './http.ts';
 export interface FormattedBody {
   text: string;
   lang: 'json' | 'xml' | 'text' | 'empty';
+  /** JSON или XML не разобран: обрезан или битый. Отступы расставлены по скобкам и тегам вне строк, текст не меняется. */
+  rough?: true;
 }
 
 const INDENT = '  ';
@@ -17,14 +19,24 @@ export function formatBody(body: string | null | undefined): FormattedBody {
   if (s === '' || s === '""') return { text: '', lang: 'empty' };
   if (s[0] === '{' || s[0] === '[') {
     const json = prettyJson(s);
-    return json === null ? { text: body, lang: 'text' } : { text: json, lang: 'json' };
+    if (json !== null) return { text: json, lang: 'json' };
+    // Не разобрался: отступы по скобкам, если начало похоже на JSON. «[GIN] …» и «{не json}» остаются текстом.
+    const rough = JSON_START.test(s) ? roughJson(s) : null;
+    return rough === null ? { text: body, lang: 'text' } : { text: rough, lang: 'json', rough: true };
   }
   if (s[0] === '<') {
     const xml = prettyXml(s);
-    return xml === null ? { text: body, lang: 'text' } : { text: xml, lang: 'xml' };
+    if (xml !== null) return { text: xml, lang: 'xml' };
+    // У страницы HTML свой вид «Как страница», пустые теги вроде <br> сдвигали бы отступы: она остаётся как есть.
+    const rough = HTML_START.test(s) ? null : roughXml(s);
+    return rough === null ? { text: body, lang: 'text' } : { text: rough, lang: 'xml', rough: true };
   }
   return { text: body, lang: 'text' };
 }
+
+/** Начало объекта или массива JSON: ключ в кавычках или значение. */
+const JSON_START = /^(?:\{\s*["}]|\[\s*[[{"\d\-tfn\]])/;
+const HTML_START = /^<(?:!doctype\s+html|html[\s>])/i;
 
 /** XML с отступами по тегам; неразбираемый — как есть. */
 export function formatXml(xml: string): string {
@@ -90,6 +102,165 @@ function prettyJson(src: string): string | null {
     }
   }
   return out.join('');
+}
+
+/**
+ * Отступы по скобкам вне строк для JSON, который не разбирается: обрезанного или битого. Строки и значения остаются как записаны,
+ * лишняя закрывающая скобка не уводит отступ влево. null — переносов не получилось или глубже предела: тогда текст как есть.
+ */
+function roughJson(src: string): string | null {
+  const out: string[] = [];
+  let depth = 0;
+  let lines = 1;
+  // Последнее, что выведено: перевод строки с отступом, слово без кавычек или закрывающая скобка верхнего уровня.
+  let fresh = false;
+  let bare = false;
+  let top = false;
+  const pad = () => INDENT.repeat(depth);
+  const newline = () => {
+    if (fresh) {
+      out[out.length - 1] = pad();
+      return;
+    }
+    out.push('\n', pad());
+    lines++;
+    fresh = true;
+  };
+  const put = (text: string) => {
+    // Следующее значение после закрытого верхнего уровня — с новой строки: два тела подряд не слипаются.
+    if (top && text !== ',') newline();
+    out.push(text);
+    fresh = false;
+    top = false;
+  };
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i]!;
+    if (c === '"') {
+      let j = i + 1;
+      while (j < src.length && src[j] !== '"') j += src[j] === '\\' ? 2 : 1;
+      put(src.slice(i, Math.min(j + 1, src.length)));
+      bare = false;
+      i = j + 1;
+    } else if (c === '{' || c === '[') {
+      let j = i + 1;
+      while (isWs(src[j])) j++;
+      if (src[j] === (c === '{' ? '}' : ']')) {
+        put(c + src[j]!);
+        i = j + 1;
+      } else {
+        // Тот же предел, что у разобранного: глубже отступы растут квадратично.
+        if (depth >= MAX_PRETTY_DEPTH) return null;
+        put(c);
+        depth++;
+        newline();
+        i++;
+      }
+      bare = false;
+    } else if (c === '}' || c === ']') {
+      if (depth > 0) depth--;
+      newline();
+      put(c);
+      top = depth === 0;
+      bare = false;
+      i++;
+    } else if (c === ',') {
+      put(',');
+      newline();
+      bare = false;
+      i++;
+    } else if (c === ':') {
+      put(': ');
+      bare = false;
+      i++;
+    } else if (isWs(c)) {
+      i++;
+    } else {
+      let j = i;
+      while (j < src.length && !isWs(src[j]) && !',:[]{}"'.includes(src[j]!)) j++;
+      // Слова через пробел вне кавычек так и остаются через пробел.
+      if (bare && !fresh) put(' ');
+      put(src.slice(i, j));
+      bare = true;
+      i = j;
+    }
+  }
+  return lines > 1 ? out.join('').trimEnd() : null;
+}
+
+/** Отступы по тегам для XML, который не разбирается: обрезан, теги не сходятся, комментарий не закрыт. Хвост без конца — строкой как есть. */
+function roughXml(src: string): string | null {
+  const lines: string[] = [];
+  let depth = 0;
+  const push = (text: string) => lines.push(INDENT.repeat(depth) + text);
+  const special: [string, string][] = [
+    ['<!--', '-->'],
+    ['<![CDATA[', ']]>'],
+    ['<?', '?>'],
+    ['<!', '>'],
+  ];
+  let i = 0;
+  outer: while (i < src.length) {
+    if (src[i] !== '<') {
+      const next = src.indexOf('<', i);
+      const end = next < 0 ? src.length : next;
+      const text = src.slice(i, end).trim();
+      if (text) push(text);
+      i = end;
+      continue;
+    }
+    for (const [open, close] of special) {
+      if (!src.startsWith(open, i)) continue;
+      const end = src.indexOf(close, i + open.length);
+      if (end < 0) {
+        push(src.slice(i).trim());
+        break outer;
+      }
+      push(src.slice(i, end + close.length));
+      i = end + close.length;
+      continue outer;
+    }
+    // Тег: до «>» вне кавычек атрибутов. «<» раньше конца — это не тег, а текст до него.
+    let j = i + 1;
+    let quote = '';
+    for (; j < src.length; j++) {
+      const c = src[j];
+      if (quote) {
+        if (c === quote) quote = '';
+      } else if (c === '"' || c === "'") quote = c;
+      else if (c === '>' || c === '<') break;
+    }
+    if (j >= src.length) {
+      push(src.slice(i).trim());
+      break;
+    }
+    if (src[j] === '<') {
+      push(src.slice(i, j).trim());
+      i = j;
+      continue;
+    }
+    const tag = src.slice(i, j + 1);
+    const name = /^<\/?\s*([^\s/>]+)/.exec(tag)?.[1] ?? '';
+    i = j + 1;
+    if (tag[1] === '/') {
+      if (depth > 0) depth--;
+      push(tag);
+    } else if (tag.endsWith('/>') || !name) {
+      push(tag);
+    } else {
+      // Элемент только с текстом — одной строкой, как у разобранного XML.
+      const next = src.indexOf('<', i);
+      const close = `</${name}>`;
+      if (next >= 0 && src.startsWith(close, next) && !src.slice(i, next).includes('>')) {
+        push(tag + src.slice(i, next).trim() + close);
+        i = next + close.length;
+      } else {
+        push(tag);
+        if (++depth > MAX_PRETTY_DEPTH) return null;
+      }
+    }
+  }
+  return lines.length > 1 ? lines.join('\n') : null;
 }
 
 interface XmlToken {
