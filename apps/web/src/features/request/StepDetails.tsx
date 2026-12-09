@@ -86,7 +86,7 @@ export const StepDetails = forwardRef<HTMLElement, StepDetailsProps>(function St
       className={cn(
         // Сводка шага на своей подложке: справа от схемы во всю высоту, уже 1280 — карточкой под ней.
         'min-w-0 border-0 bg-sub px-5 pt-4 pb-5 outline-none',
-        fill && cn(PANEL_WIDTH, 'work:flex work:flex-col work:overflow-y-auto work:rounded-none work:border-l work:border-border work:shadow-none work:[scrollbar-gutter:stable]'),
+        fill && cn(PANEL_WIDTH, 'work:relative work:flex work:flex-col work:overflow-y-auto work:rounded-none work:border-l work:border-border work:shadow-none work:[scrollbar-gutter:stable]'),
         className,
       )}
     >
@@ -440,7 +440,7 @@ function GroupList({ group, selected, brief, timeZone, baseMs, onSelect }: { gro
         <span>{t('trace.attempts.duration')}</span>
         <span>{t('trace.attempts.result')}</span>
       </div>
-      <ul className="max-h-[168px] overflow-y-auto text-[12.5px] leading-4">
+      <ul className="relative max-h-[168px] overflow-y-auto text-[12.5px] leading-4">
         {rows.map((row) => {
           if (row.kind === 'fold') {
             const a = row.entries[0]!;

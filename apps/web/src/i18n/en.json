@@ -309,6 +309,7 @@
     "to": "End",
     "zone": "Time in the project time zone: {{zone}}",
     "calendar": "Open calendar",
+    "fieldPlaceholder": "DD.MM.YYYY hh:mm",
     "apply": "Apply",
     "cancel": "Cancel",
     "error": {
@@ -699,6 +700,8 @@
       "text": "text",
       "raw": "not parsed"
     },
+    "access": "access",
+    "accessHint": "Gateway access log line: method, path and response status",
     "titleCode": {
       "raw": "not parsed",
       "mask-failed": "record hidden: masking error",

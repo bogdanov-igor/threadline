@@ -15,7 +15,7 @@ import {
   type TermError,
   type TermKind,
 } from '@threadline/core/search';
-import { localInputToEpoch, type LogTimeError } from '../../lib/zoned-time.ts';
+import { parseLogTime, wallTimeAt, type LogTimeError } from '../../lib/zoned-time.ts';
 
 // ---------- Значения ----------
 
@@ -127,27 +127,33 @@ export function checkCustomPeriod(fromMs: number | null, toMs: number | null, no
   return null;
 }
 
-/** Год значения поля вне 2000–2099. Браузер без предела в сегменте года отдаёт и «202333-11-06T03:33». */
-function badYear(value: string): boolean {
-  const year = /^\+?(\d+)-/.exec(value)?.[1];
-  return year !== undefined && (Number(year) < MIN_INPUT_YEAR || Number(year) > MAX_INPUT_YEAR);
+/** Год из шести цифр: «202333-11-06 03:33» или «06.11.202333 03:33». Разбор такого текста не узнаёт, а сообщение нужно про год. */
+function longYear(value: string): boolean {
+  return /^\s*\+?\d{5,}-|^\s*\d{1,2}\.\d{1,2}\.\d{5,}(?:\s|$)/.test(value);
+}
+
+/** Поле границы: текст как из лога или интерфейса, «09.12.2026 18:10», «2026-12-09 18:10», «18:10»; время без смещения — по поясу проекта. */
+function fieldMoment(value: string, timeZone: string, nowMs: number): { ok: true; ms: number } | { ok: false; error: PeriodError } {
+  if (value.trim() === '') return { ok: false, error: 'incomplete' };
+  if (longYear(value)) return { ok: false, error: 'year' };
+  const parsed = parseLogTime(value, nowMs, timeZone);
+  if (!parsed.ok) return { ok: false, error: parsed.error === 'empty' ? 'incomplete' : parsed.error };
+  const year = wallTimeAt(parsed.atMs, timeZone).year;
+  if (year < MIN_INPUT_YEAR || year > MAX_INPUT_YEAR || !isSaneEpochMs(parsed.atMs)) return { ok: false, error: 'year' };
+  return { ok: true, ms: parsed.atMs };
 }
 
 /**
- * Два поля своего периода: что не так и у какого поля. Пустое и заполненное не до конца значения браузер отдаёт одинаково, пустой строкой: сообщение одно.
+ * Два поля своего периода: что не так и у какого поля. Поля текстовые: подходит то же, что в «Вокруг времени», и текст календаря.
  * Начало позже конца, слишком длинный и слишком старый период правятся в начале.
  */
 export function checkPeriodFields(from: string, to: string, timeZone: string, nowMs: number, retentionDays: number): { ok: true; fromMs: number; toMs: number } | { ok: false; error: PeriodError; field: PeriodField } {
-  if (from === '') return { ok: false, error: 'incomplete', field: 'from' };
-  if (to === '') return { ok: false, error: 'incomplete', field: 'to' };
-  if (badYear(from)) return { ok: false, error: 'year', field: 'from' };
-  if (badYear(to)) return { ok: false, error: 'year', field: 'to' };
-  const fromMs = localInputToEpoch(from, timeZone);
-  const toMs = localInputToEpoch(to, timeZone);
-  if (fromMs === null || !isSaneEpochMs(fromMs)) return { ok: false, error: 'incomplete', field: 'from' };
-  if (toMs === null || !isSaneEpochMs(toMs)) return { ok: false, error: 'incomplete', field: 'to' };
-  const error = checkCustomPeriod(fromMs, toMs, nowMs, retentionDays);
-  return error ? { ok: false, error, field: 'from' } : { ok: true, fromMs, toMs };
+  const a = fieldMoment(from, timeZone, nowMs);
+  if (!a.ok) return { ok: false, error: a.error, field: 'from' };
+  const b = fieldMoment(to, timeZone, nowMs);
+  if (!b.ok) return { ok: false, error: b.error, field: 'to' };
+  const error = checkCustomPeriod(a.ms, b.ms, nowMs, retentionDays);
+  return error ? { ok: false, error, field: 'from' } : { ok: true, fromMs: a.ms, toMs: b.ms };
 }
 
 /** Границы складываются из моментов, поэтому переход часов в поясе проекта на них не влияет. */

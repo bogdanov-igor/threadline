@@ -110,7 +110,7 @@ export function TraceTimeline({
   const ticks = axisTicks(trace.totalMs);
 
   return (
-    <Card className={cn('min-w-0 overflow-hidden', className)} data-testid="trace-timeline">
+    <Card className={cn('relative min-w-0 overflow-hidden', className)} data-testid="trace-timeline">
       <div className={cn(COLS, 'sticky top-0 z-10 rounded-t-[var(--radius-card)] border-b border-border bg-card text-[12px] text-muted-foreground')} aria-hidden>
         <div className="px-3 py-2">{t('trace.timeline.step')}</div>
         {/* Промежуточные деления прячутся, когда шкала узкая и подписи сошлись бы вплотную. */}

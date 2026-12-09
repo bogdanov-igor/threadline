@@ -1,0 +1,8 @@
+{
+  "time": "Время",
+  "timePlaceholder": "чч:мм",
+  "timePlaceholderSeconds": "чч:мм:сс",
+  "zone": "Пояс проекта: {{zone}}",
+  "now": "Сейчас",
+  "done": "Готово"
+}

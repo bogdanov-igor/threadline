@@ -22,7 +22,7 @@ export function useBusinessScreen(): boolean {
 }
 
 /** Обёртка экрана: страница в размер окна в рабочем режиме прокручивается внутри, в компактном обычным потоком. */
-export const BUSINESS_PAGE = cn('flex min-w-0 flex-col gap-4 pt-3.5 pb-6 work:min-h-0 work:flex-1 work:overflow-y-auto', GUTTERS);
+export const BUSINESS_PAGE = cn('relative flex min-w-0 flex-col gap-4 pt-3.5 pb-6 work:min-h-0 work:flex-1 work:overflow-y-auto', GUTTERS);
 /** Те же колонки у заготовки и у экрана. */
 export const BUSINESS_GRID = 'grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]';
 

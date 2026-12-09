@@ -52,7 +52,9 @@ export function ContentPage({ narrow = false, className, children, ...props }: C
 
 /**
  * Страница в размер окна: результаты и запрос в рабочем режиме. Сама страница не прокручивается, прокручивать должны
- * её части (`min-h-0 overflow-y-auto`). В компактном режиме обычный поток: страница прокручивается. Высоту задаёт Layout по метке.
+ * её части (`relative min-h-0 overflow-y-auto`). relative обязателен: подписи для чтения с экрана (sr-only, стрелка в заголовке записи)
+ * стоят абсолютно, и без своего блока они вылезают из прокрутки, удлиняют окно — вторая полоса прокрутки и пустота под списком.
+ * В компактном режиме обычный поток: страница прокручивается. Высоту задаёт Layout по метке.
  */
 export function WorkPage({ className, ...props }: ComponentProps<'div'>) {
   return <div data-work-page className={cn('flex w-full flex-col work:min-h-0 work:flex-1 work:overflow-hidden', className)} {...props} />;

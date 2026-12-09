@@ -110,6 +110,17 @@ export function epochToLocalInput(epochMs: number, timeZone: string): string {
   return `${pad(w.year, 4)}-${pad(w.month)}-${pad(w.day)}T${pad(w.hour)}:${pad(w.minute)}`;
 }
 
+/** Текст поля даты, как время во всём интерфейсе: «09.12.2026 18:10», с seconds — «09.12.2026 18:10:05». */
+export function formatWallTime(w: WallTime, seconds = false): string {
+  const clock = `${pad(w.hour)}:${pad(w.minute)}${seconds ? `:${pad(w.second ?? 0)}` : ''}`;
+  return `${pad(w.day)}.${pad(w.month)}.${pad(w.year, 4)} ${clock}`;
+}
+
+/** Момент → текст поля даты в поясе проекта, с точностью до минуты. */
+export function epochToFieldText(epochMs: number, timeZone: string): string {
+  return formatWallTime(wallTimeAt(epochMs, timeZone));
+}
+
 // ---------- Время, вставленное из лога ----------
 
 export type LogTimeError = 'empty' | 'date-only' | 'format';

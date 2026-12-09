@@ -425,6 +425,84 @@ test.describe('читаемые записи', () => {
   });
 });
 
+test.describe('списки записей: одна прокрутка и ровные столбцы', () => {
+  const windowScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+
+  test('1280×800: «Все записи» и «Записи» запроса прокручиваются внутри, окно нет; список до низа окна', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // Длинный запрос: записи повторены со сдвигом, смещения доходят до часа.
+    await page.route('**/api/searches/*/requests/*', async (route) => {
+      if (route.request().url().includes('/reveal')) return route.continue();
+      const res = await route.fetch();
+      const d = (await res.json()) as { records: { id: string; offsetMs: number | null; timeMs: number }[] };
+      d.records = Array.from({ length: 25 }, (_, k) => d.records.map((r) => ({ ...r, id: `${r.id}-${k}`, offsetMs: (r.offsetMs ?? 0) + k * 31_000 + (k > 20 ? 60 * 60_000 : 0), timeMs: r.timeMs + k * 31_000 }))).flat();
+      return route.fulfill({ response: res, json: d });
+    });
+    await search(page, 'getCard');
+    await page.getByRole('tab', { name: 'Все записи' }).click();
+    const lines = page.getByRole('list', { name: 'Все найденные строки' });
+    await expect(lines.locator('li[data-record-id]').first()).toBeVisible();
+    const panel = page.getByRole('tabpanel', { name: 'Все записи' });
+    // Подписи для чтения с экрана в строках не удлиняют окно: второй полосы и пустоты под списком нет.
+    expect(await windowScroll(page)).toBeLessThanOrEqual(0);
+    const p = (await panel.boundingBox())!;
+    expect(800 - (p.y + p.height)).toBeLessThanOrEqual(16);
+    // Закреплённая дата у самого края прокрутки: строки над ней не видны.
+    await panel.evaluate((el) => el.scrollTo(0, 120));
+    const date = (await lines.locator('[data-date]').first().boundingBox())!;
+    expect(Math.abs(date.y - p.y)).toBeLessThanOrEqual(1);
+    // Колесо до конца списка не прокручивает окно дальше.
+    await page.mouse.move(640, 600);
+    await page.mouse.wheel(0, 20_000);
+    await expect.poll(() => panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(120);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+
+    await page.getByRole('tab', { name: 'Запросы' }).click();
+    await openFirst(page);
+    await page.getByRole('tab', { name: /^Записи/ }).click();
+    await expect(page.locator('li[data-record-id]').nth(100)).toBeAttached();
+    expect(await windowScroll(page)).toBeLessThanOrEqual(0);
+    const tab = (await page.getByTestId('records-tab').boundingBox())!;
+    expect(Math.round(tab.y + tab.height)).toBe(800);
+    // Смещения до часа — одной строкой.
+    const offsets = await page.getByTestId('record-offset').evaluateAll((els) => els.map((el) => ({ text: el.textContent, h: el.getBoundingClientRect().height, over: el.scrollWidth > el.clientWidth })));
+    expect(offsets.some((o) => /ч/.test(o.text ?? ''))).toBe(true);
+    expect(offsets.filter((o) => o.h > 20 || o.over)).toEqual([]);
+  });
+
+  test('«Все записи»: компонент одним столбцом у всех видов, строка шлюза без запроса — «доступ», время одной строкой', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    // Строки шлюза без correlation_id: ссылки «К запросу» у них нет.
+    await page.route('**/api/searches/*/lines*', async (route) => {
+      const res = await route.fetch();
+      const d = (await res.json()) as { records: { kind: string; gateway: boolean; correlationId: string | null; title: string; message: string; component: string | null }[] };
+      d.records.slice(0, 3).forEach((r, i) => Object.assign(r, { kind: 'text', gateway: true, correlationId: null, component: 'gateway', title: `[GIN] 2026/11/02 - 17:34:1${i} | 200 |  457.0ms | 10.0.0.1 | GET      "/v1/status"`, message: `[GIN] 2026/11/02 - 17:34:1${i} | 200 |  457.0ms | 10.0.0.1 | GET      "/v1/status"` }));
+      return route.fulfill({ response: res, json: d });
+    });
+    await search(page, 'pay.example');
+    await page.getByRole('tab', { name: 'Все записи' }).click();
+    const lines = page.getByRole('list', { name: 'Все найденные строки' });
+    await expect(lines.locator('li[data-record-id]').first()).toBeVisible();
+    const access = lines.locator('li[data-kind=text]').first();
+    await expect(access.getByTestId('record-kind')).toHaveText('доступ');
+    await expect(access.getByTestId('record-title')).toHaveText('GET /v1/status → 200');
+    await expect(access.getByRole('link', { name: 'К запросу' })).toHaveCount(0);
+    const columns = await lines.locator('li[data-record-id]').evaluateAll((items) =>
+      items.map((li) => {
+        const x = (id: string) => Math.round(li.querySelector(`[data-testid=${id}]`)!.getBoundingClientRect().left);
+        const time = li.querySelector<HTMLElement>('[data-testid=record-time]')!;
+        // Начало заголовка — край средней части строки: перед заголовком бывает метка уровня.
+        const middle = Math.round(li.querySelector('[data-testid=record-title]')!.parentElement!.getBoundingClientRect().left);
+        return { kind: li.getAttribute('data-kind'), component: x('record-component'), middle, timeH: time.getBoundingClientRect().height, timeOver: time.scrollWidth > time.clientWidth };
+      }),
+    );
+    expect(new Set(columns.map((c) => c.kind)).size).toBeGreaterThan(2);
+    expect(new Set(columns.map((c) => c.component)).size).toBe(1);
+    expect(new Set(columns.map((c) => c.middle)).size).toBe(1);
+    expect(columns.filter((c) => c.timeH > 20 || c.timeOver)).toEqual([]);
+  });
+});
+
 test.describe('панель шага: сворачивание и ширина', () => {
   const details = (page: Page) => page.getByTestId('step-details');
   const handle = (page: Page) => page.getByTestId('panel-handle');

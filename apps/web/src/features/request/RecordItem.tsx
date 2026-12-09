@@ -32,6 +32,12 @@ function levelTone(level: string): ChipTone {
 // У этих записей сообщение служебное («http request sending»): заголовок уже говорит, что это.
 const KNOWN_KINDS = new Set<ViewRecord['kind']>(['incoming', 'call', 'send', 'response']);
 
+// Столбцы строки записи. Ширины — по самому длинному значению в обоих языках при шрифте интерфейса (замер в e2e/layout.spec.ts):
+// время строки «23:59:59,999», смещение «+23 ч 59 м» и «+23 h 59 m», вид записи «не разобрана».
+const TIME_COL = 'w-[92px]';
+const OFFSET_COL = 'w-[80px]';
+const KIND_COL = 'w-24';
+
 /** Список записей одной рамкой: строки через разделитель, без карточки на каждую. */
 export const RECORD_LIST = 'overflow-clip rounded-[var(--radius-card)] border border-border bg-card shadow-[var(--shadow-card)] divide-y divide-border';
 
@@ -65,7 +71,8 @@ export const RecordItem = memo(function RecordItem({ record: r, timeZone, mode, 
   // Страница HTML в сообщении сюда не идёт: на её месте заголовок, как в причине ошибки.
   const message = useMemo(() => withoutHtmlShown(r.message), [r.message]);
   const note = KNOWN_KINDS.has(r.kind) || title.http || message === r.title ? null : message;
-  const aside = [mode === 'lines' ? r.component : null, note].filter(Boolean).join(' · ');
+  // Строка доступа шлюза ([GIN] … | 200 | … | GET "/path") разобрана в метод, путь и статус: это уже не просто текст.
+  const access = r.kind === 'text' && title.gateway && title.http !== null;
   // Цвет задаёт правило итога и отметки «не ошибка» и «отказ», а не только общий признак записи. Отказ — жёлтый.
   const failure = markupFailure(catalogOf(r), r.isError);
   const isError = failure !== null;
@@ -96,18 +103,20 @@ export const RecordItem = memo(function RecordItem({ record: r, timeZone, mode, 
           <ChevronRight className={cn('size-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90')} aria-hidden />
           {mode === 'request' ? (
             <Tooltip content={`${when.date} ${when.time}`}>
-              <span className="tabular w-[68px] shrink-0 text-[13px] text-muted-foreground" data-testid="record-offset">
+              {/* Ширина — под самое длинное смещение, «+23 ч 59 м» и «+10 m 01 s»: время не переносится и столбец не скачет. */}
+              <span className={cn(OFFSET_COL, 'tabular shrink-0 text-[13px] whitespace-nowrap text-muted-foreground')} data-testid="record-offset">
                 {formatOffset(r.offsetMs ?? 0)}
               </span>
             </Tooltip>
           ) : (
-            <span className="tabular w-[84px] shrink-0 text-[13px] text-foreground" title={`${when.date} ${when.time}`}>
+            <span className={cn(TIME_COL, 'tabular shrink-0 text-[13px] whitespace-nowrap text-foreground')} title={`${when.date} ${when.time}`} data-testid="record-time">
               {when.time}
             </span>
           )}
-          <span className="flex min-w-[4.75rem] shrink-0">
-            <Chip tone={r.kind === 'raw' ? 'warning' : r.kind === 'incoming' ? 'accent' : 'neutral'} className="h-5 px-1.5 text-[11.5px]">
-              {t(`record.kind.${r.kind}`)}
+          {/* Вид записи — столбцом одной ширины у всех видов: заголовки начинаются с одного края. */}
+          <span className={cn(KIND_COL, 'flex shrink-0')} data-testid="record-kind">
+            <Chip tone={r.kind === 'raw' ? 'warning' : r.kind === 'incoming' ? 'accent' : 'neutral'} className="h-5 max-w-full px-1.5 text-[11.5px]" title={access ? t('record.accessHint') : undefined}>
+              <span className="min-w-0 truncate">{access ? t('record.access') : t(`record.kind.${r.kind}`)}</span>
             </Chip>
           </span>
           {/* Одна строка: что не поместилось, уходит на скрытую вторую; параметры пути — последними. */}
@@ -138,13 +147,19 @@ export const RecordItem = memo(function RecordItem({ record: r, timeZone, mode, 
             )}
             {!brief && title.http && <ParamChips params={titleParams(title.http)} static copy={false} className="flex-nowrap" />}
           </span>
-          {aside && (
-            <span className="hidden max-w-[40%] min-w-0 shrink truncate text-[12.5px] text-muted-foreground sm:block" title={aside}>
-              {aside}
+          {note && (
+            <span className="hidden max-w-[40%] min-w-0 shrink truncate text-[12.5px] text-muted-foreground sm:block" title={note}>
+              {note}
+            </span>
+          )}
+          {/* Компонент в «Всех записях» — своим столбцом: у строк всех видов с одного края. */}
+          {mode === 'lines' && (
+            <span className="hidden w-[7.5rem] shrink-0 truncate text-[12.5px] text-muted-foreground sm:block" title={r.component ?? undefined} data-testid="record-component">
+              {r.component}
             </span>
           )}
         </button>
-        {(http?.pairId && onJump) || requestLink ? (
+        {(http?.pairId && onJump) || requestLink || mode === 'lines' ? (
           // Действия строки — по наведению или фокусу; на сенсорных экранах видны всегда.
           <div className="hover-reveal flex shrink-0 items-center gap-0.5 pr-1.5">
             {http?.pairId && onJump && (
@@ -153,13 +168,23 @@ export const RecordItem = memo(function RecordItem({ record: r, timeZone, mode, 
                 {r.kind === 'send' ? t('record.toResponse') : t('record.toSend')}
               </Button>
             )}
-            {requestLink && (
+            {requestLink ? (
               <Button asChild variant="ghost" size="sm" className="h-7 text-primary">
                 <Link to={requestLink.to} state={requestLink.state} replace={false}>
                   <ExternalLink aria-hidden />
                   {t('record.openRequest')}
                 </Link>
               </Button>
+            ) : (
+              // Строка без запроса (строка шлюза без correlation_id) держит место кнопки: столбцы слева не сдвигаются.
+              mode === 'lines' && (
+                <Button asChild variant="ghost" size="sm" className="invisible h-7">
+                  <span aria-hidden data-testid="record-link-space">
+                    <ExternalLink />
+                    {t('record.openRequest')}
+                  </span>
+                </Button>
+              )
             )}
           </div>
         ) : null}

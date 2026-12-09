@@ -11,6 +11,9 @@ const dialog = (page: Page) => page.getByRole('dialog');
 const start = (page: Page) => dialog(page).getByLabel('Начало');
 const end = (page: Page) => dialog(page).getByLabel('Конец');
 const apply = (page: Page) => dialog(page).getByRole('button', { name: 'Применить' });
+// Пока открыт календарь, окно периода скрыто от диктора (календарь модальный): поля — по адресу, а не по роли окна.
+const startInput = (page: Page) => page.locator('input[id$="-from"]');
+const endInput = (page: Page) => page.locator('input[id$="-to"]');
 const cancel = (page: Page) => dialog(page).getByRole('button', { name: 'Отмена' });
 
 async function openPeriod(page: Page) {
@@ -23,6 +26,12 @@ async function openPeriod(page: Page) {
 function localValue(ms: number): string {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+
+/** Текст поля даты в поясе проекта: «09.12.2026 18:10». */
+function fieldValue(ms: number): string {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
+  return `${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`;
 }
 
 /** Нажатие как на русской раскладке: физическая клавиша та же, символ другой. */
@@ -42,15 +51,27 @@ async function openRequest(page: Page) {
   await expect(page.getByTestId('flow-canvas')).toBeVisible({ timeout: 15_000 });
 }
 
-test.describe('поля даты: год из шести цифр', () => {
-  test('год 202333 ввести нельзя: после четвёртой цифры курсор уходит к часам', async ({ page }) => {
+test.describe('поля даты: ввод с клавиатуры и календарь', () => {
+  test('ввод с клавиатуры как в логе: «ДД.ММ.ГГГГ чч:мм», Enter применяет', async ({ page }) => {
     await openPeriod(page);
-    await page.keyboard.type('06112023');
-    await page.keyboard.type('33');
-    // Порядок дня и месяца зависит от языка браузера, год нет: шесть цифр в него не поместились.
-    await expect(start(page)).toHaveValue(/^2023-/);
-    await expect(start(page)).toHaveAttribute('max', '2099-12-31T23:59');
-    await expect(start(page)).toHaveAttribute('min', '2000-01-01T00:00');
+    const now = Date.now();
+    await start(page).fill('');
+    await page.keyboard.type(fieldValue(now - 2 * 60 * 60 * 1000));
+    await end(page).fill('');
+    await end(page).focus();
+    await page.keyboard.type(fieldValue(now - 60 * 60 * 1000));
+    await page.keyboard.press('Enter');
+    await expect(dialog(page)).toBeHidden();
+    await expect(period(page).getByRole('button', { name: /^Свой/ })).toContainText(fieldValue(now - 2 * 60 * 60 * 1000).slice(0, 5));
+  });
+
+  test('год из шести цифр: сообщение про год, фокус на поле', async ({ page }) => {
+    await openPeriod(page);
+    await start(page).fill('06.11.202333 03:33');
+    await apply(page).click();
+    await expect(dialog(page).getByRole('alert')).toHaveText(/Год должен быть от 2000 до 2099/);
+    await expect(start(page)).toBeFocused();
+    await expect(start(page)).toHaveAttribute('aria-invalid', 'true');
   });
 
   test('Tab: Начало, Конец, Применить, Отмена; на экране кнопки на своих местах', async ({ page }) => {
@@ -72,18 +93,67 @@ test.describe('поля даты: год из шести цифр', () => {
     expect(c.x + c.width).toBeLessThanOrEqual(a.x);
   });
 
-  test('значок календаря нажимается мышью и не занимает остановку Tab', async ({ page }) => {
+  test('Alt+↓ открывает календарь продукта: месяц по-русски, пояс проекта, день стрелками, Esc возвращает в поле', async ({ page }) => {
     await openPeriod(page);
-    const calendar = dialog(page).getByTestId('date-time-calendar').first();
-    await expect(calendar).toHaveAttribute('tabindex', '-1');
-    await page.evaluate(() => {
-      (window as unknown as { pickerOpened: number }).pickerOpened = 0;
-      HTMLInputElement.prototype.showPicker = function () {
-        (window as unknown as { pickerOpened: number }).pickerOpened++;
-      };
-    });
-    await calendar.click();
-    expect(await page.evaluate(() => (window as unknown as { pickerOpened: number }).pickerOpened)).toBe(1);
+    const yesterday = Date.now() - DAY_MS;
+    await start(page).fill(fieldValue(yesterday));
+    await start(page).press('Alt+ArrowDown');
+    const calendar = page.getByTestId('calendar');
+    await expect(calendar).toBeVisible();
+    const month = new Intl.DateTimeFormat('ru', { month: 'long', year: 'numeric', timeZone: TZ }).format(yesterday).replace(/ г\.$/, '');
+    await expect(calendar.getByRole('grid')).toHaveAccessibleName(new RegExp(month, 'i'));
+    await expect(calendar.locator('th').first()).toHaveText('пн');
+    await expect(page.getByTestId('calendar-zone')).toContainText('Asia/Karachi');
+    // Фокус на выбранном дне; стрелка влево и Enter — день раньше, время то же.
+    await expect(calendar.locator('[data-selected] button')).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await expect(startInput(page)).toHaveValue(fieldValue(yesterday - DAY_MS));
+    await page.keyboard.press('Escape');
+    await expect(calendar).toBeHidden();
+    await expect(start(page)).toBeFocused();
+    await expect(apply(page)).toBeVisible();
+  });
+
+  test('значок календаря: мышью, без остановки Tab; время, «Сейчас» и «Готово»', async ({ page }) => {
+    await openPeriod(page);
+    const icon = dialog(page).getByTestId('date-time-calendar').nth(1);
+    await expect(icon).toHaveAttribute('tabindex', '-1');
+    await icon.click();
+    const calendar = page.getByTestId('calendar');
+    await expect(calendar).toBeVisible();
+    // Сегодня выбрать можно, завтра нет: поиска в будущем не бывает.
+    await expect(calendar.locator('[data-today] button')).toBeEnabled();
+    const tomorrow = fieldValue(Date.now() + DAY_MS);
+    await expect(calendar.locator(`[data-day="${tomorrow.slice(6, 10)}-${tomorrow.slice(3, 5)}-${tomorrow.slice(0, 2)}"] button:enabled`)).toHaveCount(0);
+    const time = calendar.getByLabel('Время');
+    await time.fill('07:05');
+    await expect(endInput(page)).toHaveValue(/ 07:05$/);
+    await calendar.getByRole('button', { name: 'Сейчас' }).click();
+    const today = fieldValue(Date.now()).slice(0, 10).replaceAll('.', '\\.');
+    await expect(endInput(page)).toHaveValue(new RegExp(`^${today} \\d\\d:\\d\\d$`));
+    await calendar.getByRole('button', { name: 'Готово' }).click();
+    await expect(calendar).toBeHidden();
+    await expect(end(page)).toBeFocused();
+  });
+
+  test('календарь на английском: месяц, дни недели с понедельника и подписи по-английски, «Вокруг времени» с секундами', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('threadline.language', 'en'));
+    await page.goto('/pay/demo');
+    await page.getByRole('group', { name: 'Period' }).getByRole('button', { name: /^Custom/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Around a time' }).click();
+    const at = page.getByRole('dialog').getByLabel('Time', { exact: true });
+    const yesterday = Date.now() - DAY_MS;
+    await at.fill(`${fieldValue(yesterday)}:15`);
+    await at.press('Alt+ArrowDown');
+    const calendar = page.getByTestId('calendar');
+    await expect(calendar.locator('th').first()).toHaveText('Mo');
+    await expect(calendar.getByRole('grid')).toHaveAccessibleName(new RegExp(new Intl.DateTimeFormat('en', { month: 'long', timeZone: TZ }).format(yesterday)));
+    await expect(calendar.getByLabel('Time')).toHaveValue(`${fieldValue(yesterday).slice(11)}:15`);
+    await expect(calendar.getByRole('button', { name: 'Done' })).toBeVisible();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('input[id$="-at"]')).toHaveValue(`${fieldValue(yesterday - DAY_MS)}:15`);
   });
 
   test('Enter применяет период, Esc закрывает и возвращает фокус', async ({ page }) => {

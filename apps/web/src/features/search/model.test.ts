@@ -308,6 +308,20 @@ describe('checkPeriodFields: поля своего периода', () => {
     expect(check('2026-11-06T10:00', '2100-01-01T00:00')).toEqual({ ok: false, error: 'year', field: 'to' });
   });
 
+  it('текст поля как во всём интерфейсе и как в логе: «06.11.2026 10:00», «2026-11-06 10:00», с секундами и смещением', () => {
+    const ok = { ok: true, fromMs: Date.UTC(2026, 10, 6, 5, 0), toMs: Date.UTC(2026, 10, 6, 6, 0) };
+    expect(check('06.11.2026 10:00', '06.11.2026 11:00')).toMatchObject(ok);
+    expect(check(' 2026-11-06 10:00 ', '06.11.2026 11:00:00')).toMatchObject(ok);
+    expect(check('2026-11-06T05:00:00Z', '2026-11-06 06:00+00:00')).toMatchObject(ok);
+  });
+
+  it('дата без времени и нераспознанный текст: своё сообщение у своего поля', () => {
+    expect(check('06.11.2026', '06.11.2026 11:00')).toEqual({ ok: false, error: 'date-only', field: 'from' });
+    expect(check('06.11.2026 10:00', 'вчера')).toEqual({ ok: false, error: 'format', field: 'to' });
+    expect(check('31.02.2026 10:00', '06.11.2026 11:00')).toEqual({ ok: false, error: 'format', field: 'from' });
+    expect(check('06.11.202333 03:33', '06.11.2026 11:00')).toEqual({ ok: false, error: 'year', field: 'from' });
+  });
+
   it('начало позже конца, длинный и старый период правятся в начале', () => {
     expect(check('2026-11-06T11:00', '2026-11-06T10:00')).toEqual({ ok: false, error: 'reversed', field: 'from' });
     expect(check('2026-11-04T10:00', '2026-11-06T10:00')).toEqual({ ok: false, error: 'too-long', field: 'from' });
