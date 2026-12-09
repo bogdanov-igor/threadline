@@ -34,7 +34,7 @@ The value is hidden by a mask. Search runs over the real records, and the screen
 
 ### The last step is green but the request is red. Why?
 
-The request had an error, and a retry passed. The “Error” status stays: the error still happened. The failed attempts on the diagram are a neutral “Retry”.
+The request had an error, and a retry passed. The “Failure” status stays: the error still happened. The failed attempts on the diagram are a neutral “Retry”.
 
 ### HTTP 200, but the step is red. Why?
 
@@ -67,7 +67,7 @@ This is a mask. Click “Show hidden” if your role allows it. Who opens what i
 There are three reasons:
 
 - it is a secret and your role has no right to open it;
-- the value is in a title, on the diagram or in the red bar, where the mask is not removed;
+- the value is in a title, on the diagram or in the bar above the diagram, where the mask is not removed;
 - the application hid the value before writing it to the log.
 
 ### Can anyone see what I opened?
@@ -112,7 +112,7 @@ What Threadline came across in the logs and did not recognize: methods, hosts, e
 
 ### I described an error, but nothing changed on the step. Why?
 
-Most likely the record is on the wrong system. Open the form with the “Add to catalog” button on the step itself: the “Where it applies” field fills in correctly. If the red bar says “System not described”, the field shows “General rules”.
+Most likely the record is on the wrong system. Open the form with the “Add to catalog” button on the step itself: the “Where it applies” field fills in correctly. If the bar above the diagram says “System not described”, the field shows “General rules”.
 
 ## What to read next
 

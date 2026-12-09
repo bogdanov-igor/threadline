@@ -52,7 +52,7 @@ There is no list of links. You cannot revoke one link. If a link went to the wro
 The text looks like this:
 
 ```text
-**Service payment · Error**
+**Service payment · Decline**
 06.11.2026 08:26:08 (UTC+00:00) · Prod
 Reason: Insufficient funds
 Where: Payment gateway, Charge

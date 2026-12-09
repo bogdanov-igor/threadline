@@ -42,16 +42,16 @@ If the button behaves differently:
 1. **Outcome.** How the case ended.
 2. **What happened.** One or two sentences: how the operation ended, which request holds the reason and what to do. The link in the text opens that request. Threadline takes the earliest request with an error: later ones often only repeat it.
 3. **“Operation progress”.** Statuses by time and the request each status came from.
-4. **“Operation requests”.** All requests in one table: who called, when, how long it took, how it ended. The bar in a row shows the place of the request on a common scale, so pauses are visible as distance.
+4. **“Operation requests”.** All requests in one table: who called, when, how long it took, how it ended: “Success”, “Failure” or “Decline”. The bar in a row shows the place of the request on a common scale, so pauses are visible as distance.
 5. **Search window.** The time to search in.
 
 ### What the outcome means
 
 | On the screen | What it means |
 |---|---|
-| “Completed”, “Declined” and other words from the catalog | The last final status of the operation. |
+| “Completed”, “Declined” and other words from the catalog | The last final status of the operation. A failed status is amber: the operation was declined, which is not a failure. |
 | “In progress” | There is no final status yet. Click “Refresh” later. |
-| “Outcome not read” | The logs have no statuses. Next to it is the number of requests with an error. |
+| “Outcome not read” | The logs have no statuses. Next to it is the number of failed requests. |
 | “per callback” | The status is only in the callback. The logs do not confirm what the service did with this callback. |
 | “based on incomplete data” | Some requests or records were not read. |
 

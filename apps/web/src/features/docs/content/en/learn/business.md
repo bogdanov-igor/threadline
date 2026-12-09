@@ -8,7 +8,7 @@
 
    ![The request list in the Business view](shot:learn-business-results)
 
-2. Open the request. The status and name are at the top. Below are the steps in order: which passed, which failed and how long it took. If the error is described, the red block says what happened and what to do.
+2. Open the request. The status and name are at the top. Below are the steps in order: which passed, which failed and how long it took. If the error is described, the red block says what happened in one sentence, and what to do below it.
 
    ![Request page: a described error, “What to do” and steps in order](shot:learn-business-described)
 

@@ -58,6 +58,7 @@ You can still search by the real value, because the search runs over the origina
 - Search results. Each one lives for 15 minutes after the last access. The server holds up to 50 results in total, and a search in several environments counts as many as it has environments. One person takes no more than 25: their new search drops their own oldest ones. If the places still run out, the oldest result of whoever holds the most goes. Without sign-in, a person is the address of their computer.
 - Memory for results. All results together hold at most a third of the server memory, one search at most a quarter of that, one person at most half. When memory runs short, the oldest finished result of whoever holds the most goes before its time. A running search does not go: it stops reading and shows “Not all records are shown” with the reason “server memory limit”.
 - Sign-in sessions. Each one lives for no more than 12 hours.
+- Finished summaries. Each one lives for 10 minutes, one per project, environment and period.
 - A copy of the catalog and settings from the database, to show names without going to the database.
 
 **In the database:**

@@ -95,7 +95,7 @@ What came from where:
 | `name: Charge` | The step name next to the system name |
 | `code: '12'` | By this code, Threadline found the error rule |
 | `title` | The error text instead of the original `Insufficient funds on account` |
-| `action` | The “What to do” line in the step panel |
+| `action` | The “What to do” line under the request sentence and in the step panel |
 | `{paymentId}` and the `payment` type | The “Open operation” button and the “Payment” line with the ID in the request header |
 
 ## What the file consists of

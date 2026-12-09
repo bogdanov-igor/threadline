@@ -30,7 +30,7 @@ The sections below cover each part: what it is, why it is here and what happens 
 
 **What it is.** A system for viewing data about how services work. Access to Loki is set up in it.
 
-**Why.** Threadline reads logs through it when Loki is reachable only this way. Threadline goes to Grafana with its own token, which has read-only rights. Without Grafana, Threadline reads Loki directly, and this part is not in the picture.
+**Why.** Threadline reads logs through it when Loki is reachable only this way. Threadline goes to Grafana with its own token or a Grafana user's login and password, which have read-only rights. Without Grafana, Threadline reads Loki directly, and this part is not in the picture.
 
 **If it stops responding.** Search does not work. The person sees the reason in simple words: invalid token, no network, certificate not trusted. What was found before the failure stays on the screen. The catalog, settings and project pages work as usual.
 
@@ -76,7 +76,7 @@ When the database comes back, Threadline picks it up by itself within 30 seconds
 | Settings file in the image | log storages, log formats, the initial set of projects | until another image is installed or your own file is mounted |
 | ConfigMap and Secret | tokens, passwords, addresses for different installations | until they are changed |
 | PostgreSQL | projects, catalog, settings, short links | until they are deleted |
-| Server memory | search results, sign-in sessions | until the server restarts |
+| Server memory | search results, sign-in sessions, finished summaries | until the server restarts |
 | Browser | language, theme, display mode | until the person clears the browser |
 
 The server writes nothing to the container disk.
