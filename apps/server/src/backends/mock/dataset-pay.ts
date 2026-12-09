@@ -137,7 +137,8 @@ const send = (method: string, url: string, headers: unknown, body: string) => ({
 /** Ответ вызова: объект upstream со статусом. */
 const answer = (method: string, url: string, status: number, body: string) => ({ upstream: { method, url, status, body } });
 
-class Builder {
+/** Сценарии запросов набора. Фон сводки (history.ts) собирает из них записи старше суток. */
+export class Builder {
   readonly entries: Entry[] = [];
   readonly pans = new Set<string>();
   readonly r: Rng;
@@ -1075,7 +1076,7 @@ export function generatePayDataset(anchorMs: number, opts: { flowScenarios?: boo
 }
 
 /** Строки хранилища: запись JSON как есть, время Loki на 1–10 мс позже времени записи. */
-function toRecords(entries: Entry[], anchorMs: number, r: Rng): MockRecord[] {
+export function toRecords(entries: Entry[], anchorMs: number, r: Rng): MockRecord[] {
   return entries
     .filter((e) => e.ms <= anchorMs)
     .map((e) => {

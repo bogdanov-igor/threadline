@@ -7,7 +7,7 @@ import { useAccess } from '@/features/auth/access.tsx';
 import { UserMenuLazy } from '@/features/auth/slot.tsx';
 import { CatalogBanner } from '@/features/catalog/CatalogBanner.tsx';
 import { HelpMenuLazy, ProjectMenuLazy } from '@/features/shell/slot.tsx';
-import { envPath, firstEnvOf, resolveSelection, selectionPath, type Selection } from '@/lib/selection.ts';
+import { envPath, firstEnvOf, resolveSelection, selectionPath, summaryPath, type Selection } from '@/lib/selection.ts';
 import { readLastChoice } from '@/lib/storage.ts';
 import { cn } from '@/lib/utils.ts';
 import { EnvMark } from './EnvMark.tsx';
@@ -17,8 +17,9 @@ import { GUTTERS } from './Page.tsx';
 // Зоны без проекта в адресе: кнопка проекта показывает последний выбранный.
 const NEUTRAL = /^\/(?:admin|docs|about|learn|credits)(?:\/|$)/;
 const PROJECT_ZONE = /^\/([^/]+)\/(catalog|settings)(?:\/|$)/;
+const SUMMARY_PAGE = /^\/[^/]+\/[^/]+\/summary\/?$/;
 
-export type ProjectPage = 'search' | 'catalog' | 'settings' | 'projects' | null;
+export type ProjectPage = 'search' | 'summary' | 'catalog' | 'settings' | 'projects' | null;
 
 /** Куда ведёт «Поиск» меню проекта: последний выбор этого проекта, иначе среда по умолчанию или первая. */
 function searchTarget(data: ProjectsResponse, project: ProjectInfo): string {
@@ -27,10 +28,18 @@ function searchTarget(data: ProjectsResponse, project: ProjectInfo): string {
   return envPath(project.id, firstEnvOf(data, project.id) ?? project.environments[0]!.id);
 }
 
+/** Куда ведёт «Сводка» меню проекта: среда страницы, если она одна и без стендов, иначе среда по умолчанию или первая такая. */
+function summaryTarget(data: ProjectsResponse, project: ProjectInfo, selection: Selection | null): string | undefined {
+  const plain = (id: string | undefined) => (id !== undefined && project.environments.some((e) => e.id === id && e.kind !== 'pr-stands') ? id : undefined);
+  const own = selection?.project.id === project.id && !selection.envs ? plain(selection.env.id) : undefined;
+  const env = own ?? plain(firstEnvOf(data, project.id)) ?? project.environments.find((e) => e.kind !== 'pr-stands')?.id;
+  return env === undefined ? undefined : summaryPath(project.id, env);
+}
+
 /** Проект шапки и текущая страница меню. Без проекта (неизвестный адрес, скрытый проект) кнопки нет. */
 function headerProject(data: ProjectsResponse | undefined, selection: Selection | null, path: string, details: boolean): { project: ProjectInfo; toSearch: string; page: ProjectPage } | null {
   if (!data) return null;
-  if (selection) return { project: selection.project, toSearch: selectionPath(selection), page: 'search' };
+  if (selection) return { project: selection.project, toSearch: selectionPath(selection), page: SUMMARY_PAGE.test(path) ? 'summary' : 'search' };
   if (NEUTRAL.test(path)) {
     const last = readLastChoice();
     const project = data.projects.find((p) => p.id === last?.project) ?? data.projects.find((p) => p.id === data.defaults.project) ?? data.projects[0];
@@ -76,7 +85,7 @@ export function Header({
 
         {data && current && (
           <nav aria-label={t('header.project')} className="flex min-w-0 flex-1 items-center">
-            <ProjectMenuLazy data={data} project={current.project} toSearch={current.toSearch} page={current.page} />
+            <ProjectMenuLazy data={data} project={current.project} toSearch={current.toSearch} toSummary={summaryTarget(data, current.project, selection)} page={current.page} />
             {selection && (onDetails || envOutOfView) && <EnvMark selection={selection} link={onDetails} />}
           </nav>
         )}

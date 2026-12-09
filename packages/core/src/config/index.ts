@@ -177,6 +177,14 @@ const searchSchema = z
   })
   .prefault({});
 
+// «Сводка» среды: предел нагрузки на хранилище одного подсчёта. Дольше или больше строк — сводка по прочитанному с пометкой, какая часть периода прочитана.
+const summarySchema = z
+  .strictObject({
+    maxLines: z.number().int().min(1000).max(2_000_000).default(200_000),
+    maxSeconds: z.number().int().min(10).max(600).default(120),
+  })
+  .prefault({});
+
 // Раздел входа: http только на этой машине, адрес без имени, пароля, параметров и фрагмента.
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 const authUrl = (field: string, example: string) =>
@@ -261,6 +269,7 @@ export const configSchema = z.strictObject({
   regional: regionalSchema.optional(),
   defaults: z.strictObject({ project: idSchema, environment: idSchema }),
   search: searchSchema,
+  summary: summarySchema,
   backends: z.record(idSchema, backendSchema),
   // Профиль проверяет checkProfile в перекрёстной проверке: там пути с именами вариантов и проверки ссылок.
   formats: z.record(idSchema, z.custom<Profile>(() => true)).default({}),
@@ -278,6 +287,7 @@ export type EnvironmentConfig = z.infer<typeof environmentSchema>;
 export type ProjectConfig = z.infer<typeof projectSchema>;
 export type MockFailMode = (typeof MOCK_FAIL_MODES)[number];
 export type SearchConfig = z.infer<typeof searchSchema>;
+export type SummaryConfig = z.infer<typeof summarySchema>;
 export type DatasourceRef = LokiGrafanaConfig['datasource'];
 export type FormScope = z.infer<typeof formScopeSchema>;
 

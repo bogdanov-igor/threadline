@@ -31,6 +31,9 @@ export function envPath(project: string, env: string, stand?: string): string {
   return `/${encodeURIComponent(project)}/${encodeURIComponent(env)}${stand ? `/${stand}` : ''}`;
 }
 
+/** Сводка среды: одна среда без стендов. */
+export const summaryPath = (project: string, env: string): string => `${envPath(project, env)}/summary`;
+
 /** Страница запроса: correlation_id и границы самого запроса, без значений и периода поиска. */
 export function requestPath(project: string, env: string, stand: string | undefined, cid: string, fromMs: number, toMs: number): string {
   return `${envPath(project, env, stand)}/requests/${encodeURIComponent(cid)}?from=${Math.floor(fromMs)}&to=${Math.ceil(toMs)}`;

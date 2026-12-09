@@ -4,6 +4,9 @@ import { BackendError, FLAG_GROUP, FLAG_SUFFIX, lineTest, type CheckInfo, type C
 import type { MockConfig, MockFailMode } from '@threadline/core/config';
 import { checkRe2, COUNT_GROUP, re2ToJs } from '@threadline/core/profile';
 import { generatePayDataset, type MockRecord } from './dataset-pay.ts';
+import { generatePayHistory } from './history.ts';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const FAIL_DETAILS: Record<MockFailMode, string> = {
   unauthorized: 'имитация: Grafana ответила 401 Invalid API key',
@@ -37,12 +40,37 @@ export class MockBackend implements LogBackend {
   readonly pans: string[];
   readonly #cfg: MockConfig;
   readonly #countCache = new Map<string, RegExp>();
+  /** Граница фона: записи старше неё — фон «Сводки» (history.ts). null — фона нет. */
+  readonly #historyEndNs: bigint | null;
+  readonly #anchorMs: number;
+  #history: MockRecord[] | null = null;
 
-  constructor(cfg: MockConfig, opts: { anchorMs?: number; flowScenarios?: boolean } = {}) {
+  /** history: false — без фона старше суток: только набор поиска. */
+  constructor(cfg: MockConfig, opts: { anchorMs?: number; flowScenarios?: boolean; history?: boolean } = {}) {
     this.#cfg = cfg;
-    const data = generatePayDataset(opts.anchorMs ?? Date.now(), opts.flowScenarios === false ? { flowScenarios: false } : {});
+    this.#anchorMs = opts.anchorMs ?? Date.now();
+    const data = generatePayDataset(this.#anchorMs, opts.flowScenarios === false ? { flowScenarios: false } : {});
     this.records = data.records;
     this.pans = data.pans;
+    this.#historyEndNs = opts.history === false ? null : BigInt(Math.trunc(this.#anchorMs - DAY_MS)) * 1_000_000n;
+  }
+
+  /** Записи фона с from по to включительно. Фон создаётся при первом чтении времени старше суток. */
+  #older(from: bigint, to: bigint): MockRecord[] {
+    if (this.#historyEndNs === null || from >= this.#historyEndNs || from > to) return [];
+    this.#history ??= generatePayHistory(this.#anchorMs);
+    const list = this.#history;
+    const lower = (ns: bigint, strict: boolean) => {
+      let lo = 0;
+      let hi = list.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (strict ? list[mid]!.tsNs <= ns : list[mid]!.tsNs < ns) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+    return list.slice(lower(from, false), lower(to, true));
   }
 
   async check(signal: AbortSignal): Promise<CheckInfo> {
@@ -57,7 +85,7 @@ export class MockBackend implements LogBackend {
     const from = BigInt(Math.trunc(range.fromMs)) * 1_000_000n;
     const to = BigInt(Math.trunc(range.toMs)) * 1_000_000n;
     const values = new Set<string>();
-    for (const rec of this.records) {
+    for (const rec of [...this.#older(from, to), ...this.records]) {
       if (rec.tsNs < from || rec.tsNs > to) continue;
       const v = rec.labels[label];
       if (v !== undefined && matches(rec.labels, scope)) values.add(v);
@@ -110,9 +138,11 @@ export class MockBackend implements LogBackend {
     const to = range.toNs !== undefined ? BigInt(range.toNs) : BigInt(Math.trunc(range.toMs)) * 1_000_000n;
     if (from > to) return [];
     const tests = filters.map(filterTest);
-    return this.records.filter(
-      (rec) => rec.tsNs >= from && rec.tsNs <= to && matches(rec.labels, selector) && tests.every((t) => t(rec.line)),
-    );
+    const keep = (rec: MockRecord) => matches(rec.labels, selector) && tests.every((t) => t(rec.line));
+    // Фон целиком раньше набора: склейка сохраняет порядок по времени.
+    const older = this.#older(from, to).filter(keep);
+    const recent = this.records.filter((rec) => rec.tsNs >= from && rec.tsNs <= to && keep(rec));
+    return older.length > 0 ? [...older, ...recent] : recent;
   }
 
   async #respond(signal: AbortSignal): Promise<void> {

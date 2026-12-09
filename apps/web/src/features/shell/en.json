@@ -2,6 +2,7 @@
   "project": {
     "current": "current",
     "search": "Search",
+    "summary": "Summary",
     "catalog": "Catalog",
     "settings": "Project settings",
     "others": "Other projects",

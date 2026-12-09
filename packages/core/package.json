@@ -18,6 +18,8 @@
     "./catalog": "./src/catalog/index.ts",
     "./catalog/project-file": "./src/catalog/project-file.ts",
     "./flow": "./src/flow/index.ts",
+    "./digest": "./src/digest/index.ts",
+    "./digest/business": "./src/digest/business.ts",
     "./view": "./src/view/index.ts",
     "./view/business": "./src/view/business.ts",
     "./view/schema": "./src/view/schema.ts",

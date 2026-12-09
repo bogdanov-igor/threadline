@@ -259,7 +259,7 @@ describe('главная документации', () => {
     expect(sections).toEqual(['guide', 'learn', 'file', 'admin', 'arch']);
     expect(s).toContain('href="/learn/find-error"');
     expect(s).toContain('href="/docs/guide-start"');
-    expect(s).toContain('Все 11 страниц');
+    expect(s).toContain('Все 12 страниц');
   });
 
   it('одно обещание на набор разделов и язык', () => {
