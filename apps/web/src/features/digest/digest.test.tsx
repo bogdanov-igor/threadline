@@ -106,9 +106,9 @@ describe('CSV', () => {
     const csv = digestCsv(t, state({ rows: [CARD, { ...OTHER, system: { key: 'x', name: '=HYPERLINK("a")' } }] }));
     expect(csv.startsWith('\uFEFF')).toBe(true);
     const lines = csv.slice(1).trim().split('\r\n');
-    expect(lines[0]).toBe('Система,Метод,Хост,Обращений,Сбоев,"Доля сбоев, %",Успешно,Ждут ответа,Частые причины,Примеры (correlation_id)');
-    expect(lines[1]).toBe('Card processor,Card number by token,processor.pay.example:8443,40,6,15.0,33,1,"Card not found at the processor × 5; HTTP 502 × 1",6312345678901');
-    expect(lines[2]).toBe(`"'=HYPERLINK(""a"")",Методы не из справочника,ledger.pay.example:8080,10,0,0.0,10,0,,`);
+    expect(lines[0]).toBe('Система,Метод,Хост,Обращений,Сбоев,Отказов,"Доля сбоев, %",Успешно,Ждут ответа,Частые причины,Примеры (correlation_id)');
+    expect(lines[1]).toBe('Card processor,Card number by token,processor.pay.example:8443,40,6,0,15.0,33,1,"Card not found at the processor × 5; HTTP 502 × 1",6312345678901');
+    expect(lines[2]).toBe(`"'=HYPERLINK(""a"")",Методы не из справочника,ledger.pay.example:8080,10,0,0,0.0,10,0,,`);
   });
 
   it('без хостов (Бизнес) — без колонки хоста; имя файла', () => {
