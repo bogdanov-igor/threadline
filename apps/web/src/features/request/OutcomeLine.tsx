@@ -36,7 +36,7 @@ export function OutcomeLine({ outcome: o, className }: { outcome: Outcome; class
             <span aria-hidden> · </span>
           </span>
         )}
-        <span className={cn('min-w-0 truncate', word && 'font-medium')} data-testid={o.tone === 'danger' ? 'step-error' : undefined}>
+        <span className={cn('min-w-0 truncate', word && 'font-medium')} data-testid={o.tone === 'danger' ? 'step-error' : undefined} data-selectable>
           {message}
         </span>
       </span>

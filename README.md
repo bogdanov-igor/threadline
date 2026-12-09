@@ -191,7 +191,9 @@ its own window: [threadline-desktop](https://github.com/bogdanov-igor/threadline
 macOS first, Windows and Linux next. It is for a trial and for developers, not
 for a support team: masks and roles are off in it, so card numbers and secrets
 show as they are. Only that build can switch masks off; a server cannot do it
-through its configuration, variables or command line.
+through its configuration, variables or command line. In its window only log
+content selects (bodies, values, error texts, fields), not buttons, menus or
+headings, and Cmd+A selects just the field or code block in focus.
 
 ## Who sees what
 

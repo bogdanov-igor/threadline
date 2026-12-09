@@ -262,7 +262,7 @@ function components(headings: readonly Heading[], sectionOf: (href: string) => s
 export const DocText = memo(function DocText({ body, headings, sectionOf = () => null }: { body: string; headings: readonly Heading[]; sectionOf?: (href: string) => string | null }) {
   const { parts, plugins } = useMemo(() => components(headings, sectionOf), [headings, sectionOf]);
   return (
-    <div className="docs-prose" data-testid="docs-prose">
+    <div className="docs-prose" data-testid="docs-prose" data-selectable>
       <Markdown skipHtml remarkPlugins={[remarkGfm]} rehypePlugins={plugins} urlTransform={urlTransform} components={parts}>
         {body}
       </Markdown>

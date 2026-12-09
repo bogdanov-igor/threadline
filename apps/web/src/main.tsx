@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Outlet } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { FatalError } from '@/components/states/FatalError.tsx';
+import { useMe } from '@/features/auth/access.tsx';
 import { AuthGate } from '@/features/auth/AuthGate.tsx';
 import { DigestSlot } from '@/features/digest/slot.tsx';
 import { DocsSlot } from '@/features/docs/slot.tsx';
@@ -22,6 +23,7 @@ import { useProjectsWatch } from '@/features/projects/use-projects-watch.ts';
 import { useCatalogState } from '@/features/catalog/queries.ts';
 import { TooltipProvider } from '@/components/ui/tooltip.tsx';
 import { useMaskingWatch } from '@/features/request/reveal.ts';
+import { inAppOf, useInApp } from '@/lib/in-app.ts';
 import { registerServiceWorkerOnLoad } from '@/lib/pwa.ts';
 import { queryClient } from '@/lib/queries.ts';
 import { useThemeWatch } from '@/lib/theme.ts';
@@ -44,6 +46,12 @@ function ProjectsWatch() {
   return null;
 }
 
+/** Окно приложения для компьютера: страница целиком не выделяется, Cmd/Ctrl+A и меню как в программе. Признак — из /api/auth/me. */
+function InAppWatch() {
+  useInApp(inAppOf(useMe().data));
+  return null;
+}
+
 /** Шутки по времени и код Konami. */
 function ExtrasWatch() {
   useExtras();
@@ -55,6 +63,7 @@ function SignedIn() {
   return (
     <AuthGate>
       <MaskingWatch />
+      <InAppWatch />
       <ProjectsWatch />
       <ExtrasWatch />
       <Outlet />

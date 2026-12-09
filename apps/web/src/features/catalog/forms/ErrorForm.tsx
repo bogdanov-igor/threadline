@@ -120,7 +120,7 @@ export function ErrorForm({ project, snapshot, row, target, readOnly, onTitle, o
         </div>
         <Field
           label={t('catalog.field.textMatch')}
-          hint={sample ? <span className="break-words">{t('catalog.hint.sample', { text: sample })}</span> : t('catalog.hint.textMatch')}
+          hint={sample ? <span className="break-words" data-selectable>{t('catalog.hint.sample', { text: sample })}</span> : t('catalog.hint.textMatch')}
           error={fe('text')}
           optional
           disabled={disabled}

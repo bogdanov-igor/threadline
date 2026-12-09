@@ -846,7 +846,7 @@ export function Reasons({
         onClick={expandable ? (e) => !(e.target as Element).closest('button, a, [role=button]') && setOpen(!open) : undefined}
       >
         <Icon className={cn('mt-[11px] size-4 shrink-0', story.kind === 'success' ? 'text-success' : story.kind === 'pending' ? 'text-muted-foreground' : failTone)} aria-hidden />
-        <div className="min-w-0 flex-1 py-[9px] text-[13px] leading-5">
+        <div className="min-w-0 flex-1 py-[9px] text-[13px] leading-5" data-selectable>
           <div className="grid min-w-0 *:col-start-1 *:row-start-1">
             <p className="[overflow-wrap:anywhere] text-foreground" data-testid="request-story">
               {sentence(story, true)}
@@ -877,7 +877,9 @@ export function Reasons({
         <div id={bodyId} hidden={!open} className="min-w-0 pr-3 pb-3 pl-3" data-testid="reasons-body">
           {rest > 0 && (
             /* Длинный список прокручивается сам: граф и панель шага остаются на экране. */
-            <ul className="flex max-h-[min(40dvh,264px)] min-w-0 flex-col overflow-y-auto pr-1 text-[13px]">{others.map(line)}</ul>
+            <ul className="flex max-h-[min(40dvh,264px)] min-w-0 flex-col overflow-y-auto pr-1 text-[13px]" data-selectable>
+              {others.map(line)}
+            </ul>
           )}
           {/* Один раз на запрос: рядом тот же механизм, что в шапке запроса. */}
           {undescribed && (

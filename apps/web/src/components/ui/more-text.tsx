@@ -30,7 +30,7 @@ export function MoreText({ text, label, className, textClassName, 'data-testid':
   }, [text]);
   return (
     <div className={cn('flex min-w-0 flex-col items-start', className)} data-testid={testId}>
-      <p ref={ref} className={cn('max-w-full min-w-0 [overflow-wrap:anywhere]', long && !open && 'line-clamp-4', textClassName)}>
+      <p ref={ref} className={cn('max-w-full min-w-0 [overflow-wrap:anywhere]', long && !open && 'line-clamp-4', textClassName)} data-selectable>
         {label}
         {text}
       </p>
