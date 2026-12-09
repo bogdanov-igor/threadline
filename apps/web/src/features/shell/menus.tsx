@@ -20,6 +20,8 @@ export interface ProjectMenuProps {
   data: ProjectsResponse;
   project: ProjectInfo;
   toSearch: string;
+  /** Сводка среды; нет — у проекта нет среды без стендов. */
+  toSummary?: string | undefined;
   page: ProjectPage;
 }
 
@@ -46,7 +48,7 @@ function ProjectRow({ project }: { project: ProjectInfo }) {
   );
 }
 
-export function ProjectMenu({ data, project, toSearch, page }: ProjectMenuProps) {
+export function ProjectMenu({ data, project, toSearch, toSummary, page }: ProjectMenuProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const leave = useLeaveSearch();
@@ -73,6 +75,11 @@ export function ProjectMenu({ data, project, toSearch, page }: ProjectMenuProps)
             <LinkItem to={toSearch} current={page === 'search'} testId="header-to-search">
               {t('shell.project.search')}
             </LinkItem>
+            {toSummary && (
+              <LinkItem to={toSummary} current={page === 'summary'} testId="header-summary">
+                {t('shell.project.summary')}
+              </LinkItem>
+            )}
             <LinkItem to={`${base}/catalog`} current={page === 'catalog'} testId="header-catalog">
               {t('shell.project.catalog')}
               {unknown > 0 && <span className="sr-only">{unknownText}</span>}

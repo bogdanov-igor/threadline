@@ -1,0 +1,123 @@
+{
+  "title": "Summary",
+  "pageTitle": "Summary · {{env}}",
+  "toSearch": "Back to search",
+  "periodLabel": "Summary period",
+  "period": {
+    "24h": "24 hours",
+    "7d": "7 days",
+    "30d": "30 days"
+  },
+  "periodIn": {
+    "24h": "Over 24 hours",
+    "7d": "Over 7 days",
+    "30d": "Over 30 days"
+  },
+  "refresh": "Refresh",
+  "refreshHint": "Count again. A summary less than a minute old is not recounted.",
+  "csv": "Download CSV",
+  "intro": "Which methods of which systems fail and how often. The summary reads the environment logs for the period and counts calls to systems: a request and its response.",
+  "story": {
+    "calls_one": "{{n}} call",
+    "calls_other": "{{n}} calls",
+    "systems_one": "to {{n}} system",
+    "systems_other": "to {{n}} systems",
+    "seen": "{{period}} Threadline saw {{calls}} {{systems}}.",
+    "failed": "{{failures}} failed, that is {{share}}.",
+    "noFailures": "No failures seen.",
+    "leader_one": "The most frequent failure is “{{method}}” at “{{system}}”: {{n}} time.",
+    "leader_other": "The most frequent failure is “{{method}}” at “{{system}}”: {{n}} times.",
+    "leaderSystem_one": "The most frequent failure is a call to “{{system}}”: {{n}} time.",
+    "leaderSystem_other": "The most frequent failure is a call to “{{system}}”: {{n}} times."
+  },
+  "coverage": {
+    "full": "The whole period was read: {{lines}}.",
+    "lines": "Read {{lines}}, that is {{share}} of the period; the rest did not fit into the limit of {{max}}.",
+    "time": "Read {{lines}}, that is {{share}} of the period; the rest did not fit into the limit of {{seconds}} s.",
+    "error": "A storage error stopped the reading, {{share}} of the period was read.",
+    "lineCount_one": "{{n}} line",
+    "lineCount_other": "{{n}} lines",
+    "maxLines_one": "{{n}} line",
+    "maxLines_other": "{{n}} lines",
+    "filtered": "Only request and response lines were read.",
+    "skipped_one": "The storage refused {{count}} window by its own limit, it was skipped.",
+    "skipped_other": "The storage refused {{count}} windows by its own limit, they were skipped.",
+    "sample": "The numbers are what was seen in the read part, with no extrapolation; the failure share barely depends on that.",
+    "retention_one": "Project logs are kept for {{count}} day: the summary starts on {{date}}.",
+    "retention_other": "Project logs are kept for {{count}} days: the summary starts on {{date}}.",
+    "computed": "The period is from {{from}} to {{to}}, time {{zone}}. A finished summary is kept for 10 minutes."
+  },
+  "running": {
+    "title": "Counting the summary",
+    "progress": "Windows read: {{done}} of {{total}}",
+    "seen": "Seen so far: {{calls}}, {{failures}} failed."
+  },
+  "noCatalog": "The catalog is not connected: methods have no names, calls are grouped by system address.",
+  "empty": {
+    "title": "No calls to systems seen",
+    "text": "The summary counts requests and responses. There are none in the environment logs for this period, or the record format does not tell them apart."
+  },
+  "stands": {
+    "title": "A stands environment has no summary",
+    "text": "A summary is counted for one environment without stands. Pick another environment of the project."
+  },
+  "multi": {
+    "title": "A summary is counted for one environment",
+    "text": "Open the summary of each environment separately."
+  },
+  "failed": "Could not count the summary",
+  "stopped": {
+    "title": "Counting stopped",
+    "text": "The page was not open for a while, so counting stopped to spare the storage."
+  },
+  "partialError": "An error stopped the reading: {{reason}}. Below is what was read before it.",
+  "table": {
+    "label": "System methods by number of failures",
+    "name": "System and method",
+    "calls": "Calls",
+    "failures": "Failures",
+    "share": "Failure share",
+    "trend24h": "By hour",
+    "trend": "By day",
+    "errors": "Frequent causes",
+    "examples": "Examples",
+    "more_one": "Showing {{count}} row of {{total}}: the rest have no failures and are rarer.",
+    "more_other": "Showing {{count}} rows of {{total}}: the rest have no failures and are rarer."
+  },
+  "row": {
+    "otherMethods": "Methods not in the catalog",
+    "unknownSystem": "System not in the catalog",
+    "unknownSystems": "Systems not in the catalog",
+    "pending_one": "{{count}} awaits a response",
+    "pending_other": "{{count}} await a response",
+    "example": "Open request {{cid}}",
+    "noExamples": "—"
+  },
+  "cause": {
+    "http": "HTTP {{status}}",
+    "code": "code {{code}}",
+    "noResponse": "No response received",
+    "other": "Not described in the catalog",
+    "untitled": "Rule without a title"
+  },
+  "trend": {
+    "label": "Failures {{unit}}: {{values}}",
+    "byHour": "by hour",
+    "byDay": "by day",
+    "point": "{{when}}: {{calls}} calls, {{failures}} failed",
+    "partial": "{{share}} read",
+    "unread": "not read"
+  },
+  "csvColumns": {
+    "system": "System",
+    "method": "Method",
+    "host": "Host",
+    "calls": "Calls",
+    "failures": "Failures",
+    "share": "Failure share, %",
+    "success": "Succeeded",
+    "pending": "Awaiting a response",
+    "errors": "Frequent causes",
+    "examples": "Examples (correlation_id)"
+  }
+}

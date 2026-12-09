@@ -25,6 +25,8 @@ import { registerLocalRoutes } from './local/routes.ts';
 import type { LocalStorages } from './local/storages.ts';
 import type { OperationCatalog } from './operation/job.ts';
 import { registerOperationRoutes } from './operation/routes.ts';
+import { registerDigestRoutes } from './digest/routes.ts';
+import { DigestJobs } from './digest/store.ts';
 import { UnknownCollector } from './catalog/collector.ts';
 import type { UnknownErrorNotifier } from './catalog/notifier.ts';
 import { CatalogHook } from './catalog/hook.ts';
@@ -175,6 +177,9 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   // Задания ссылок живут отдельно: не вытесняют и не видят задания вошедших.
   const sharePool = new SharePool({ now, metrics, memory });
   app.addHook('onClose', async () => sharePool.close());
+  // «Сводки» сред: общие для всех зрителей, готовая живёт 10 минут.
+  const digests = new DigestJobs({ now });
+  app.addHook('onClose', async () => digests.close());
 
   app.addHook('onSend', async (req, reply) => {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
@@ -353,6 +358,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       dropScope: (project, env) => {
         jobs.dropScope(project, env);
         sharePool.dropScope(project, env);
+        digests.dropScope(project, env);
       },
       forgetUnknown: (project) => collector.forget(project),
     },
@@ -401,6 +407,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const catalogHook = catalog.enabled ? new CatalogHook(catalog, collector) : undefined;
   registerSearchRoutes(app, { config, metrics, profiles, backends, jobs, now, fail, failBackend, resolveEnv, lookupEnv, clientSignal, catalog: catalogHook, masking: (p) => catalog.masking(p), ownSecrets: ownValues, scrubOwn });
   registerOperationRoutes(app, { config, metrics, profiles, backends, jobs, now, fail, resolveEnv, catalog: opts.operationCatalog ?? catalog, catalogHook });
+  registerDigestRoutes(app, { config, profiles, backends, digests, now, fail, resolveEnv, catalog, masking: (p) => catalog.masking(p) });
   registerSettingsRoutes(app, settingsService);
   registerShareRoutes(app, {
     config,

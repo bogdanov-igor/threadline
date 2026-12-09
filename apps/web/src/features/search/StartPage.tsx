@@ -1,11 +1,12 @@
 // Страница среды до первого поиска: призыв локального режима, что делать, примеры этой среды, по каким значениям можно искать.
 import { EXAMPLE_LIMITS, exampleLabelText, timeZoneOffsetLabel, type SearchExample } from '@threadline/core';
 import { DEFAULT_PRESET, detectTerm, type TermKind } from '@threadline/core/search';
-import { ArrowRight, CreditCard, Fingerprint, Hash, Phone, Type, type LucideIcon } from 'lucide-react';
+import { ArrowRight, ChartColumn, CreditCard, Fingerprint, Hash, Phone, Type, type LucideIcon } from 'lucide-react';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { LocalStorageCallout } from '@/features/local/slot.tsx';
-import { selectionEnvs, type Selection } from '@/lib/selection.ts';
+import { selectionEnvs, summaryPath, type Selection } from '@/lib/selection.ts';
 import { cn } from '@/lib/utils.ts';
 import { useKindLabel } from './TermsField.tsx';
 import type { SearchController } from './useSearchController.ts';
@@ -80,6 +81,8 @@ export function StartPage({ c }: { c: SearchController }) {
   // Несколько сред: поиск недоступен, только если не настроена ни одна, как у строки поиска. Тогда над страницей предупреждение,
   // а призыв «вставьте в строку поиска» ему противоречил бы: остаются примеры, недоступные для щелчка, и справка.
   const unavailable = selectionEnvs(c.selection).every((e) => e.notConfigured);
+  // Сводка — у одной среды без стендов.
+  const summary = !c.selection.envs && c.selection.env.kind !== 'pr-stands' ? summaryPath(project.id, c.selection.env.id) : null;
   return (
     <div className="flex flex-col gap-8 pt-2 pb-2 lg:pt-5" data-testid="start-page">
       {/* Первым: демо-проект с выдуманными записями — это нужно знать до щелчка по примеру. */}
@@ -88,6 +91,13 @@ export function StartPage({ c }: { c: SearchController }) {
         <div className="flex flex-col gap-1.5" data-testid="start-intro">
           <h2 className="text-[22px] leading-7 font-semibold tracking-[-0.01em] text-balance text-heading">{t('search.start.title')}</h2>
           <p className="max-w-[720px] text-foreground-2">{t('search.start.text')}</p>
+          {summary && (
+            <Link to={summary} className="group mt-1 inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-primary underline-offset-2 hover:underline" data-testid="start-summary">
+              <ChartColumn className="size-4" aria-hidden />
+              {t('search.start.summary')}
+              <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </Link>
+          )}
         </div>
       )}
       {examples.length > 0 && <Examples c={c} examples={examples} disabled={unavailable || c.starting} />}

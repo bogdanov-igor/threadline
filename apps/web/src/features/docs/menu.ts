@@ -15,7 +15,7 @@ export const MENU: Readonly<Record<Tree, readonly MenuGroup[]>> = {
   docs: [
     {
       id: 'guide',
-      pages: ['guide-start', 'guide-search', 'guide-request', 'guide-operation', 'guide-share', 'guide-roles', 'guide-modes', 'guide-catalog', 'guide-status', 'guide-keys', 'guide-faq'],
+      pages: ['guide-start', 'guide-search', 'guide-request', 'guide-operation', 'guide-summary', 'guide-share', 'guide-roles', 'guide-modes', 'guide-catalog', 'guide-status', 'guide-keys', 'guide-faq'],
       featured: ['guide-start', 'guide-search', 'guide-request', 'guide-share'],
     },
     {

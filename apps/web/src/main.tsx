@@ -8,6 +8,7 @@ import { createBrowserRouter, Outlet } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { FatalError } from '@/components/states/FatalError.tsx';
 import { AuthGate } from '@/features/auth/AuthGate.tsx';
+import { DigestSlot } from '@/features/digest/slot.tsx';
 import { DocsSlot } from '@/features/docs/slot.tsx';
 import { useExtras } from '@/features/extras/hub.ts';
 import { HelpSlot } from '@/features/help/slot.tsx';
@@ -111,6 +112,8 @@ const router = createBrowserRouter([
       // Страница операции — тоже раньше страницы среды.
       { path: ':project/:env/operations/:type/:value', element: <OperationSlot />, errorElement: <FatalError inLayout /> },
       { path: ':project/:env/:stand/operations/:type/:value', element: <OperationSlot />, errorElement: <FatalError inLayout /> },
+      // Сводка среды — тоже раньше страницы среды: номер стенда — только цифры, «summary» им не бывает.
+      { path: ':project/:env/summary', element: <DigestSlot />, errorElement: <FatalError inLayout /> },
       { path: ':project/:env/:stand?', element: <EnvironmentPage />, errorElement: <FatalError inLayout /> },
       { path: '*', element: <UnknownPage /> },
     ],

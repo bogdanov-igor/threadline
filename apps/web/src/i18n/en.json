@@ -212,6 +212,7 @@
     "start": {
       "title": "Find a request by any value from a support ticket",
       "text": "Paste a user_id, card number, phone or correlation_id into the search bar: Threadline finds the log records, stitches them into requests and shows each one step by step.",
+      "summary": "Summary: which system methods fail and how often",
       "examples": "Try an example",
       "examplesHint": "A click fills in the search bar and runs the search",
       "local": {

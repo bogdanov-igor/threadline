@@ -52,6 +52,8 @@ const TABLE: [string, string, string, Who][] = [
   ['POST', '/api/projects/:project/envs/:env/searches', `${ENV}/searches`, 'view'],
   ['POST', '/api/projects/:project/searches', '/api/projects/pay/searches', 'view'],
   ['POST', '/api/projects/:project/envs/:env/operations', `${ENV}/operations`, 'view'],
+  ['POST', '/api/projects/:project/envs/:env/digest', `${ENV}/digest`, 'view'],
+  ['GET', '/api/digests/:id', `/api/digests/${JOB}`, 'view'],
   ['GET', '/api/searches/:id', `/api/searches/${JOB}`, 'view'],
   ['DELETE', '/api/searches/:id', `/api/searches/${JOB}`, 'view'],
   ['POST', '/api/searches/:id/supplement', `/api/searches/${JOB}/supplement`, 'view'],
