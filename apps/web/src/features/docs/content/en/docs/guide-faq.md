@@ -4,7 +4,7 @@
 
 ### Why was nothing found?
 
-Most often the period is the cause. By default, search covers 6 hours. Click “Search the last 24 hours”. Also check the environment and the upper and lower case in the value.
+Most often the period is the cause. By default, search covers 6 hours. Click “Search the last 24 hours”. Also check the environment and the letter case in the value.
 
 ### Why does Threadline not accept a value?
 
@@ -60,7 +60,7 @@ It is absent on records without an address, on a response with no outgoing call,
 
 ### Why are there asterisks in the number?
 
-This is a mask. Click “Show hidden” if your role allows it. Who opens what is described on the “Roles and masks” page.
+This is a mask. Click “Show hidden” if your role allows it. The “Roles and masks” page says who can open what.
 
 ### I clicked “Show hidden”, but the asterisks stayed. Why?
 
@@ -98,7 +98,7 @@ The address of a request or operation, yes. The colleague signs in and sees the 
 
 ### Can I revoke a short link?
 
-Not a single one. An administrator can shorten the lifetime: all links older than the new lifetime stop opening.
+Not individually. An administrator can shorten the lifetime: all links older than the new lifetime stop opening.
 
 ### Does a link carry revealed values, the mode and the language?
 
@@ -108,7 +108,7 @@ No. A colleague opens the page with their own mode and language, and hidden valu
 
 ### What is “Unknown”?
 
-What Threadline came across in the logs and did not recognize: methods, hosts, errors. Search works without them too. A description simply makes the screen clearer.
+What Threadline came across in the logs and did not recognize: methods, hosts, errors. Search works without descriptions too: they only make the screen clearer.
 
 ### I described an error, but nothing changed on the step. Why?
 

@@ -50,7 +50,7 @@ Sign-in lasts up to 12 hours. When it ends, Threadline shows “Your session has
 
 ## The main path
 
-Five steps. Most support cases are solved this way.
+Most support cases are solved in five steps.
 
 1. **Choose the environment.** Look for a case from the live system in “Prod” (production).
 
@@ -64,7 +64,7 @@ Five steps. Most support cases are solved this way.
 
 4. **Click the row of the request you need.** The red “Failure” status means that something went wrong in the request. The amber “Decline” means that a system refused for a business reason, for example there was not enough money. The “Outcome” column names the reason right away.
 
-5. **Read the reason.** The bar at the top of the page says what happened in one sentence, with “What to do” under it. The red step on the diagram shows where it happened. The panel on the right shows the details of this step.
+5. **Read the reason.** The bar at the top of the page says what happened in one sentence, with “What to do” under it. The red step on the diagram shows where it happened, and the panel on the right has the details of this step.
 
    ![Request page: red bar with the request sentence, diagram with a red step, details panel on the right](shot:guide-start-request)
 

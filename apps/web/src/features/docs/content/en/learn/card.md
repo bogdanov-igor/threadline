@@ -4,7 +4,7 @@
 
 **Task:** a client gave a card number. You need to find all their requests for the day.
 
-1. Paste the card number into the search field and press Enter. The number becomes a mask at once. The label shows “card number”. Choose “24 h”.
+1. Paste the card number into the search field and press Enter. The number becomes a mask at once, and the label shows “card number”. Choose “24 h”.
 
    ![Search bar: the “card number” label with a mask, “24 h” selected](shot:learn-card-field)
 
@@ -18,7 +18,7 @@
 
    ![Request page: “Value found in 6 records of 13” and the “To first match” button](shot:learn-card-hit)
 
-4. Click “To first match”. The “Records” tab opens with the first record with the card expanded. The found number is highlighted.
+4. Click “To first match”. The “Records” tab opens, and the first record with the card is expanded. The found number is highlighted.
 
    ![“Records” tab: an expanded record, with the card number highlighted in yellow](shot:learn-card-records)
 

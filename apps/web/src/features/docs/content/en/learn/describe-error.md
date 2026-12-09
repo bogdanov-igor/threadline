@@ -10,7 +10,7 @@
 
 2. In the row you need, click “Add”. The “Open example” icon only shows a request with this error: it does not create a record.
 
-3. A form opens. The code and system are already filled in. Write “Error text” the way you would explain it to a colleague. In “What to do” name the action and who to write to. Click “Save”.
+3. A form opens. The system and the conditions from the row are already filled in: the code or, if there is no code, the HTTP status or a text substring. Write “Error text” the way you would explain it to a colleague. In “What to do” name the action and who to write to. Click “Save”.
 
    ![Filled “New error” form, with a number marking the “Save” button](shot:learn-describe-form)
 
@@ -34,6 +34,6 @@ You can also describe the error earlier. Open the request and, on the red step m
 
 ![Request page, with a number marking the “Add to catalog” button](shot:learn-describe-request)
 
-The form selects “General rules” itself and fills “Text substring”. Do not change the “Where it applies” field: a record on another system does not change this step. An HTTP status alone is not enough here: the form asks for a substring or a code.
+The form selects “General rules” itself and fills “Text substring”. Do not change the “Where it applies” field: a record on another system does not change this step. An HTTP status alone is not enough here, so the form asks for a substring or a code.
 
 For Developer, Analyst and Administrator the button first opens the system or method form if they are not described. Save it and click the button again.

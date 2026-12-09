@@ -12,9 +12,9 @@
 
    ![Request header: the button says that the text was copied](shot:learn-share-done)
 
-   Do you need only the link, for example for a chat? Choose “Short link”.
+   If you need only the link, for example for a chat, choose “Short link”.
 
-3. The colleague opens the link. They do not need to sign in. They see the same request, masked, read only.
+3. The colleague opens the link without signing in and sees the same request, masked, read only.
 
    ![Page opened by link: the “Opened by link” label, the expiry date, the same request](shot:learn-share-open)
 
@@ -22,7 +22,7 @@
 
 The ticket has the text with the link. The colleague opens it and sees the request at once.
 
-Remember three things:
+Before you send it, keep in mind:
 
 - A link lives 30 days, unless an administrator set another lifetime.
 - Values in the text and on the link are masked, even if you revealed hidden values.
