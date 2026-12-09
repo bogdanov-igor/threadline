@@ -437,8 +437,9 @@
     "hitsFound_one": "Value found in {{count}} record of {{total}}",
     "hitsFound_other": "Value found in {{count}} records of {{total}}",
     "hitsNone": "The value is not in the visible text: it may be hidden by a mask",
-    "whatMore": "more",
+    "actionMore": "More",
     "whatLess": "collapse",
+    "actionLess": "Collapse",
     "toFirstHit": "To first match",
     "back": "To results",
     "resultStep": {
@@ -504,7 +505,33 @@
     "moreErrors_other": "{{count}} more errors",
     "whatToDo": "what to do",
     "more": "More actions",
-    "externalShort": "External"
+    "externalShort": "External",
+    "story": {
+      "at": "at step {{index}} of {{total}}",
+      "answered": "system “{{system}}” responded “{{outcome}}”{{at}}",
+      "answeredAny": "an external system responded “{{outcome}}”{{at}}",
+      "answeredError": "system “{{system}}” responded with an error{{at}}",
+      "answeredErrorAny": "an external system responded with an error{{at}}",
+      "failed": "error “{{outcome}}”{{at}}",
+      "failedAny": "error{{at}}",
+      "stepFailed": "step “{{step}}” failed",
+      "stepFailedAt": "step {{index}} of {{total}}, “{{step}}”, failed",
+      "noAnswer": "system “{{system}}” did not respond{{at}}",
+      "noAnswerAny": "an external system did not respond{{at}}",
+      "waiting": "waiting for a response from system “{{system}}”{{at}}",
+      "waitingAny": "waiting for a response{{at}}",
+      "unread": "the records read have no response from system “{{system}}”",
+      "unreadAny": "the records read have no response",
+      "result": {
+        "error": "the request did not go through",
+        "success": "the request went through in the end"
+      },
+      "passed_one": "{{count}} step passed in {{duration}}",
+      "passed_other": "all {{count}} steps passed in {{duration}}",
+      "passedPlain": "passed in {{duration}}",
+      "label": "What happened to the request",
+      "toStep": "Select this step"
+    }
   },
   "trace": {
     "kind": {
@@ -562,7 +589,12 @@
       "open": "Show the step panel",
       "resize": "Step panel width. Double-click restores the usual width"
     },
-    "ok": "OK"
+    "ok": "OK",
+    "fold": {
+      "passed_one": "{{count}} step passed · {{duration}}",
+      "passed_other": "{{count}} steps passed · {{duration}}",
+      "show": "Show the steps"
+    }
   },
   "code": {
     "view": "View",

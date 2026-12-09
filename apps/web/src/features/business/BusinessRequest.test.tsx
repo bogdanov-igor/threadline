@@ -52,9 +52,10 @@ describe('экран запроса для Бизнеса', () => {
     expect(html).toContain(FIXTURE_ENTRY);
   });
 
-  it('успех: блока «Что случилось» нет, все шаги прошли', () => {
+  it('успех: блока «Что случилось» нет, все шаги прошли, одна спокойная фраза', () => {
     const html = screen('ok');
     expect(html).not.toContain('request-reasons');
+    expect(text(html)).toMatch(new RegExp(`${FIXTURE_ENTRY}\\s?: все 5 шагов прошли за 2,4 с`));
     expect(html).toContain('Прошло 5 из 5');
     expect(html).toContain('Все шаги прошли, ошибок нет.');
     expect(html).toContain('Списано');
@@ -64,6 +65,8 @@ describe('экран запроса для Бизнеса', () => {
   it('ошибка описана: причина и «что делать», строки о передаче ссылки и контакта нет', () => {
     const html = screen('known');
     expect(html).toContain(FIXTURE_TITLE);
+    // Фраза о запросе: что делал запрос, кто что ответил на каком шаге, чем кончилось.
+    expect(text(html)).toMatch(new RegExp(`${FIXTURE_ENTRY} → система «[^»]+» ответила «${FIXTURE_TITLE}» на шаге 3 из 3 → запрос не выполнен`));
     expect(html).toContain(FIXTURE_ACTION);
     expect(html).toContain('2 из 3, ошибка на шаге 3');
     expect(html).toContain('Дальше шагов в записях нет.');
@@ -73,7 +76,7 @@ describe('экран запроса для Бизнеса', () => {
 
   it('ошибка не описана: шаг, общие слова и строка о передаче ссылки', () => {
     const out = text(screen('unknown'));
-    expect(out).toContain('Шаг «Зачисление на карту получателя» не прошёл');
+    expect(out).toContain(`${FIXTURE_ENTRY} → шаг 4 из 5 «Зачисление на карту получателя» не прошёл → запрос не выполнен`);
     expect(out).toContain('Предыдущий шаг «Списание с карты отправителя» прошёл.');
     expect(out).toContain('Внешняя система ответила ошибкой · Процессинг карт.');
     expect(out).toContain('Ошибка ещё не описана, передайте ссылку в поддержку');
@@ -81,7 +84,7 @@ describe('экран запроса для Бизнеса', () => {
 
   it('нет ответа: кто не ответил и сколько ждали, строка о передаче ссылки на месте', () => {
     const html = text(screen('noresp'));
-    expect(html).toContain('Система «Процессинг карт» не ответила');
+    expect(html).toContain('→ система «Процессинг карт» не ответила на шаге 2 из 2 →');
     expect(html).toContain('Шаг «Проверка карты получателя» ждал ответа');
     expect(html).toContain('Нет ответа');
     expect(html).toContain('ждали');
@@ -104,7 +107,8 @@ describe('экран запроса для Бизнеса', () => {
     expect(unread).not.toContain('Обновите страницу');
     expect(unread).toContain('Итог неизвестен');
     expect(unread).toContain('Ответ не прочитан');
-    expect(unread).toContain('Ответа на шаг «Проверка карты получателя» нет в прочитанных записях');
+    expect(unread).toContain('→ ответа от системы «Процессинг карт» нет в прочитанных записях');
+    expect(pending).toContain('→ ждёт ответа от системы «Процессинг карт» на шаге 2 из 2');
     expect(unread).not.toContain('завершился ошибкой');
   });
 

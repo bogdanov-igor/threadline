@@ -117,6 +117,12 @@ export async function modeSwitchInMenu(page: Page): Promise<Locator> {
 
 // ---------- Страница запроса ----------
 
+/** Шкала времени: раскрыть строки «N шагов прошли», чтобы каждый шаг стоял своей строкой. */
+export async function showAllSteps(page: Page) {
+  const folds = page.getByRole('listbox', { name: 'Шаги трассы' }).locator('[data-fold]');
+  while ((await folds.count()) > 0) await folds.first().click();
+}
+
 /** Меню «⋯» шапки запроса: переход в хранилище логов, на узком окне ещё «Операция» и «Показать скрытое». */
 export async function openMore(page: Page): Promise<Locator> {
   await page.getByTestId('request-more').click();

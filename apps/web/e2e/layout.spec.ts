@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { MOCK_SPECIAL } from '../../server/src/backends/mock/dataset-pay.ts';
-import { closeViewer, dataRow, viewer, viewerCode } from './helpers.ts';
+import { closeViewer, dataRow, showAllSteps, viewer, viewerCode } from './helpers.ts';
 
 // Нажатие у левого края строки: в середине строки может оказаться метка параметра, она копирует, а не открывает.
 const ROW_HIT = { position: { x: 8, y: 8 } };
@@ -296,6 +296,7 @@ test.describe('стабильность', () => {
     await search(page, 'getCard');
     await openFirst(page, 'error');
     await page.getByRole('tab', { name: 'Шкала времени' }).click();
+    await showAllSteps(page);
     const before = await pageBox(page, 'trace-timeline');
     const options = page.getByRole('listbox', { name: 'Шаги трассы' }).getByRole('option');
     for (let i = 0; i < (await options.count()); i++) {
@@ -425,8 +426,12 @@ test.describe('панель шага: сворачивание и ширина',
     // Граф забирает всё место панели.
     await expect.poll(() => canvasWidth(page)).toBeGreaterThanOrEqual(before + panel - 1);
     expect((await saved(page))?.collapsed).toBe(true);
+    // У запроса с ошибкой решающий шаг открыт сразу: панель видна, а запомненное «свёрнуто» не меняется.
     await page.reload();
     await expect(page.getByTestId('request-header')).toBeVisible();
+    await expect(details(page)).toBeVisible();
+    expect((await saved(page))?.collapsed).toBe(true);
+    await page.getByTestId('panel-collapse').click();
     await expect(page.getByTestId('panel-open')).toBeVisible();
     await expect(details(page)).toBeHidden();
     await page.getByTestId('panel-open').click();

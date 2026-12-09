@@ -1,17 +1,19 @@
 import type { Trace, TraceStep, ViewRecord } from '@threadline/core/search';
-import { ArrowLeftRight, Clock, LogIn, MessageSquareText, SquareFunction, type LucideIcon } from 'lucide-react';
-import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
+import { ArrowLeftRight, ChevronRight, Clock, LogIn, MessageSquareText, SquareFunction, type LucideIcon } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { PathTitle } from '@/components/path/PathTitle.tsx';
 import { Card } from '@/components/ui/card.tsx';
 import { noAnswerKey } from '@/lib/error-text.ts';
-import { formatDuration, upperFirst } from '@/lib/format.ts';
+import { formatDuration, shortDuration, upperFirst } from '@/lib/format.ts';
 import { cn } from '@/lib/utils.ts';
 import { systemLabel } from '@/lib/systems.ts';
 import { methodName, stepCatalog, stepIsError, stepVerdict, systemName, type StepCatalog, type StepVerdict } from '@/features/catalog/names.ts';
 import { briefMethod, briefSystem } from '@/features/view/brief.ts';
 import { useView } from '@/features/view/context.tsx';
 import { titleText } from './record-title.ts';
+import { timelineRows, type TimelineRow } from './story.ts';
 import { axisTicks, exchangeHost, formatTick, operationOf, percent } from './trace-model.ts';
 
 // Название шага — две пятых ширины, шкала — три пятых: при любой ширине у полос больше места.
@@ -24,11 +26,17 @@ const ICONS: Record<TraceStep['kind'], LucideIcon> = {
   log: MessageSquareText,
 };
 
-/** Полосы шагов на общей шкале: начало — смещение от первой записи, длина — длительность. */
+const rowSelector = (row: TimelineRow) => (row.kind === 'step' ? `[data-step="${CSS.escape(row.step.id)}"]` : `[data-fold="${CSS.escape(row.key)}"]`);
+
+/**
+ * Полосы шагов на общей шкале: начало — смещение от первой записи, длина — длительность.
+ * Прошедшие шаги подряд свёрнуты в одну строку «4 шага прошли · 0,8 с»: на виду шаг, который решил исход. Раскрытое живёт, пока открыта шкала.
+ */
 export function TraceTimeline({
   trace,
   byId,
   selected,
+  decisive = null,
   onSelect,
   onOpen,
   className,
@@ -36,6 +44,8 @@ export function TraceTimeline({
   trace: Trace;
   byId: ReadonlyMap<string, ViewRecord>;
   selected: string | null;
+  /** Шаг, который решил исход: не сворачивается. */
+  decisive?: string | null;
   onSelect: (id: string) => void;
   /** Enter на шаге: перейти к подробностям. */
   onOpen: () => void;
@@ -44,24 +54,51 @@ export function TraceTimeline({
   const { t } = useTranslation();
   const listRef = useRef<HTMLOListElement>(null);
   const steps = trace.steps;
-  const index = steps.findIndex((s) => s.id === selected);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  const folded = useMemo(() => timelineRows(steps, byId, decisive, opened), [steps, byId, decisive, opened]);
+  // Выбранный шаг внутри свёрнутой строки (со схемы, клавишами J и K): строка раскрывается и так остаётся.
+  const inside = selected ? folded.find((r) => r.kind === 'fold' && r.steps.some((x) => x.id === selected)) : undefined;
+  const auto = inside?.kind === 'fold' ? inside : null;
+  const rows = useMemo(() => (auto ? timelineRows(steps, byId, decisive, new Set([...opened, ...auto.steps.map((x) => x.id)])) : folded), [auto, folded, steps, byId, decisive, opened]);
+  useEffect(() => {
+    if (auto) setOpened((prev) => new Set([...prev, ...auto.steps.map((x) => x.id)]));
+  }, [auto]);
+  const index = rows.findIndex((r) => r.kind === 'step' && r.step.id === selected);
   const focusable = index >= 0 ? index : 0;
 
+  const focusRow = (row: TimelineRow | undefined) => {
+    if (row) listRef.current?.querySelector<HTMLElement>(rowSelector(row))?.focus();
+  };
   const move = (to: number) => {
-    const s = steps[Math.max(0, Math.min(steps.length - 1, to))];
-    if (!s) return;
-    onSelect(s.id);
-    listRef.current?.querySelector<HTMLElement>(`[data-step="${CSS.escape(s.id)}"]`)?.focus();
+    const row = rows[Math.max(0, Math.min(rows.length - 1, to))];
+    if (!row) return;
+    if (row.kind === 'step') onSelect(row.step.id);
+    focusRow(row);
+  };
+  /** Раскрыть строку: фокус на её первый шаг. С клавиатуры шаг и выбирается, как при переходе стрелкой. */
+  const expand = (key: string, choose: boolean) => {
+    const fold = rows.find((r) => r.kind === 'fold' && r.key === key);
+    if (fold?.kind !== 'fold') return;
+    flushSync(() => setOpened((prev) => new Set([...prev, ...fold.steps.map((x) => x.id)])));
+    const step = fold.steps[0];
+    if (!step) return;
+    if (choose) onSelect(step.id);
+    listRef.current?.querySelector<HTMLElement>(`[data-step="${CSS.escape(step.id)}"]`)?.focus({ preventScroll: true });
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    // Где фокус: на шаге или на свёрнутой строке. Без фокуса в списке — от выбранного шага.
+    const on = (e.target as Element).closest<HTMLElement>('[role=option]');
+    const at = on ? rows.findIndex((r) => (r.kind === 'step' ? r.step.id === on.dataset.step : r.key === on.dataset.fold)) : index;
+    const row = rows[at];
+    const open = () => (row?.kind === 'fold' ? expand(row.key, true) : onOpen());
     const keys: Record<string, () => void> = {
-      ArrowDown: () => move(index + 1),
-      ArrowUp: () => move(index < 0 ? 0 : index - 1),
+      ArrowDown: () => move(at + 1),
+      ArrowUp: () => move(at < 0 ? 0 : at - 1),
       Home: () => move(0),
-      End: () => move(steps.length - 1),
-      Enter: onOpen,
-      ' ': onOpen,
+      End: () => move(rows.length - 1),
+      Enter: open,
+      ' ': open,
     };
     const f = keys[e.key];
     if (!f) return;
@@ -95,21 +132,54 @@ export function TraceTimeline({
         </div>
       </div>
       <ol ref={listRef} role="listbox" aria-label={t('trace.timeline.label')} onKeyDown={onKeyDown} className="py-1">
-        {steps.map((s, i) => (
-          <StepRow
-            key={s.id}
-            step={s}
-            trace={trace}
-            record={byId.get(s.recordIds[0] ?? '')}
-            host={s.kind === 'exchange' ? exchangeHost(s, byId) : null}
-            catalog={stepCatalog(s, byId)}
-            selected={s.id === selected}
-            tabIndex={i === focusable ? 0 : -1}
-            onSelect={() => onSelect(s.id)}
-          />
-        ))}
+        {rows.map((row, i) =>
+          row.kind === 'fold' ? (
+            <FoldRow key={`fold-${row.key}`} row={row} trace={trace} tabIndex={i === focusable ? 0 : -1} onExpand={() => expand(row.key, false)} />
+          ) : (
+            <StepRow
+              key={row.step.id}
+              step={row.step}
+              trace={trace}
+              record={byId.get(row.step.recordIds[0] ?? '')}
+              host={row.step.kind === 'exchange' ? exchangeHost(row.step, byId) : null}
+              catalog={stepCatalog(row.step, byId)}
+              selected={row.step.id === selected}
+              tabIndex={i === focusable ? 0 : -1}
+              onSelect={() => onSelect(row.step.id)}
+            />
+          ),
+        )}
       </ol>
     </Card>
+  );
+}
+
+/** Свёрнутые прошедшие шаги: сколько и за какое время, на шкале — их общий отрезок. Нажатие и Enter раскрывают. */
+function FoldRow({ row, trace, tabIndex, onExpand }: { row: Extract<TimelineRow, { kind: 'fold' }>; trace: Trace; tabIndex: number; onExpand: () => void }) {
+  const { t } = useTranslation();
+  const p0 = percent(row.startMs, trace.totalMs);
+  const p1 = percent(row.endMs, trace.totalMs);
+  return (
+    <li
+      role="option"
+      aria-selected={false}
+      tabIndex={tabIndex}
+      data-fold={row.key}
+      data-count={row.steps.length}
+      onClick={onExpand}
+      className={cn(COLS, 'cursor-pointer outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset')}
+    >
+      <div className="flex h-8 min-w-0 items-center gap-1.5 pr-2" style={{ paddingLeft: 12 + row.depth * 14 }}>
+        <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground" data-testid="step-fold">
+          {t('trace.fold.passed', { count: row.steps.length, duration: shortDuration(row.endMs - row.startMs) })}
+          <span className="sr-only">. {t('trace.fold.show')}</span>
+        </span>
+      </div>
+      <div className="relative mx-3 h-8 bg-[linear-gradient(to_right,var(--color-border)_1px,transparent_1px)] bg-[length:25%_100%] shadow-[inset_-1px_0_0_var(--color-border)]">
+        <span className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-[3px] bg-success/35" style={{ left: `${p0}%`, width: `max(${p1 - p0}%, 3px)` }} aria-hidden />
+      </div>
+    </li>
   );
 }
 

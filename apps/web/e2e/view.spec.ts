@@ -2,7 +2,7 @@
 // Значения синтетические; имитация и подмена ответов, к Grafana браузер не обращается.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { closeMenu, closeViewer, dataRow, modeSwitchInMenu, openData, openMore, openUserMenu, setViewMode, userMenu, viewer, viewerCode, type ViewModeName } from './helpers.ts';
+import { closeMenu, closeViewer, dataRow, modeSwitchInMenu, openData, openMore, openUserMenu, setViewMode, showAllSteps, userMenu, viewer, viewerCode, type ViewModeName } from './helpers.ts';
 import { MOCK_FLOW } from '../../server/src/backends/mock/dataset-pay.ts';
 
 const ROW_HIT = { position: { x: 8, y: 8 } };
@@ -271,6 +271,7 @@ test.describe('граф и панель шага в «Кратко»', () => {
     expect((await box(steps.locator('..'))).h).toBe(bar.h);
     const count = Number((await steps.innerText()).match(/\d+/)![0]);
     await viewTab(page, 'Шкала времени').click();
+    await showAllSteps(page);
     await expect(timeline(page).getByRole('option')).toHaveCount(count);
     await viewTab(page, 'Схема').click();
     await choose(page, 'Подробно');
@@ -321,6 +322,7 @@ test.describe('граф и панель шага в «Кратко»', () => {
   test('шкала: обычные логи скрыты, лог с ошибкой на месте, ось та же, стрелки только по видимым', async ({ page }) => {
     await openRequest(page, 'pay.example');
     await viewTab(page, 'Шкала времени').click();
+    await showAllSteps(page);
     const total = await timeline(page).getByRole('option').count();
     const logs = timeline(page).locator('[data-kind=log]');
     const axis = await page.getByTestId('trace-axis').innerText();
@@ -392,6 +394,7 @@ test.describe('граф и панель шага в «Кратко»', () => {
     test.skip(!(await catalogOn(page)), 'нужен справочник');
     await openRequest(page, '/v1/payments/confirm');
     await viewTab(page, 'Шкала времени').click();
+    await showAllSteps(page);
     await timeline(page).locator('[data-kind=exchange]').first().click();
     await expect(details(page).getByTestId('step-catalog-add')).toBeVisible();
     await choose(page, 'Кратко');
@@ -719,6 +722,7 @@ test.describe('адреса не остаются', () => {
   async function walk(page: Page) {
     const out: string[] = [];
     const steps = async () => {
+      await showAllSteps(page);
       const options = timeline(page).getByRole('option');
       const n = await options.count();
       for (let i = 0; i < n; i++) {

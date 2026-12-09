@@ -1,7 +1,7 @@
 import { buildTrace, type OperationKey, type RequestDetail, type RequestSummary, type SearchState, type Trace, type ViewRecord } from '@threadline/core/search';
 import { buildFlowGraph, logsByStep, recordError, stepGroups, stepOrder, type OperationView } from '@threadline/core/flow';
 import { anyDetailBlock, blockVisible, shownTab, visibleTabs, type RequestTab } from '@threadline/core/view';
-import { ArrowLeft, ChevronDown, CircleX, Ellipsis, FileQuestion, Info, PanelRightOpen, RotateCcw, Search, ServerCrash, Unlink } from 'lucide-react';
+import { ArrowLeft, ChevronDown, CircleCheck, CircleX, Ellipsis, FileQuestion, Info, PanelRightOpen, RotateCcw, Search, ServerCrash, Unlink } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { Fragment, lazy, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +53,6 @@ import { briefMethod, briefSystem, collapseNeighbours } from '@/features/view/br
 import { useView } from '@/features/view/context.tsx';
 import { DetailSwitch } from '@/features/view/DetailSwitch.tsx';
 import { formatDuration, formatInt, timeParts } from '@/lib/format.ts';
-import { readableTitle } from '@/lib/path-template.ts';
 import { useHotkey } from '@/lib/hotkeys.ts';
 import { useMedia, WIDE } from '@/lib/use-media.ts';
 import { readableDetails } from '@/lib/server-text.ts';
@@ -70,12 +69,14 @@ import { PanelHandle } from './PanelHandle.tsx';
 import { RECORD_LIST, RecordItem } from './RecordItem.tsx';
 import { RevealButton } from './RevealButton.tsx';
 import { RevealContext, useReveal, type Reveal } from './reveal.ts';
-import { groupReasons, reasonsOverCap, reasonWhere, rowAction, type ReasonRow } from './reasons.ts';
+import { reasonWhere, type ReasonRow } from './reasons.ts';
 import { readListSteps, RESULT_NAV_PAGE, useOneMove } from './result-stepper.ts';
 import { ResultNav, ResultStepper } from './ResultStepper.tsx';
 import { PANEL_WIDTH, readPanel, useStepPanel } from './step-panel.ts';
 import { StepDetails, stepWindowBlock, stepWindowPlace, windowBackLabel } from './StepDetails.tsx';
-import { APP, appSummary, defaultSelection, neighbourStep, operationsByTarget, visibleSteps, type DetailTab } from './trace-model.ts';
+import { decisiveStep, openingStep, reasonRows, requestStory, requestSubject, type RequestStory } from './story.ts';
+import { StorySentence } from './StorySentence.tsx';
+import { APP, appSummary, neighbourStep, operationsByTarget, visibleSteps, type DetailTab } from './trace-model.ts';
 import { TraceTimeline } from './TraceTimeline.tsx';
 import { WhatToDo } from './WhatToDo.tsx';
 
@@ -101,12 +102,6 @@ function readSearchEnvs(state: unknown): string[] | null {
   return Array.isArray(v) && v.length > 1 && v.every((x) => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{0,31}$/.test(x)) ? (v as string[]) : null;
 }
 
-/** Статус из строки результатов: заготовка страницы заранее оставляет место под причины ошибки. */
-function readStatus(state: unknown): 'error' | 'success' | null {
-  const v = (state as { status?: unknown } | null)?.status;
-  return v === 'error' || v === 'success' ? v : null;
-}
-
 function readMs(v: string | null): number | null {
   if (v === null || !/^\d{1,16}$/.test(v)) return null;
   // Год 202333 в адресе: та же страница «Неверная ссылка», запроса к серверу нет.
@@ -120,7 +115,6 @@ export function RequestPage({ selection }: { selection: Selection }) {
   const location = useLocation();
   const searchId = readSearchId(location.state);
   const searchEnvs = readSearchEnvs(location.state);
-  const status = readStatus(location.state);
   const from = readMs(params.get('from'));
   const to = readMs(params.get('to'));
   const opLink = readOperationLink(location.state);
@@ -134,7 +128,7 @@ export function RequestPage({ selection }: { selection: Selection }) {
   }, [view, navigationType]);
   return (
     <WorkPage>
-      <RequestView key={view} selection={selection} cid={cid} searchId={searchId} searchEnvs={searchEnvs} status={status} from={from} to={to} opLink={opLink} opHref={opHref} listSteps={opLink ? null : readListSteps(location.state)} />
+      <RequestView key={view} selection={selection} cid={cid} searchId={searchId} searchEnvs={searchEnvs} from={from} to={to} opLink={opLink} opHref={opHref} listSteps={opLink ? null : readListSteps(location.state)} />
     </WorkPage>
   );
 }
@@ -172,7 +166,6 @@ function RequestView({
   cid,
   searchId,
   searchEnvs,
-  status,
   from,
   to,
   opLink,
@@ -184,7 +177,6 @@ function RequestView({
   searchId: string | null;
   /** Открыт строкой поиска по нескольким средам: среды того поиска. */
   searchEnvs: string[] | null;
-  status: 'error' | 'success' | null;
   from: number | null;
   to: number | null;
   /** Запрос открыт со страницы операции: задание операции и адрес возврата. */
@@ -307,7 +299,7 @@ function RequestView({
       );
     }
   } else {
-    body = business ? <BusinessSkeleton head={nav} /> : <RequestSkeleton reasons={status === 'error'} back={back} stepper={stepper} fill />;
+    body = business ? <BusinessSkeleton head={nav} /> : <RequestSkeleton back={back} stepper={stepper} fill />;
   }
 
   // Шапка запроса сама ставит ссылку «назад» и «N из M»; остальным состояниям — та же строка над сообщением (у Бизнеса — прежняя строка возврата).
@@ -404,11 +396,13 @@ function FullRequestContent({ data, selection, searchId, operation, back = null,
   useEffect(() => {
     setVisited((prev) => (prev.has(shown) ? prev : new Set(prev).add(shown)));
   }, [shown]);
+  // Шаг, который решил исход: его выбирает страница при открытии, на него указывает фраза о запросе, на шкале он не сворачивается.
+  const decisive = useMemo(() => decisiveStep(trace, byId), [trace, byId]);
   // Из операции сегмент открывается своим первым шагом.
+  const opStep = operation?.link.operation.step ?? null;
   const [selected, setSelected] = useState<string | null>(() => {
-    const step = operation?.link.operation.step;
-    const first = step ? trace.steps.find((x) => x.id === step || x.recordIds.includes(step)) : undefined;
-    return first?.id ?? defaultSelection(trace, byId);
+    const first = opStep ? trace.steps.find((x) => x.id === opStep || x.recordIds.includes(opStep)) : undefined;
+    return first?.id ?? openingStep(trace, byId);
   });
   const [detailTab, setDetailTab] = useState<DetailTab | null>(null);
   const [codeMode, setCodeMode] = useState<CodeMode>(settings.bodyView);
@@ -416,7 +410,10 @@ function FullRequestContent({ data, selection, searchId, operation, back = null,
   const blockMemory = useBlockMemory();
   // Ширина и свёрнутость панели действуют от 1280: ниже панель стоит под схемой и не сворачивается.
   const panel = useStepPanel();
-  const { update: updatePanel, collapsed } = panel;
+  const { update: updatePanel } = panel;
+  // Решающий шаг открыт сразу: панель видна, даже если её свернули на другом запросе. В память браузера это не идёт.
+  const [shownOnOpen, setShownOnOpen] = useState(() => decisive !== null && !opStep);
+  const collapsed = panel.collapsed && !shownOnOpen;
   const reopenRef = useRef<HTMLButtonElement>(null);
   const select = useCallback(
     (stepId: string) => {
@@ -426,7 +423,10 @@ function FullRequestContent({ data, selection, searchId, operation, back = null,
     [updatePanel],
   );
   const collapsePanel = useCallback(() => {
-    flushSync(() => updatePanel({ collapsed: true }));
+    flushSync(() => {
+      setShownOnOpen(false);
+      updatePanel({ collapsed: true });
+    });
     reopenRef.current?.focus({ preventScroll: true });
   }, [updatePanel]);
   // «К первому»: цель перехода живёт здесь, потому что список записей монтируется при первом показе вкладки.
@@ -466,8 +466,8 @@ function FullRequestContent({ data, selection, searchId, operation, back = null,
   const timelineTrace = useMemo(() => ({ ...trace, steps: [...steps] }), [trace, steps]);
   // Выбранный шаг скрыт в режиме: действует шаг по умолчанию среди видимых, при возврате выбор прежний.
   const activeStep = useMemo(() => {
-    if (selected === APP) return logsOn ? APP : defaultSelection(trace, byId, steps);
-    return selected !== null && steps.some((x) => x.id === selected) ? selected : defaultSelection(trace, byId, steps);
+    if (selected === APP) return logsOn ? APP : openingStep(trace, byId, steps);
+    return selected !== null && steps.some((x) => x.id === selected) ? selected : openingStep(trace, byId, steps);
   }, [selected, logsOn, trace, byId, steps]);
   // J и K: соседний шаг на схеме и шкале. Узел на схеме показывает себя сам, строку шкалы прокручиваем сюда. Фокус на строке или узле идёт за выбором.
   const stepKey = (delta: 1 | -1) => () => {
@@ -582,6 +582,17 @@ function FullRequestContent({ data, selection, searchId, operation, back = null,
     },
     [select, shown, schemeOn],
   );
+  // Решающая часть фразы о запросе: шаг выбран и виден. С вкладки «Записи» — к схеме или шкале, где есть панель шага.
+  const toStoryStep = useCallback(
+    (stepId: string) => {
+      flushSync(() => {
+        select(stepId);
+        if (shown === 'records') setChosenTab(schemeOn ? 'scheme' : 'timeline');
+      });
+      document.querySelector<HTMLElement>(`[role=option][data-step="${CSS.escape(stepId)}"]`)?.scrollIntoView({ block: 'nearest' });
+    },
+    [select, shown, schemeOn],
+  );
   const windowBack = useMemo(() => ({ current: shown === 'records' ? null : activeStep, go: toWindowStep }), [shown, activeStep, toWindowStep]);
   // Окно тела: его шаг — выбранный на странице, J и K в окне выбирают соседний шаг и здесь. Закрытие возвращает фокус на строку данных.
   const [viewer, setViewer] = useState<{ item: DataKey; opener: HTMLElement | null } | null>(null);
@@ -591,7 +602,8 @@ function FullRequestContent({ data, selection, searchId, operation, back = null,
   } }), [select]);
 
   const brief = mode === 'brief';
-  const requestTitle = s.incoming ? (entryName(s) ?? (brief ? briefMethod({ uri: `${s.incoming.method} ${s.incoming.path}` }) : readableTitle(`${s.incoming.method} ${s.incoming.path}`))) : t('request.backgroundTitle');
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- подпись фонового запроса на языке интерфейса
+  const requestTitle = useMemo(() => requestSubject(s, brief), [s, brief, i18n.language]);
   const frame = useMemo(
     () => ({ title: `${selection.project.name} · ${requestTitle}`, duration: formatDuration(trace.totalMs), note: brief ? undefined : t('requests.records', { count: data.records.length }) }),
     [selection.project.name, requestTitle, trace.totalMs, brief, t, data.records.length],
@@ -607,7 +619,7 @@ function FullRequestContent({ data, selection, searchId, operation, back = null,
     <div className={cn('flex min-w-0 flex-col', fill && 'work:min-h-0 work:flex-1')} data-testid="request-page">
       <div className={cn('flex shrink-0 flex-col gap-2.5', fill && cn(GUTTERS, 'pt-3'))}>
         <RequestHeader s={s} trace={trace} byId={byId} selection={selection} operationKeys={data.operationKeys} reveal={canOpen && (data.reveal?.kinds.length ?? 0) > 0 && canReveal ? reveal : null} revealStays={data.reveal?.stays ?? NO_STAYS} explore={data.explore} back={back} stepper={stepper} note={headerNote} shareProps={shareProps} />
-        {s.reasons.length > 0 && <Reasons s={s} trace={trace} byId={byId} projectName={selection.project.name} share={<ShareSlot {...shareProps} />} stepNumber={stepNumber?.order} />}
+        <Reasons s={s} trace={trace} byId={byId} projectName={selection.project.name} share={<ShareSlot {...shareProps} />} stepNumber={stepNumber} decisive={decisive} onStep={toStoryStep} />
       </div>
 
       <Tabs
@@ -682,7 +694,7 @@ function FullRequestContent({ data, selection, searchId, operation, back = null,
           ) : (
             <div className={split} style={splitStyle}>
               <div className={fill ? LEFT_TIMELINE_FILL : 'min-w-0'}>
-                <TraceTimeline trace={timelineTrace} byId={byId} selected={activeStep} onSelect={select} onOpen={openDetails} className={fill ? 'work:max-h-full work:overflow-y-auto [@media(min-width:1280px)_and_(max-height:699.98px)]:max-h-[calc(100dvh-84px)] [@media(min-width:1280px)_and_(max-height:699.98px)]:overflow-y-auto' : undefined} />
+                <TraceTimeline trace={timelineTrace} byId={byId} selected={activeStep} decisive={decisive} onSelect={select} onOpen={openDetails} className={fill ? 'work:max-h-full work:overflow-y-auto [@media(min-width:1280px)_and_(max-height:699.98px)]:max-h-[calc(100dvh-84px)] [@media(min-width:1280px)_and_(max-height:699.98px)]:overflow-y-auto' : undefined} />
               </div>
               {handle}
               {details()}
@@ -738,12 +750,35 @@ export function requestShare(t: TFunction, s: RequestSummary, { project, env, st
 }
 
 /**
- * Причины ошибки одной спокойной строкой: первая причина, где и коды; остальные причины, «Что делать» и строка о неописанной
- * ошибке раскрываются по нажатию и до того не сдвигают схему. Без адресов с портами — система и операция; полный текст — в подсказке.
+ * Что с запросом одной фразой: что делал запрос → на каком шаге кто что ответил → чем кончилось; под ней «Что делать».
+ * Остальные причины и строка о неописанной ошибке раскрываются по нажатию. Без адресов с портами — система и шаг; у успеха — сколько шагов и за сколько.
  */
-export function Reasons({ s, trace, byId, projectName, share, stepNumber }: { s: RequestSummary; trace: Trace; byId: ReadonlyMap<string, ViewRecord>; projectName: string; /** Кнопка «Поделиться» рядом со строкой о неописанной ошибке. */ share?: ReactNode; /** Номер шага на графе: «Процессинг · шаг 3» у первой причины. */ stepNumber?: ReadonlyMap<string, number> | undefined }) {
-  const { t } = useTranslation();
-  const brief = useView().mode === 'brief';
+export function Reasons({
+  s,
+  trace,
+  byId,
+  projectName,
+  share,
+  stepNumber,
+  decisive,
+  onStep,
+}: {
+  s: RequestSummary;
+  trace: Trace;
+  byId: ReadonlyMap<string, ViewRecord>;
+  projectName: string;
+  /** Кнопка «Поделиться» рядом со строкой о неописанной ошибке. */
+  share?: ReactNode;
+  /** Номер шага на графе: «на шаге 3 из 4». */
+  stepNumber?: { order: ReadonlyMap<string, number>; total: number } | undefined;
+  /** Решающий шаг страницы; нет — по шагам трассы. */
+  decisive?: string | null;
+  /** Нажатие на решающую часть фразы. */
+  onStep?: (stepId: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { mode, locked } = useView();
+  const brief = mode === 'brief';
   // Маршрут контакта закрыт без входа: со страницы ссылки его ответ увёл бы на вход.
   const onLink = useShareMode() !== null;
   // Без права на подробности причины сверх пяти показываются теми же словами, что серверные: только справочник и общие слова.
@@ -751,67 +786,97 @@ export function Reasons({ s, trace, byId, projectName, share, stepNumber }: { s:
   const bodyId = useId();
   const [open, setOpen] = useState(false);
   const ops = useMemo(() => operationsByTarget(trace, byId), [trace, byId]);
-  const ordered = useMemo(() => [...s.reasons.filter((r) => r.kind !== 'pending'), ...reasonsOverCap(s, byId.values(), restricted), ...s.reasons.filter((r) => r.kind === 'pending')], [s, byId, restricted]);
-  const views = useMemo(() => ordered.map((r) => catalogReasonView(r)), [ordered]);
-  const errors = views.some((v) => v.source !== 'pending');
-  const rows = useMemo(() => groupReasons(views), [views]);
-  // Число в строке — ровно то, что раскрывается: повторы видимых строк уже посчитаны в их ×N.
-  const rest = rows.slice(1).reduce((n, r) => n + r.count, 0);
-  // «Что делать» у первой причины: действие справочника для неё.
-  const action = rowAction(rows[0], ordered, views);
-  const undescribed = ordered.some(undescribedReason);
-  const expandable = rest > 0 || action !== null || undescribed;
-  // Номер шага первой причины: тот же шаг выбран на схеме при открытии.
-  const firstStep = defaultSelection(trace, byId);
-  const number = firstStep ? stepNumber?.get(firstStep) : undefined;
+  const { reasons, views, rows } = useMemo(() => reasonRows(s, byId, restricted), [s, byId, restricted]);
+  const step = useMemo(() => (decisive === undefined ? decisiveStep(trace, byId) : decisive), [decisive, trace, byId]);
+  // Фраза в обоих режимах: на экране своя, другая невидимо держит высоту. Смена режима не сдвигает схему, как и места id в шапке.
+  const [story, other] = useMemo(
+    () => [brief, !brief].map((b) => ({ ...requestStory({ s, trace, byId, brief: b, decisive: step, stepNumber, operations: ops }, rows, reasons, views), lead: requestSubject(s, b) })) as [RequestStory & { lead: string }, RequestStory & { lead: string }],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- слова фразы на языке интерфейса
+    [s, trace, byId, brief, restricted, step, stepNumber, ops, rows, reasons, views, i18n.language],
+  );
+  const sentence = (st: typeof story, live: boolean) => (
+    <StorySentence kind={st.kind} subject={st.lead} step={st.step} result={st.result} codes={st.codes} count={st.count} passed={st.passed} durationMs={trace.totalMs} onStep={live ? onStep : undefined} shadow={!live} />
+  );
+  // Строка фразы в списке не повторяется. Число в кнопке — ровно то, что раскрывается: повторы видимых строк уже посчитаны в их ×N.
+  const others = rows.filter((_, i) => i !== story.row);
+  const rest = others.reduce((n, r) => n + r.count, 0);
+  const undescribed = reasons.some(undescribedReason);
+  const expandable = rest > 0 || undescribed;
+  const errors = story.kind === 'error';
+  const Icon = story.kind === 'success' ? CircleCheck : story.kind === 'pending' ? Info : CircleX;
   const line = ({ view: v, count }: ReasonRow, i: number) => {
-    const Icon = SOURCE_ICON[v.source];
+    const RowIcon = SOURCE_ICON[v.source];
     const operation = (v.target && ops.get(v.target)) || null;
     // «Кратко»: без кодов и адреса, подсказка из тех же слов.
     const short = brief ? briefReason(v, operation) : null;
     const where = reasonWhere(v, operation, brief);
     const tail = short ? where : [where, ...v.codes].filter(Boolean).join(' · ');
-    const primary = i === 0;
-    // Чья ошибка — справа тихой меткой. У свёрнутой первой строки её видно только читающему с экрана: строка спокойная.
-    const sourceHidden = primary && expandable && !open;
     return (
-      <li key={i} className={cn('flex min-w-0 shrink-0 items-center gap-2.5', primary ? 'h-[38px]' : 'h-[26px]')} data-source={v.source}>
-        <Icon className={cn('size-4 shrink-0', v.source === 'pending' ? 'text-muted-foreground' : 'text-danger')} aria-hidden />
+      <li key={i} className="flex h-[26px] min-w-0 shrink-0 items-center gap-2.5" data-source={v.source}>
+        <RowIcon className={cn('size-4 shrink-0', v.source === 'pending' ? 'text-muted-foreground' : 'text-danger')} aria-hidden />
         <span className="min-w-0 flex-1 truncate" title={short ? short.title : v.raw}>
-          <span className={cn('text-foreground', primary && 'font-semibold')}>{v.message}</span>
+          <span className="text-foreground">{v.message}</span>
           {count > 1 && <span className={cn('tabular', v.source !== 'pending' && 'text-danger')}> ×{count}</span>}
           {tail && <span className="text-[12.5px] text-muted-foreground"> · {tail}</span>}
-          {/* Номер — у шага с ошибкой: без ошибки на схеме выбран вход, а не этот обмен. */}
-          {primary && v.source !== 'pending' && number !== undefined && <span className="tabular text-[12.5px] text-muted-foreground"> · {t('flow.mark.step', { index: number, of: stepNumber?.size ? Math.max(...stepNumber.values()) : number })}</span>}
         </span>
-        <span className={cn('shrink-0 text-[12px] leading-4 whitespace-nowrap text-muted-foreground max-md:hidden', sourceHidden && 'sr-only')}>{t(`request.source.${v.label}`, { name: projectName })}</span>
+        <span className="shrink-0 text-[12px] leading-4 whitespace-nowrap text-muted-foreground max-md:hidden">{t(`request.source.${v.label}`, { name: projectName })}</span>
       </li>
     );
   };
-  const more = [rest > 0 ? t('request.moreErrors', { count: rest }) : null, action !== null || undescribed ? t('request.whatToDo') : null].filter(Boolean).join(' · ');
+  const more = [rest > 0 ? t('request.moreErrors', { count: rest }) : null, undescribed ? t('request.whatToDo') : null].filter(Boolean).join(' · ');
+  // Чья ошибка — справа тихой меткой. У свёрнутой строки её видно только читающему с экрана: строка спокойная.
+  const source = story.label ? t(`request.source.${story.label}`, { name: projectName }) : null;
   return (
-    <section aria-labelledby="request-reasons-title" data-testid="request-reasons" data-open={open || undefined} className={cn('min-w-0 rounded-[10px]', errors ? 'bg-danger-bg' : 'bg-muted/50')}>
+    <section
+      aria-labelledby="request-reasons-title"
+      data-testid={story.kind === 'success' ? 'request-success' : 'request-reasons'}
+      data-kind={story.kind}
+      data-open={open || undefined}
+      className={cn('min-w-0 rounded-[10px]', errors ? 'bg-danger-bg' : 'bg-muted/50')}
+    >
       <h2 id="request-reasons-title" className="sr-only">
-        {errors ? t('request.reasons') : t('request.notes')}
+        {errors ? t('request.reasons') : story.kind === 'pending' ? t('request.notes') : t('request.story.label')}
       </h2>
-      {/* Вся строка раскрывает список мышью; кнопка справа — то же для клавиатуры и чтения с экрана. */}
-      <div className={cn('flex min-w-0 items-center gap-2 pr-2 pl-3', expandable && 'cursor-pointer')} onClick={expandable ? (e) => !(e.target as Element).closest('button, a') && setOpen(!open) : undefined}>
-        <ul className="min-w-0 flex-1 text-[13px]">{rows.slice(0, 1).map(line)}</ul>
-        {expandable && (
-          <button type="button" aria-expanded={open} aria-controls={bodyId} className="inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-[7px] px-2 text-[12.5px] font-medium whitespace-nowrap text-foreground-2 transition-colors hover:bg-background/60" data-testid="reasons-more" onClick={() => setOpen(!open)}>
-            <span className={cn(open && 'sr-only')}>{more}</span>
-            {open && <span>{t('request.whatLess')}</span>}
-            <ChevronDown className={cn('size-3.5 transition-transform', open && 'rotate-180')} aria-hidden />
-          </button>
+      {/* Вся строка раскрывает список мышью; кнопка справа — то же для клавиатуры и чтения с экрана. Решающая часть фразы выбирает шаг. */}
+      <div
+        className={cn('flex min-w-0 items-start gap-2.5 pr-2 pl-3', expandable && 'cursor-pointer')}
+        data-source={story.source ?? undefined}
+        onClick={expandable ? (e) => !(e.target as Element).closest('button, a, [role=button]') && setOpen(!open) : undefined}
+      >
+        <Icon className={cn('mt-[11px] size-4 shrink-0', story.kind === 'success' ? 'text-success' : story.kind === 'pending' ? 'text-muted-foreground' : 'text-danger')} aria-hidden />
+        <div className="min-w-0 flex-1 py-[9px] text-[13px] leading-5">
+          <div className="grid min-w-0 *:col-start-1 *:row-start-1">
+            <p className="[overflow-wrap:anywhere] text-foreground" data-testid="request-story">
+              {sentence(story, true)}
+            </p>
+            {/* У Бизнеса режим один: держать место другого не нужно. */}
+            {!locked && (
+              <p className="invisible [overflow-wrap:anywhere]" aria-hidden>
+                {sentence(other, false)}
+              </p>
+            )}
+          </div>
+          {story.action && <WhatToDo text={story.action} className="mt-0.5 pl-0 text-[13px] leading-5" />}
+        </div>
+        {(source || expandable) && (
+          <div className="flex h-[38px] shrink-0 items-center gap-2">
+            {source && <span className={cn('text-[12px] leading-4 whitespace-nowrap text-muted-foreground max-md:hidden', expandable && !open && 'sr-only')}>{source}</span>}
+            {expandable && (
+              <button type="button" aria-expanded={open} aria-controls={bodyId} className="inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-[7px] px-2 text-[12.5px] font-medium whitespace-nowrap text-foreground-2 transition-colors hover:bg-background/60" data-testid="reasons-more" onClick={() => setOpen(!open)}>
+                <span className={cn(open && 'sr-only')}>{more}</span>
+                {open && <span>{t('request.whatLess')}</span>}
+                <ChevronDown className={cn('size-3.5 transition-transform', open && 'rotate-180')} aria-hidden />
+              </button>
+            )}
+          </div>
         )}
       </div>
       {expandable && (
         <div id={bodyId} hidden={!open} className="min-w-0 pr-3 pb-3 pl-3" data-testid="reasons-body">
           {rest > 0 && (
             /* Длинный список прокручивается сам: граф и панель шага остаются на экране. */
-            <ul className="flex max-h-[min(40dvh,264px)] min-w-0 flex-col overflow-y-auto pr-1 text-[13px]">{rows.slice(1).map((r, i) => line(r, i + 1))}</ul>
+            <ul className="flex max-h-[min(40dvh,264px)] min-w-0 flex-col overflow-y-auto pr-1 text-[13px]">{others.map(line)}</ul>
           )}
-          {action && <WhatToDo text={action} boxed />}
           {/* Один раз на запрос: рядом тот же механизм, что в шапке запроса. */}
           {undescribed && (
             <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pl-[26px]">
@@ -1172,10 +1237,10 @@ function Meta({ label, children, className, title, hideLabel = false }: { label:
   );
 }
 
-export function RequestSkeleton({ reasons, fill = false, back = null, stepper = null }: { reasons: boolean; fill?: boolean; /** Возврат и соседние результаты: на тех же местах, что в шапке, пока запрос читается. */ back?: ReactNode; stepper?: ReactNode }) {
+export function RequestSkeleton({ fill = false, back = null, stepper = null }: { fill?: boolean; /** Возврат и соседние результаты: на тех же местах, что в шапке, пока запрос читается. */ back?: ReactNode; stepper?: ReactNode }) {
   // Панель той ширины, что запомнена: готовая страница не прыгает.
   const [panel] = useState(readPanel);
-  // Те же строки и высоты, что у шапки; запрос с ошибкой — с местом под строку причины.
+  // Те же строки и высоты, что у шапки, и место под фразу о запросе: она есть у каждого запроса.
   return (
     <div className={cn('flex flex-col', fill && 'work:min-h-0 work:flex-1')} aria-busy="true" data-testid="request-skeleton">
       <div className={cn('flex shrink-0 flex-col gap-2.5', fill && cn(GUTTERS, 'pt-3'))}>
@@ -1192,7 +1257,7 @@ export function RequestSkeleton({ reasons, fill = false, back = null, stepper = 
             <Skeleton className="h-4 w-[min(40rem,100%)]" />
           </div>
         </div>
-        {reasons && <Skeleton className="h-[38px] w-full rounded-[10px]" />}
+        <Skeleton className="h-[38px] w-full rounded-[10px]" />
       </div>
       <div className={cn('shrink-0 pt-2.5', fill && GUTTERS)}>
         <div className="flex h-10 items-end gap-4 border-b border-border pb-2.5">

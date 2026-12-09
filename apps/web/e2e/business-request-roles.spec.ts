@@ -47,6 +47,7 @@ test('всё прошло: статус, шаги по порядку, блок�
   await expect(steps(page)).toHaveCount(5);
   await expect(steps(page).nth(2)).toContainText('Списано');
   await expect(page.getByTestId('request-reasons')).toHaveCount(0);
+  await expect(page.getByTestId('request-success')).toContainText(/^Перевод между картами: все 5 шагов прошли за /);
   await expect(page.getByTestId('business-summary')).toContainText('Прошло 5 из 5');
   await nothingTechnical(page);
 });
@@ -54,7 +55,10 @@ test('всё прошло: статус, шаги по порядку, блок�
 test('ошибка описана: что случилось, что делать, шаг отмечен; просьбы передать ссылку нет', async ({ page }) => {
   await openState(page, 'known');
   await expect(screen(page)).toHaveAttribute('data-business-state', 'known');
-  await expect(page.getByTestId('request-what-title')).toHaveText(FIXTURE_TITLE);
+  // Фраза о запросе: что делал запрос, кто что ответил на каком шаге, чем кончилось. Нажатие на решающую часть ставит фокус на шаг.
+  await expect(page.getByTestId('request-what-title')).toContainText(`Перевод между картами → система «Процессинг карт» ответила «${FIXTURE_TITLE}» на шаге 3 из 3 → запрос не выполнен`);
+  await page.getByTestId('story-step').click();
+  await expect(steps(page).nth(2)).toBeFocused();
   await expect(page.getByTestId('reason-action')).toContainText(FIXTURE_ACTION);
   await expect(page.getByTestId('reasons-undescribed')).toHaveCount(0);
   await expect(steps(page).nth(2)).toHaveAttribute('data-tone', 'error');
@@ -71,7 +75,7 @@ test('ошибка не описана: какой шаг, просьба пер
   await openState(page, 'unknown');
   await expect(screen(page)).toHaveAttribute('data-business-state', 'unknown');
   const what = page.getByTestId('request-reasons');
-  await expect(page.getByTestId('request-what-title')).toHaveText('Шаг «Зачисление на карту получателя» не прошёл');
+  await expect(page.getByTestId('request-what-title')).toHaveText('Перевод между картами → шаг 4 из 5 «Зачисление на карту получателя» не прошёл → запрос не выполнен');
   await expect(what).toContainText('Внешняя система ответила ошибкой');
   await expect(page.getByTestId('reasons-undescribed')).toHaveText('Ошибка ещё не описана, передайте ссылку в поддержку');
   await expect(what.getByRole('button', { name: 'Поделиться' })).toBeVisible();
@@ -81,7 +85,7 @@ test('ошибка не описана: какой шаг, просьба пер
 test('система не ответила: кто и какой шаг, слова без «таймаута», просьба передать ссылку на месте', async ({ page }) => {
   await openState(page, 'noresp');
   await expect(screen(page)).toHaveAttribute('data-business-state', 'no-answer');
-  await expect(page.getByTestId('request-what-title')).toHaveText('Система «Процессинг карт» не ответила');
+  await expect(page.getByTestId('request-what-title')).toHaveText('Перевод между картами → система «Процессинг карт» не ответила на шаге 2 из 2 → запрос не выполнен');
   await expect(page.getByTestId('request-reasons')).toContainText('Шаг «Проверка карты получателя» ждал ответа');
   await expect(steps(page).nth(1)).toContainText('Нет ответа');
   await expect(steps(page).nth(1)).toHaveAttribute('data-tone', 'no-answer');

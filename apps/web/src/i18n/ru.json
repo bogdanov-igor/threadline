@@ -451,8 +451,9 @@
     "hitsFound_many": "Значение найдено в {{count}} записях из {{total}}",
     "hitsFound_other": "Значение найдено в {{count}} записях из {{total}}",
     "hitsNone": "В видимом тексте значения нет: оно может быть скрыто маской",
-    "whatMore": "ещё",
+    "actionMore": "Ещё",
     "whatLess": "свернуть",
+    "actionLess": "Свернуть",
     "toFirstHit": "К первому",
     "back": "К результатам",
     "resultStep": {
@@ -524,7 +525,35 @@
     "moreErrors_other": "ещё {{count}} ошибки",
     "whatToDo": "что делать",
     "more": "Ещё действия",
-    "externalShort": "Внешние"
+    "externalShort": "Внешние",
+    "story": {
+      "at": "на шаге {{index}} из {{total}}",
+      "answered": "система «{{system}}» ответила «{{outcome}}»{{at}}",
+      "answeredAny": "внешняя система ответила «{{outcome}}»{{at}}",
+      "answeredError": "система «{{system}}» ответила ошибкой{{at}}",
+      "answeredErrorAny": "внешняя система ответила ошибкой{{at}}",
+      "failed": "ошибка «{{outcome}}»{{at}}",
+      "failedAny": "ошибка{{at}}",
+      "stepFailed": "шаг «{{step}}» не прошёл",
+      "stepFailedAt": "шаг {{index}} из {{total}} «{{step}}» не прошёл",
+      "noAnswer": "система «{{system}}» не ответила{{at}}",
+      "noAnswerAny": "внешняя система не ответила{{at}}",
+      "waiting": "ждёт ответа от системы «{{system}}»{{at}}",
+      "waitingAny": "ждёт ответа{{at}}",
+      "unread": "ответа от системы «{{system}}» нет в прочитанных записях",
+      "unreadAny": "ответа нет в прочитанных записях",
+      "result": {
+        "error": "запрос не выполнен",
+        "success": "запрос в итоге прошёл"
+      },
+      "passed_one": "{{count}} шаг прошёл за {{duration}}",
+      "passed_few": "все {{count}} шага прошли за {{duration}}",
+      "passed_many": "все {{count}} шагов прошли за {{duration}}",
+      "passed_other": "все {{count}} шага прошли за {{duration}}",
+      "passedPlain": "успешно за {{duration}}",
+      "label": "Что с запросом",
+      "toStep": "Выбрать этот шаг"
+    }
   },
   "trace": {
     "kind": {
@@ -584,7 +613,14 @@
       "open": "Показать панель шага",
       "resize": "Ширина панели шага. Двойное нажатие возвращает обычную ширину"
     },
-    "ok": "OK"
+    "ok": "OK",
+    "fold": {
+      "passed_one": "{{count}} шаг прошёл · {{duration}}",
+      "passed_few": "{{count}} шага прошли · {{duration}}",
+      "passed_many": "{{count}} шагов прошли · {{duration}}",
+      "passed_other": "{{count}} шага прошли · {{duration}}",
+      "show": "Показать шаги"
+    }
   },
   "code": {
     "view": "Вид",
