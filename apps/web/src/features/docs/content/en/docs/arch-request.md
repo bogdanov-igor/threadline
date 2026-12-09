@@ -18,7 +18,7 @@ The server counts the records that contain your value. It does not read the reco
 
 It counts in chunks of one hour, from newest to oldest. A search over 6 hours is 6 counting requests. Up to three go at once: one fewer than the storage limit, so a place stays free for others. The server adds up the results in the order of the hours, so the result is the same as counting one by one. A search in several environments counts one hour at a time in each environment: the environments already run at the same time.
 
-If more than 200 requests are found, the search stops and asks you to narrow the period or add a value.
+If more than 200 requests are found, counting stops at that hour and earlier hours are not read. From that hour the server takes the newest requests to make 200 in total: it reads the hour's lines with your value from the end backwards, but no more than a quarter of the search line limit. The list shows these 200 and says out of how many.
 
 ## Second pass: all the records of these requests
 

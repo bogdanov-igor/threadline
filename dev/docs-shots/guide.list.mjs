@@ -8,6 +8,8 @@ const TRANSFER = '5b0e6c3a-2f4d-4a71-9c8e-1d2f3a4b5c6d';
 // Запрос со списанием с карты: в ответе вложенный блок error и телефон под маской.
 const WITHDRAW = 'd3e4f5a6-7b8c-4d9e-a0b1-2c3d4e5f6a7b';
 const SUPPORT = { path: DEMO, role: 'support' };
+// Мобильное приложение опрашивает статус QR-платежа раз в секунду: 250 опросов, один посреди серии упал (MOCK_POLL демо-набора).
+const POLL_USER = '0193b4c5-d6e7-7f80-9a1b-2c3d4e5f6071';
 const ROW_HIT = { position: { x: 8, y: 8 } };
 
 const rows = (page) => page.getByRole('list', { name: 'Найденные запросы' }).getByRole('listitem');
@@ -217,6 +219,18 @@ export default [
       await page.locator('[data-testid="search-results"][data-status="done"]').waitFor({ timeout: 20_000 });
       await page.getByTestId('status-filter-decline').click();
       await page.locator('[data-testid="status-filter-decline"][aria-pressed="true"]').waitFor();
+      await page.waitForTimeout(300);
+    },
+    crop: (page) => page.getByTestId('search-results'),
+  },
+  {
+    name: 'guide-search-repeats',
+    ...SUPPORT,
+    viewport: { width: 1280, height: 520 },
+    async actions(page) {
+      // За час опросов больше предела в 200: в списке самые свежие, одинаковые свёрнуты в строки «Повтор», сбой между ними.
+      await search(page, [POLL_USER], '1 ч');
+      await page.getByTestId('repeat-row').first().waitFor();
       await page.waitForTimeout(300);
     },
     crop: (page) => page.getByTestId('search-results'),

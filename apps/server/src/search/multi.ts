@@ -177,6 +177,7 @@ export class MultiSearch implements StoredJob {
         stage: s.stage,
         found: s.found,
         tooMany: s.tooMany,
+        ...(s.newest !== undefined ? { newest: s.newest } : {}),
         truncated: s.truncated,
         ...(s.truncatedBy ? { truncatedBy: s.truncatedBy } : {}),
         scannedFromMs: s.scannedFromMs,

@@ -230,7 +230,7 @@ export function multiNoticesOf(s: SearchState): MultiNotices {
 /** Состояние части как состояние поиска одной среды: сообщения среды показываются тем же видом. */
 export function partState(s: SearchState, p: EnvSearchPart): SearchState {
   const { envs: _envs, ...rest } = s;
-  return { ...rest, status: p.status, stage: p.stage, found: p.found, tooMany: p.tooMany, truncated: p.truncated, ...(p.truncatedBy ? { truncatedBy: p.truncatedBy } : {}), scannedFromMs: p.scannedFromMs, lines: p.lines, progress: p.progress, requestsTotal: p.requestsTotal, error: p.error, ...(p.excluding ? { excluding: p.excluding } : {}), requests: [] };
+  return { ...rest, status: p.status, stage: p.stage, found: p.found, tooMany: p.tooMany, ...(p.newest !== undefined ? { newest: p.newest } : {}), truncated: p.truncated, ...(p.truncatedBy ? { truncatedBy: p.truncatedBy } : {}), scannedFromMs: p.scannedFromMs, lines: p.lines, progress: p.progress, requestsTotal: p.requestsTotal, error: p.error, ...(p.excluding ? { excluding: p.excluding } : {}), requests: [] };
 }
 
 /** Доля выполненного: первый проход — первая половина полосы, второй — вторая. */

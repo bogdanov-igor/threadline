@@ -330,6 +330,7 @@
     "found_one": "{{count}} request found",
     "found_other": "{{count}} requests found",
     "foundSoFar": "{{found}} so far",
+    "foundNewest": "{{found}} · showing the newest {{shown}}",
     "withErrors": "{{count}} failed",
     "withDeclines": "{{count}} declined",
     "noErrors": "no failures",
@@ -368,6 +369,15 @@
         "textNoCount": "Log storage refused: too many requests. Narrow the period or add another value.",
         "card": "The edges of the number, the first 6 and last 4 digits, are the same on several cards, so there are many matches.",
         "lines": "The found lines are on the “All records” tab."
+      },
+      "newest": {
+        "title_one": "Showing the newest {{shown}} of {{found}} request",
+        "title_other": "Showing the newest {{shown}} of {{found}} requests",
+        "titleNoCount_one": "Showing the newest {{count}} request",
+        "titleNoCount_other": "Showing the newest {{count}} requests",
+        "text": "Narrow the period to see the rest.",
+        "partial": "This number covers only the last {{span}} of the period: the search did not count further.",
+        "noCount": "There are more: log storage refused to count them all."
       },
       "truncated": {
         "title": "Not all records are shown",
@@ -442,6 +452,11 @@
     "incomplete": "incomplete records",
     "incompleteHint": "The search hit the line or memory limit: some records of the request were not read.",
     "pending": "no response yet, click “Refresh” a little later",
+    "repeat": {
+      "label": "Repeat ×{{times}} · {{span}}",
+      "hint": "Identical successful requests in a row: same method, path, component and outcome. A failure breaks the run and stays separate.",
+      "upTo": "up to {{duration}}"
+    },
     "records_one": "{{count}} record",
     "records_other": "{{count}} records",
     "copyCid": "Copy correlation_id {{cid}}",
@@ -1000,7 +1015,9 @@
       "running": "running",
       "failed": "not run",
       "error": "error",
-      "tooMany": "too many"
+      "tooMany": "too many",
+      "ofFound": "{{shown}} of {{found}}",
+      "newest": "newest"
     }
   },
   "viewer": {

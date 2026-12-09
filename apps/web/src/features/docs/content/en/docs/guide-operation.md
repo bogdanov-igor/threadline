@@ -75,7 +75,7 @@ Threadline looks for operation requests around the time of the open request: “
 | “Also search by ID “…”” | Another ID of this operation was found, for example one issued by another system. Click to find requests by it too. |
 | “N requests in 13:00–19:00 not read” | Threadline reads no more than 200 requests and 20,000 lines. Narrow the window to read these. |
 | “Operations longer than 24 hours are assembled only within a ±12 hour window.” | The page does not show such an operation in full. |
-| “Search stopped” | An error interrupted the search. What was found stays. Click “Retry”. |
+| “Search stopped” | An error interrupted the search. What was found stays. Click “Retry”. If the reason is “Log storage limit”, retrying will not help: the window has too many requests, pick the ±3 h window. |
 
 Going to another page stops the search. When you return, it starts again. Going to a request of this operation does not stop the search.
 

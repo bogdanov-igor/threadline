@@ -101,10 +101,15 @@ export interface SearchState {
   excludes?: { display: string; kind: TermKind }[];
   /** Поиск с «Не содержит», значений здесь нет: на странице ссылки их в состоянии не бывает. removed — условие убрало запросы, которые нашёл первый проход. */
   excluding?: { removed: boolean };
-  /** Сколько correlation_id нашёл первый проход. */
+  /** Сколько correlation_id нашёл первый проход. При tooMany — до куска, на котором он остановился, включительно; null — хранилище отказалось считать. */
   found: number | null;
-  /** Больше search.maxRequests: второй проход не выполнялся. */
+  /**
+   * Больше search.maxRequests: подсчёт остановлен, второй проход читает только самые свежие запросы периода (newest),
+   * более ранние не читаются.
+   */
   tooMany: boolean;
+  /** При tooMany: сколько самых свежих запросов выбрано для второго прохода, не больше search.maxRequests. Нет поля — предела не было. */
+  newest?: number;
   /** Достигнут предел строк или памяти: показаны не все записи. */
   truncated: boolean;
   /** Чтение оборвал предел памяти сервера. Нет поля — предел строк. */
@@ -133,6 +138,7 @@ export interface EnvSearchPart {
   stage: SearchStage;
   found: number | null;
   tooMany: boolean;
+  newest?: number;
   truncated: boolean;
   truncatedBy?: 'memory';
   scannedFromMs: number | null;

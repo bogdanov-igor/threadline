@@ -94,7 +94,8 @@ describe('запрос api через шлюз', () => {
       expect(g.level).toBe('DEBUG');
       expect(g.correlationId).not.toBeNull();
       const own = parsed.filter((r) => r.correlationId === g.correlationId);
-      expect(own.some((r) => r.labels.container === 'api')).toBe(true);
+      // За шлюзом api, а за мобильным шлюзом опроса статуса QR-платежа (MOCK_POLL) — кошелёк wallet.
+      expect(own.some((r) => r.labels.container === 'api' || r.labels.container === 'wallet')).toBe(true);
       // X-Request-Id шлюза — request_id исходящих вызовов api.
       const sends = own.filter((r) => r.kind === 'send');
       expect(sends.every((r) => r.requestId === g.requestId)).toBe(true);

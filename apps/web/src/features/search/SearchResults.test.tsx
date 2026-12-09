@@ -178,6 +178,52 @@ describe('слишком много запросов', () => {
   });
 });
 
+describe('сверх предела — самые свежие запросы', () => {
+  const polls = (n: number) => Array.from({ length: n }, (_, i) => req(`p${i}`, NOW - 30 * 60_000 + i * 1000));
+
+  it('весь период посчитан: «последние 200 из 250», спокойная полоса без «Слишком много», список есть', () => {
+    const html = render(state({ period: { fromMs: NOW - H, toMs: NOW, preset: '1h' }, scannedFromMs: NOW - H, tooMany: true, found: 250, newest: 200, requests: polls(200), requestsTotal: 200 }));
+    const t = text(notice(html, 'too-many'));
+    expect(t).toContain('Показаны последние 200 из 250 запросов');
+    expect(t).toContain('Сузьте период, чтобы увидеть остальные.');
+    expect(t).not.toContain('Слишком много');
+    expect(t).not.toContain('только за');
+    expect(html).toMatch(/data-notice="too-many"[^>]*bg-accent/);
+    expect(text(html)).toContain('Найдено 250 запросов · показаны последние 200');
+    expect(html).toContain('data-testid="repeat-row"');
+  });
+
+  it('посчитана только часть периода: число — за неё', () => {
+    const t = text(notice(render(state({ tooMany: true, found: 230, newest: 200, scannedFromMs: NOW - H, requests: polls(200), requestsTotal: 200 })), 'too-many'));
+    expect(t).toContain('Показаны последние 200 из 230 запросов');
+    expect(t).toContain('Это число только за 1 час с конца периода');
+  });
+
+  it('лимит рядов: сколько всего, неизвестно', () => {
+    const html = render(state({ tooMany: true, found: null, newest: 200, scannedFromMs: NOW - H, requests: polls(200), requestsTotal: 200 }));
+    const t = text(notice(html, 'too-many'));
+    expect(t).toContain('Показаны последние 200 запросов');
+    expect(t).toContain('Всего их больше');
+    expect(text(html)).toContain('Показаны последние 200 запросов');
+  });
+});
+
+describe('повторы в списке', () => {
+  it('одинаковые успешные запросы подряд — одна строка «Повтор ×N · отрезок»; сбой прерывает повтор и виден отдельно, пары не сворачиваются', () => {
+    const requests = Array.from({ length: 6 }, (_, i) => req(`p${i}`, NOW - H + i * 1000, i === 2 ? 'error' : 'success'));
+    const later = [...requests, req('p6', NOW - H + 90_000)];
+    expect(text(render(state({ requests: later, requestsTotal: 7, found: 7 })))).toContain('Повтор ×4 · 14:00–14:01');
+    const html = render(state({ requests, requestsTotal: 6, found: 6 }));
+    const runs = html.match(/data-testid="repeat-row"/g) ?? [];
+    expect(runs).toHaveLength(1);
+    expect(text(html)).toContain('Повтор ×3 · 14:00');
+    expect(html).toMatch(/data-testid="repeat-row"[^>]*aria-expanded="false"|aria-expanded="false"[^>]*data-testid="repeat-row"/);
+    // Свёрнутые строки не выводятся, сбой и две строки после него — на месте.
+    for (const cid of ['p3', 'p4', 'p5']) expect(html).not.toContain(`data-cid="${cid}"`);
+    for (const cid of ['p2', 'p1', 'p0']) expect(html).toContain(`data-cid="${cid}"`);
+  });
+});
+
 describe('показаны не все записи', () => {
   const cut = (extra: Partial<SearchState>) => text(notice(render(state({ truncated: true, requests: [req('c1', NOW - H)], requestsTotal: 1, found: 1, ...extra })), 'truncated'));
 

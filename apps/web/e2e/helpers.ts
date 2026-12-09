@@ -15,6 +15,15 @@ export const paths = {
 };
 
 export const header = (page: Page) => page.getByRole('banner');
+
+/**
+ * Раскрывает все свёрнутые повторы списка запросов: на месте строки всех запросов, как без сворачивания. Нужен тестам, которые
+ * считают строки списка запросами: широкий поиск по демо-набору находит и серию одинаковых опросов партнёра.
+ */
+export async function expandRepeats(page: Page) {
+  const closed = page.locator('[data-testid="repeat-row"][aria-expanded="false"]');
+  while ((await closed.count()) > 0) await closed.first().click();
+}
 export const homeLink = (page: Page) => header(page).getByRole('link', { name: 'Threadline, на главную' });
 export const projectButton = (page: Page) => page.getByTestId('project-menu');
 export const projectMenu = (page: Page) => page.getByTestId('project-menu-content');

@@ -1,13 +1,14 @@
 // «1 из 12» на странице запроса: соседние результаты без возврата к списку. Демо-набор, значения выдуманы.
 import { expect, test, type Page } from '@playwright/test';
 import { MOCK_FLOW, MOCK_PERSONAL } from '../../server/src/backends/mock/dataset-pay.ts';
-import { closeViewer, openBlock, openData, pickLanguage, setViewMode, showAllSteps, viewerCode } from './helpers.ts';
+import { closeViewer, expandRepeats, openBlock, openData, pickLanguage, setViewMode, showAllSteps, viewerCode } from './helpers.ts';
 
 const ROW_HIT = { position: { x: 8, y: 8 } };
 const H = 3_600_000;
 const STATE = /\/api\/searches\/[^/?]+(\?.*)?$/;
 
-const rows = (page: Page) => page.getByRole('list', { name: 'Найденные запросы' }).getByRole('listitem');
+// Строки запросов: без строк свёрнутых повторов. Переходы идут по всем запросам списка, поэтому повторы после поиска раскрыты (waitDone).
+const rows = (page: Page) => page.getByRole('list', { name: 'Найденные запросы' }).locator('li[data-cid]');
 const position = (page: Page) => page.getByTestId('result-position');
 const prev = (page: Page) => page.getByTestId('result-prev');
 const next = (page: Page) => page.getByTestId('result-next');
@@ -35,7 +36,10 @@ async function search(page: Page, value = 'pay.example') {
   await page.getByRole('button', { name: 'Найти', exact: true }).click();
 }
 
-const waitDone = (page: Page) => expect(page.getByTestId('search-results')).toHaveAttribute('data-status', 'done', { timeout: 20_000 });
+async function waitDone(page: Page) {
+  await expect(page.getByTestId('search-results')).toHaveAttribute('data-status', 'done', { timeout: 20_000 });
+  await expandRepeats(page);
+}
 
 /** Нажатие как на русской раскладке: физическая клавиша та же, символ другой. */
 const pressRussian = (page: Page, code: string, key: string) =>

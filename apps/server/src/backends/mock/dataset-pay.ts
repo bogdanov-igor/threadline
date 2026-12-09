@@ -13,7 +13,7 @@ export interface MockRecord {
   line: string;
 }
 
-type Component = 'api' | 'cards' | 'gateway' | 'worker' | 'cron';
+type Component = 'api' | 'cards' | 'gateway' | 'worker' | 'cron' | 'wallet';
 
 /** Поля записи приложения после времени, уровня, сообщения и correlation_id. */
 type Fields = Record<string, unknown>;
@@ -592,6 +592,21 @@ export const MOCK_HTML = {
   bigPage: (size: number) => `<html><head><title>Huge report</title></head><body>${'<p>row</p>'.repeat(Math.ceil(size / 10))}</body></html>`,
 } as const;
 
+/**
+ * Мобильное приложение опрашивает статус QR-платежа раз в секунду: каждый опрос — свой запрос со своим correlation_id.
+ * Опросов больше предела запросов поиска (search.maxRequests, 200): поиск по пользователю показывает самые свежие, а список сворачивает
+ * одинаковые опросы в одну строку. Один опрос посреди серии падает. Значения выдуманы. Хост мобильного шлюза вне pay.example:
+ * широкие поиски по тексту других наборов эти запросы не находят.
+ */
+export const MOCK_POLL = {
+  userId: '0193b4c5-d6e7-7f80-9a1b-2c3d4e5f6071',
+  qrId: 'e8f9a0b1-c2d3-4e5f-8a6b-7c8d9e0f1a2b',
+  host: 'mobile-gw.wallet.example',
+  /** Сколько опросов и какой по счёту от начала упал. */
+  count: 250,
+  failAt: 100,
+} as const;
+
 /** Телефон в тексте ошибки undescribedPayment: на странице операции только маской. */
 export const MOCK_SUMMARY_PHONE = '+447700900177';
 
@@ -660,6 +675,43 @@ class FlowBuilder extends Builder {
   }
 
   /** Запросы с телефоном в разных написаниях: в теле и в строке запроса, если написание уже закодировано. */
+  /**
+   * Опрос статуса QR-платежа (MOCK_POLL): GET /v1/users/{user}/qr/{qr} через мобильный шлюз раз в секунду, начиная с t. Кошелёк спрашивает
+   * статус у эквайера вызовом qr.status и отвечает 200. Опрос failAt не дождался эквайера: ERROR и 502.
+   */
+  qrStatusPolls(t: number) {
+    const r = this.r;
+    const { userId, qrId, host, count, failAt } = MOCK_POLL;
+    const path = `/v1/users/${userId}/qr/${qrId}`;
+    for (let n = 0; n < count; n++) {
+      const cid = r.uuid4();
+      const rid = r.uuid4();
+      let at = t + n * 1000 + r.int(0, 80);
+      const start = at;
+      const headers: [string, string][] = [
+        ['Host', host],
+        ['Authorization', `Bearer ${createHash('sha256').update(`poll:${cid}`).digest('base64url').slice(0, 40)}`],
+        ['User-Agent', 'DemoWallet/5.2 (iOS 18.1)'],
+        ['X-Correlation-Id', cid],
+        ['X-Forwarded-Proto', 'https'],
+        ['X-Request-Id', rid],
+      ];
+      const http = [`GET ${path} HTTP/1.1`, ...headers.map(([k, v]) => `${k}: ${v}`)].join('\r\n') + '\r\n\r\n';
+      this.entries.push({ ms: at, component: 'gateway', namespace: 'pay', body: { time: isoUtc(at, 6), level: 'debug', msg: 'request received', raw_request: http } });
+      at += r.int(2, 6);
+      this.app(at, 'wallet', 'pay', 'QR status requested', { request_id: rid, action: 'qr.status', payload: { qrId } }, cid);
+      if (n === failAt) {
+        at += 3000;
+        this.app(at, 'wallet', 'pay', 'QR status timed out', { request_id: rid, ctx: { exception: { class: 'UpstreamTimeout', message: 'qr.status: no answer from the acquirer in 3000 ms', code: 504 } } }, cid, { level: 400 });
+        this.gin(at + 2, 502, at - start + 2, 'GET', path, 'pay');
+        continue;
+      }
+      at += r.int(30, 140);
+      this.app(at, 'wallet', 'pay', 'QR status', { request_id: rid, ctx: { state: 'WAITING_FOR_PAYMENT' } }, cid);
+      this.gin(at + r.int(1, 3), 200, at - start + 2, 'GET', path, 'pay');
+    }
+  }
+
   phoneSpellings(anchorMs: number) {
     MOCK_PHONE.spellings.forEach((phone, i) => this.phoneContact(anchorMs - (i + 1) * 35 * 60_000, phone, MOCK_PHONE.cid(i)));
   }
@@ -1053,6 +1105,11 @@ export function generatePayDataset(anchorMs: number, opts: { flowScenarios?: boo
   const hs = new FlowBuilder(hr);
   if (opts.flowScenarios !== false) hs.htmlErrors(anchorMs);
 
+  // Опрос статуса QR-платежа из мобильного приложения — своим генератором, записи выше от него не меняются.
+  const qr = rng(20261209);
+  const qs = new FlowBuilder(qr);
+  if (opts.flowScenarios !== false) qs.qrStatusPolls(ago(0, 12));
+
   // Клиент первого примера демо-среды: кроме запроса через шлюз, успешный запрос и два отказа, как у постоянного клиента
   // живого потока быстрого старта. Раньше запроса через шлюз: в поиске он остаётся первым. Своим генератором.
   const ur = rng(20261113);
@@ -1071,6 +1128,7 @@ export function generatePayDataset(anchorMs: number, opts: { flowScenarios?: boo
     ...toRecords(os.entries, anchorMs, or),
     ...toRecords(hs.entries, anchorMs, hr),
     ...toRecords(us.entries, anchorMs, ur),
+    ...toRecords(qs.entries, anchorMs, qr),
   ].sort((x, y) => (x.tsNs < y.tsNs ? -1 : x.tsNs > y.tsNs ? 1 : 0));
   return { records, pans: [...b.pans, ...s.pans, ...f.pans, ...us.pans] };
 }

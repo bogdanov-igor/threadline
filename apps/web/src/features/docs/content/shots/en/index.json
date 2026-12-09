@@ -191,6 +191,10 @@
     "width": 520,
     "height": 300
   },
+  "guide-search-repeats": {
+    "width": 1232,
+    "height": 368
+  },
   "guide-search-status": {
     "width": 1232,
     "height": 462

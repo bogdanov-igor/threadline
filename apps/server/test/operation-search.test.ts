@@ -67,6 +67,8 @@ class Counting implements LogBackend {
   failLinesWhen: ((q: LinesQuery) => boolean) | null = null;
   /** Через сколько мс приходит ошибка. 0 — сразу: запросы, начатые вместе с ней, прерываются. */
   failDelayMs = 0;
+  /** Ошибка подсчёта failCountAt; null — тайм-аут. */
+  failCountError: BackendError | null = null;
   #count = 0;
   #lines = 0;
   constructor(inner: MockBackend) {
@@ -85,7 +87,7 @@ class Counting implements LogBackend {
   }
   countBy(q: CountQuery, signal: AbortSignal): Promise<Record<string, number>> {
     this.calls.push({ op: 'count', q });
-    if (this.#count++ === this.failCountAt) return this.#fail(new BackendError('timeout', { details: 'имитация: тайм-аут подсчёта' }));
+    if (this.#count++ === this.failCountAt) return this.#fail(this.failCountError ?? new BackendError('timeout', { details: 'имитация: тайм-аут подсчёта' }));
     return this.inner.countBy(q, signal);
   }
   #fail(e: BackendError): Promise<never> {
@@ -99,7 +101,7 @@ afterEach(async () => {
   while (cleanups.length) await cleanups.pop()!();
 });
 
-async function setup(opts: { records?: MockRecord[]; failCountAt?: number; failLinesAt?: number; failLinesWhen?: (q: LinesQuery) => boolean; failDelayMs?: number; now?: number } = {}) {
+async function setup(opts: { records?: MockRecord[]; failCountAt?: number; failCountError?: BackendError; failLinesAt?: number; failLinesWhen?: (q: LinesQuery) => boolean; failDelayMs?: number; now?: number } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'threadline-op-'));
   await writeFile(join(dir, 'threadline.yaml'), YAML);
   const config = await loadConfig({ path: join(dir, 'threadline.yaml'), env: {} });
@@ -116,6 +118,7 @@ async function setup(opts: { records?: MockRecord[]; failCountAt?: number; failL
       a.failLinesAt = opts.failLinesAt ?? -1;
       a.failLinesWhen = opts.failLinesWhen ?? null;
       a.failDelayMs = opts.failDelayMs ?? 0;
+      a.failCountError = opts.failCountError ?? null;
       adapters.push(a);
       return a;
     },
@@ -545,6 +548,16 @@ describe('поиск операции: хвост, пределы, ошибки'
     const { app } = await setup({ records: recs, failCountAt: 2, failDelayMs: 50 });
     const { state, op } = await operation(app, { type: 'payment', values: [VALUE], atMs, window: '6h' });
     expect(state).toMatchObject({ status: 'failed', error: { code: 'timeout', stage: 'count' }, scannedFromMs: end - 2 * H });
+    expect(flows(op).map((f) => f.cid)).toEqual(['cid-late']);
+    expect(op.outcome.partial).toBe(true);
+  });
+
+  it('лимит рядов в подсчёте: как тайм-аут — операция из просмотренных кусков, причина и граница просмотра, а не пустая страница', async () => {
+    const recs = [send(end - 30 * M, 'cid-late', { request_id: VALUE }), resp(end - 29 * M, 'cid-late'), send(atMs - 2 * H, 'cid-early', { request_id: VALUE })];
+    const series = new BackendError('limit', { details: 'maximum of series (500) reached for a single query' });
+    const { app } = await setup({ records: recs, failCountAt: 2, failCountError: series, failDelayMs: 50 });
+    const { state, op } = await operation(app, { type: 'payment', values: [VALUE], atMs, window: '6h' });
+    expect(state).toMatchObject({ status: 'failed', tooMany: false, error: { code: 'limit', stage: 'count' }, scannedFromMs: end - 2 * H });
     expect(flows(op).map((f) => f.cid)).toEqual(['cid-late']);
     expect(op.outcome.partial).toBe(true);
   });

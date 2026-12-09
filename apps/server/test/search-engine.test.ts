@@ -194,13 +194,58 @@ describe('куски первого прохода', () => {
     }
   });
 
-  it('больше 200 запросов — остановка после куска, второго прохода нет', async () => {
+  it('больше 200 запросов — подсчёт останавливается на куске предела, в списке 200 самых свежих', async () => {
     const store = new FakeStore();
-    store.onCount = (_q, n) => Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`c${n}-${i}`, 1]));
+    // Последний час — 150 запросов, предпоследний — 60, раньше — 30: предел перейден во втором часе.
+    const at = (h: number, i: number, of: number) => NOW - h * H - Math.round(((i + 0.5) * H) / of);
+    for (let i = 0; i < 150; i++) store.lines.push(...request(`a${i}`, at(0, i, 150), 'needle'));
+    for (let i = 0; i < 60; i++) store.lines.push(...request(`b${i}`, at(1, i, 60), 'needle'));
+    for (let i = 0; i < 30; i++) store.lines.push(...request(`c${i}`, at(2, i, 30), 'needle'));
+    sortLines(store.lines);
     const job = await run(store, { terms: ['needle'], fromMs: NOW - 6 * H, toMs: NOW });
-    expect(store.counts).toHaveLength(3);
-    expect(store.queries).toHaveLength(0);
-    expect(job.state()).toMatchObject({ status: 'done', tooMany: true, found: 240, scannedFromMs: NOW - 3 * H, requestsTotal: 0, error: null });
+    expect(store.counts).toHaveLength(2);
+    expect(job.state()).toMatchObject({ status: 'done', tooMany: true, found: 210, newest: 200, scannedFromMs: NOW - 2 * H, requestsTotal: 200, error: null });
+    const cids = new Set(job.requests.map((r) => r.correlationId));
+    // Весь последний час и 50 самых поздних запросов второго часа (b0 — самый поздний), более ранние часы не читаются.
+    expect([...cids].filter((c) => c.startsWith('a'))).toHaveLength(150);
+    expect([...cids].filter((c) => c.startsWith('b')).sort()).toEqual(Array.from({ length: 50 }, (_, i) => `b${i}`).sort());
+    expect([...cids].some((c) => c.startsWith('c'))).toBe(false);
+    // Выбор — одно чтение куска предела от конца к началу с фильтрами подсчёта, без окна раньше куска.
+    const pick = store.queries[0]!;
+    expect(pick).toMatchObject({ direction: 'backward', range: { fromMs: NOW - 2 * H, toMs: NOW - H }, filters: store.counts[1]!.filters });
+    expect(store.queries.every((q) => q.range.fromMs >= NOW - 2 * H - 5 * M)).toBe(true);
+  });
+
+  it('предел ровно на границе куска: выбирать из куска предела нечего, второй проход по найденному раньше', async () => {
+    const store = new FakeStore();
+    for (let i = 0; i < 3; i++) store.lines.push(...request(`a${i}`, NOW - (i + 1) * 10 * M, 'needle'));
+    for (let i = 0; i < 2; i++) store.lines.push(...request(`b${i}`, NOW - H - (i + 1) * 10 * M, 'needle'));
+    sortLines(store.lines);
+    const job = await run(store, { terms: ['needle'], fromMs: NOW - 6 * H, toMs: NOW, limits: { maxRequests: 3 } });
+    expect(job.state()).toMatchObject({ tooMany: true, found: 5, newest: 3, requestsTotal: 3 });
+    expect(store.queries.some((q) => q.direction === 'backward')).toBe(false);
+  });
+
+  it('выбор самых свежих бережёт хранилище: не больше четверти предела строк поиска, они входят в предел', async () => {
+    const lines: LogLine[] = [];
+    // Последний час — 5 запросов. Во втором часе у самого свежего запроса 120 подходящих строк в последние секунды часа, раньше — ещё два запроса.
+    for (let i = 0; i < 5; i++) lines.push(...request(`a${i}`, NOW - (i + 1) * 5 * M, 'needle'));
+    for (let i = 0; i < 120; i++) lines.push(rec(NOW - H - 1000 - i, 'noisy', 'needle again'));
+    lines.push(...request('b-later', NOW - H - 10 * M, 'needle'), ...request('b-late', NOW - H - 20 * M, 'needle'));
+    sortLines(lines);
+    const pick = async (maxRequests: number) => {
+      const store = new FakeStore();
+      store.lines = [...lines];
+      return run(store, { terms: ['needle'], fromMs: NOW - 6 * H, toMs: NOW, limits: { maxRequests, maxLinesPerSearch: 400 } });
+    };
+    // Нужен один: самый свежий — тот, у кого последняя строка позже.
+    const one = await pick(6);
+    expect(one.state()).toMatchObject({ tooMany: true, found: 8, newest: 6, truncated: false });
+    expect(one.requests.map((r) => r.correlationId)).toContain('noisy');
+    // Нужно два, но за 100 строк (четверть из 400) нашёлся только один: показано столько, сколько выбрано, раньше куска не читается.
+    const two = await pick(7);
+    expect(two.state()).toMatchObject({ tooMany: true, found: 8, newest: 6 });
+    expect(two.requests.map((r) => r.correlationId)).not.toContain('b-later');
   });
 
   it('тайм-аут в пятом часе с конца — второй проход по найденному за первые четыре часа', async () => {
@@ -220,15 +265,33 @@ describe('куски первого прохода', () => {
     expect(s.requests.map((r) => r.correlationId).sort()).toEqual(['cid-0', 'cid-1', 'cid-2', 'cid-3']);
   });
 
-  it('отказ по лимиту рядов — «слишком много», без ошибки и второго прохода', async () => {
+  it('отказ по лимиту рядов — без ошибки: самые свежие запросы отказавшего куска до предела, сколько всего — неизвестно', async () => {
     const store = new FakeStore();
-    store.onCount = (_q, n) => {
+    store.lines.push(...request('a', NOW - 30 * M, 'needle'));
+    for (let i = 0; i < 5; i++) store.lines.push(...request(`b${i}`, NOW - H - (i + 1) * 5 * M, 'needle'));
+    sortLines(store.lines);
+    const inner = store.onCount;
+    store.onCount = (q, n, signal) => {
       if (n === 1) throw new BackendError('limit', { details: 'maximum of series (500) reached for a single query' });
-      return { a: 1 };
+      return inner?.(q, n, signal);
     };
-    const job = await run(store, { terms: ['needle'], fromMs: NOW - 6 * H, toMs: NOW });
-    expect(store.queries).toHaveLength(0);
-    expect(job.state()).toMatchObject({ status: 'done', tooMany: true, found: null, error: null, scannedFromMs: NOW - H });
+    const job = await run(store, { terms: ['needle'], fromMs: NOW - 6 * H, toMs: NOW, limits: { maxRequests: 3 } });
+    expect(store.counts).toHaveLength(2);
+    expect(job.state()).toMatchObject({ status: 'done', tooMany: true, found: null, newest: 3, error: null, scannedFromMs: NOW - H });
+    expect(job.requests.map((r) => r.correlationId).sort()).toEqual(['a', 'b0', 'b1']);
+  });
+
+  it('выбор самых свежих упал: ошибка подсчёта, второй проход по найденному до куска предела', async () => {
+    const store = new FakeStore();
+    store.lines.push(...request('a', NOW - 30 * M, 'needle'), ...request('b', NOW - 80 * M, 'needle'), ...request('c', NOW - 90 * M, 'needle'));
+    sortLines(store.lines);
+    store.onLines = (q) => {
+      if (q.direction === 'backward') throw new BackendError('timeout', { details: 'хранилище не ответило за 30 с' });
+      return undefined;
+    };
+    const job = await run(store, { terms: ['needle'], fromMs: NOW - 6 * H, toMs: NOW, limits: { maxRequests: 2 } });
+    expect(job.state()).toMatchObject({ status: 'failed', tooMany: true, found: 3, newest: 1, error: { code: 'timeout', stage: 'count' } });
+    expect(job.requests.map((r) => r.correlationId)).toEqual(['a']);
   });
 });
 
@@ -267,9 +330,11 @@ describe('несколько часов сразу', () => {
     timed(store, [20, 10, 0], (n) => Object.fromEntries(Array.from({ length: [150, 60, 1][n]! }, (_, i) => [`c${n}-${i}`, 1])));
     const job = await run(store, { terms: ['needle'], fromMs: NOW - 6 * H, toMs: NOW, parallel: 3 });
     expect(job.state()).toMatchObject({ status: 'done', tooMany: true, found: 210, scannedFromMs: NOW - 2 * H, progress: { chunksDone: 2 } });
-    expect(store.queries).toHaveLength(0);
-    expect(store.signals.slice(3).length).toBeGreaterThan(0);
-    expect(store.signals.slice(3).every((s) => s.aborted)).toBe(true);
+    // Самые свежие выбираются из второго часа, третий не читается.
+    expect(store.queries[0]).toMatchObject({ direction: 'backward', range: { fromMs: NOW - 2 * H, toMs: NOW - H } });
+    const counting = store.signals.slice(3, store.counts.length);
+    expect(counting.length).toBeGreaterThan(0);
+    expect(counting.every((s) => s.aborted)).toBe(true);
   });
 
   it('тайм-аут второго часа: второй проход по первому часу, посчитанный третий час не учтён', async () => {
@@ -307,9 +372,9 @@ describe('несколько часов сразу', () => {
       return new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))));
     };
     const job = await run(store, { terms: ['needle'], fromMs: NOW - 6 * H, toMs: NOW, parallel: 3 });
-    expect(job.state()).toMatchObject({ status: 'done', tooMany: true, found: null, error: null, scannedFromMs: NOW - H });
-    expect(store.queries).toHaveLength(0);
-    expect(store.signals.slice(2).every((x) => x.aborted)).toBe(true);
+    expect(job.state()).toMatchObject({ status: 'done', tooMany: true, found: null, newest: 1, error: null, scannedFromMs: NOW - H });
+    expect(store.queries[0]).toMatchObject({ direction: 'backward', range: { fromMs: NOW - 2 * H, toMs: NOW - H } });
+    expect(store.signals.slice(2, store.counts.length).every((x) => x.aborted)).toBe(true);
   });
 
   it('остановка прерывает все три идущих подсчёта', async () => {
@@ -422,6 +487,9 @@ describe('исключённые значения', () => {
     expect(plain.tooMany).toBe(true);
     expect(excluded.tooMany).toBe(true);
     expect(excluded.found).toBe(plain.found);
+    // Самый свежий — тот, что без исключённого значения: он в списке в обоих случаях.
+    expect(plain.requests.map((r) => r.correlationId)).toEqual([CID_B]);
+    expect(excluded.requests.map((r) => r.correlationId)).toEqual([CID_B]);
   });
 
   it('значение на записи вне окна чтения не видно: запрос остаётся в списке', async () => {

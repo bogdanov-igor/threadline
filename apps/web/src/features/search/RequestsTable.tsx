@@ -1,6 +1,7 @@
-import { decisiveReason, rowKey, type ErrorReason, type RequestStatus, type RequestSummary } from '@threadline/core/search';
+import { decisiveReason, rowKey, type ErrorReason, type RequestSummary } from '@threadline/core/search';
 import { visibleColumns, type ListColumn } from '@threadline/core/view';
-import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { ChevronDown, Repeat } from 'lucide-react';
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ParamChips, PathTitle, titleParams } from '@/components/path/PathTitle.tsx';
@@ -14,8 +15,10 @@ import { briefMethod } from '@/features/view/brief.ts';
 import { useView } from '@/features/view/context.tsx';
 import { formatDuration, formatInt, shortCid, timeParts } from '@/lib/format.ts';
 import { patchHistoryState } from '@/lib/history-state.ts';
+import { templateTitle } from '@/lib/path-template.ts';
 import { requestPath, type Selection } from '@/lib/selection.ts';
 import { cn } from '@/lib/utils.ts';
+import { listItems, runOf, type RepeatRun } from './repeats.ts';
 import { useSearchSession } from './session.tsx';
 import { StatusChip, StatusWidthSizer } from './StatusChip.tsx';
 
@@ -137,6 +140,23 @@ export function RequestsTable({
   const frameRef = useRef<HTMLDivElement>(null);
   const focused = useRef(false);
   const days = useDayLabels(requests, selection.project.timezone);
+  // Одинаковые успешные запросы подряд — одна строка повтора. Раскрытые повторы живут, пока жив этот поиск: возврат со страницы запроса их не сворачивает.
+  const items = useMemo(() => listItems(requests, days), [requests, days]);
+  const [openRuns, setOpenRuns] = useState<ReadonlySet<string>>(() => new Set(session.ui(searchId).openRuns ?? []));
+  const toggleRun = useCallback((id: string) => {
+    setOpenRuns((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+  useEffect(() => session.saveUi(searchId, { openRuns: [...openRuns] }), [session, searchId, openRuns]);
+  // Вернулись к строке внутри свёрнутого повтора (например, после переходов между результатами): повтор раскрывается, строка получает фокус.
+  useLayoutEffect(() => {
+    if (!focusCid || focused.current) return;
+    const run = runOf(items, focusCid);
+    if (run && !openRuns.has(run.id)) setOpenRuns((prev) => new Set(prev).add(run.id));
+  }, [focusCid, items, openRuns]);
 
   // В рабочем режиме прокручивается таблица: браузер её прокрутку при возврате не помнит. Обычная прокрутка страницы этим не затронута.
   useLayoutEffect(() => {
@@ -160,7 +180,7 @@ export function RequestsTable({
     const top = scrolls && frame ? frame.top + 36 : HEADER_PX;
     const bottom = scrolls && frame ? frame.bottom : window.innerHeight;
     if (r.top < top || r.bottom > bottom) link.scrollIntoView({ block: 'center' });
-  }, [focusCid, requests]);
+  }, [focusCid, requests, openRuns]);
 
   // Стрелки вверх и вниз переходят между строками.
   const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
@@ -176,16 +196,31 @@ export function RequestsTable({
     <TableFrame frameRef={frameRef}>
       {/* role=list: разделитель дня не элемент списка, а Safari и axe не теряют семантику. */}
       <ul ref={listRef} role="list" aria-label={t('requests.label')} onKeyDown={onKeyDown} className={cn(SUB, UNDER_HEAD)}>
-        {requests.map((r, i) => (
-          <Fragment key={rowKey(r)}>
-            {days[i] && days[i] !== days[i - 1] && (
-              <li role="none" data-day className={cn(SUB, 'flex h-7 items-center border-b border-border bg-sub px-5 text-[12px] font-semibold text-muted-foreground')}>
-                <span className="tabular xl:col-span-full">{days[i]}</span>
-              </li>
-            )}
-            <Row r={r} selection={selection} searchId={searchId} current={rowKey(r) === focusCid} />
-          </Fragment>
-        ))}
+        {items.map((it) => {
+          const i = it.index;
+          const day = days[i] && days[i] !== days[i - 1] && (
+            <li role="none" data-day className={cn(SUB, 'flex h-7 items-center border-b border-border bg-sub px-5 text-[12px] font-semibold text-muted-foreground')}>
+              <span className="tabular xl:col-span-full">{days[i]}</span>
+            </li>
+          );
+          if (it.kind === 'row') {
+            const r = it.row;
+            return (
+              <Fragment key={rowKey(r)}>
+                {day}
+                <Row r={r} selection={selection} searchId={searchId} current={rowKey(r) === focusCid} />
+              </Fragment>
+            );
+          }
+          const open = openRuns.has(it.run.id);
+          return (
+            <Fragment key={`run:${it.run.id}`}>
+              {day}
+              <RunRow run={it.run} open={open} onToggle={toggleRun} selection={selection} />
+              {open && it.run.rows.map((r) => <Row key={rowKey(r)} r={r} selection={selection} searchId={searchId} current={rowKey(r) === focusCid} nested />)}
+            </Fragment>
+          );
+        })}
       </ul>
     </TableFrame>
   );
@@ -262,15 +297,11 @@ export function RequestsTableSkeleton({ rows = 3, text }: { rows?: number; text?
 
 // Строка перерисовывается, только когда изменились её свойства: ввод в поле поиска и опрос без новых строк её не трогают.
 // Свойства — только стабильные значения: запрос из состояния поиска, выбор, id задания, признак. Замыкание или объект, собранные при рендере, сняли бы мемоизацию.
-const Row = memo(function Row({ r, selection, searchId, current }: { r: RequestSummary; selection: Selection; searchId: string; current: boolean }) {
+const Row = memo(function Row({ r, selection, searchId, current, nested = false }: { r: RequestSummary; selection: Selection; searchId: string; current: boolean; /** Строка раскрытого повтора. */ nested?: boolean }) {
   const { t } = useTranslation();
   const { has, place, brief, endPad } = useColumns();
   // В строке время без миллисекунд, они в подсказке: дата уже в разделителе дня.
   const parts = validTime(r.firstMs) ? timeParts(r.firstMs, selection.project.timezone) : null;
-  // Причина в строке — решающая: та, что определила сбой или отказ.
-  const firstError = r.status !== 'success' ? (decisiveReason(r.reasons) ?? undefined) : undefined;
-  const pendingOnly = r.status === 'success' && r.reasons.some((x) => x.kind === 'pending');
-  const pendingText = t('requests.pending');
   const duration = formatDuration(r.durationMs);
   const session = useSearchSession();
   const link = rowLink(r, selection, searchId, useShareMode(), undefined, selection.envs?.map((e) => e.id));
@@ -291,7 +322,9 @@ const Row = memo(function Row({ r, selection, searchId, current }: { r: RequestS
       data-match={r.match}
       data-first={r.firstMs}
       data-current={current || undefined}
-      className={cn(ROW, SUB, ROW_H, 'items-center border-b border-border transition-colors last:border-b-0 hover:bg-accent/40 focus-within:bg-accent/40 data-[current]:bg-accent data-[current]:shadow-[inset_3px_0_0_var(--primary)]')}
+      data-nested={nested || undefined}
+      // Строка раскрытого повтора — на подложке и с полосой слева: видно, чей это запрос. Открытая строка красит полосу своим цветом.
+      className={cn(ROW, SUB, ROW_H, ROW_STATE, nested && 'bg-sub shadow-[inset_3px_0_0_var(--border)]')}
     >
       <Link
         to={link.to}
@@ -362,17 +395,8 @@ const Row = memo(function Row({ r, selection, searchId, current }: { r: RequestS
             {formatInt(r.recordCount)}
           </span>
         )}
-        <span style={place('outcome')} className={cn('col-[5/6] row-[2/3] flex h-5 min-w-0 items-center overflow-hidden text-[12px] xl:h-6 xl:text-[13.5px]', AT)}>
-          {firstError && <Reason reason={firstError} brief={brief} declined={r.status === 'decline'} />}
-          {pendingOnly && (
-            <span className="min-w-0 truncate text-muted-foreground" title={pendingText}>
-              {pendingText}
-            </span>
-          )}
-          {r.status === 'success' && !pendingOnly && <span className="shrink-0 text-foreground">{t('requests.status.success')}</span>}
-          {r.kind === 'maybe-cached' && <Mark hint={t('requests.maybeCachedHint')}>{t('requests.maybeCached')}</Mark>}
-          {r.match === 'inexact' && <Mark hint={t('requests.inexactHint')}>{t('requests.inexact')}</Mark>}
-          {r.incomplete && <Mark hint={t('requests.incompleteHint')}>{t('requests.incomplete')}</Mark>}
+        <span style={place('outcome')} className={OUTCOME_CELL}>
+          <Outcome r={r} brief={brief} />
         </span>
       </Link>
       {/* correlation_id: шире 1280px — коротко и значок, уже — только значок; целиком — в подсказке. */}
@@ -389,6 +413,130 @@ const Row = memo(function Row({ r, selection, searchId, current }: { r: RequestS
     </li>
   );
 });
+
+const ROW_STATE =
+  'items-center border-b border-border transition-colors last:border-b-0 hover:bg-accent/40 focus-within:bg-accent/40 data-[current]:bg-accent data-[current]:shadow-[inset_3px_0_0_var(--primary)]';
+const OUTCOME_CELL = cn('col-[5/6] row-[2/3] flex h-5 min-w-0 items-center overflow-hidden text-[12px] xl:h-6 xl:text-[13.5px]', AT);
+
+/** Итог строки: решающая причина сбоя или отказа, «ответ ещё не пришёл» или «Успешно», за ним пометки. word={false} — без «Успешно»: у строки повтора итог говорит статус. */
+function Outcome({ r, brief, word = true }: { r: RequestSummary; brief: boolean; word?: boolean }) {
+  const { t } = useTranslation();
+  // Причина в строке — решающая: та, что определила сбой или отказ.
+  const firstError = r.status !== 'success' ? (decisiveReason(r.reasons) ?? undefined) : undefined;
+  const pendingOnly = r.status === 'success' && r.reasons.some((x) => x.kind === 'pending');
+  const pendingText = t('requests.pending');
+  return (
+    <>
+      {firstError && <Reason reason={firstError} brief={brief} declined={r.status === 'decline'} />}
+      {pendingOnly && (
+        <span className="min-w-0 truncate text-muted-foreground" title={pendingText}>
+          {pendingText}
+        </span>
+      )}
+      {r.status === 'success' && !pendingOnly && word && <span className="shrink-0 text-foreground">{t('requests.status.success')}</span>}
+      {r.kind === 'maybe-cached' && <Mark hint={t('requests.maybeCachedHint')}>{t('requests.maybeCached')}</Mark>}
+      {r.match === 'inexact' && <Mark hint={t('requests.inexactHint')}>{t('requests.inexact')}</Mark>}
+      {r.incomplete && <Mark hint={t('requests.incompleteHint')}>{t('requests.incomplete')}</Mark>}
+    </>
+  );
+}
+
+/** Отрезок повтора по минутам: «10:21–10:25»; в пределах одной минуты — «10:21». Секунды — у строк повтора и в подсказке времени. */
+function runSpan(run: RepeatRun, timeZone: string): string {
+  const from = timeParts(run.rows[run.rows.length - 1]!.firstMs, timeZone).time.slice(0, 5);
+  const to = timeParts(run.rows[0]!.firstMs, timeZone).time.slice(0, 5);
+  return from === to ? from : `${from}–${to}`;
+}
+
+/**
+ * Строка повтора: те же колонки, что у строки запроса. Статус — общий итог, время — самого свежего запроса, путь — шаблоном,
+ * в колонке итога «Повтор ×N · отрезок» и пометки, длительность — самая долгая. Вся строка раскрывает повтор: под ней строки его запросов.
+ */
+function RunRow({ run, open, onToggle, selection }: { run: RepeatRun; open: boolean; onToggle: (id: string) => void; selection: Selection }) {
+  const { t } = useTranslation();
+  const { has, place, brief, endPad } = useColumns();
+  const r = run.rows[0]!;
+  const tz = selection.project.timezone;
+  const parts = validTime(r.firstMs) ? timeParts(r.firstMs, tz) : null;
+  const raw = r.incoming ? `${r.incoming.method} ${r.incoming.path}` : '';
+  const title = templateTitle(raw);
+  const name = entryName(r);
+  const envName = r.env ? (selection.envs?.find((e) => e.id === r.env)?.name ?? r.env) : null;
+  const span = runSpan(run, tz);
+  const count = run.rows.length;
+  const longest = formatDuration(Math.max(...run.rows.map((x) => x.durationMs)));
+  const shownTitle = name ?? (brief ? briefMethod({ uri: raw }) : title);
+  return (
+    <li
+      data-run={run.id}
+      data-key={`run:${run.id}`}
+      data-env={r.env}
+      data-status={r.status}
+      data-count={count}
+      data-open={open || undefined}
+      // Раскрытый повтор — как раскрытая группа на странице операции: строка выделена, строки запросов под ней на подложке.
+      className={cn(ROW, SUB, ROW_H, ROW_STATE, open && 'bg-accent')}
+    >
+      {/* Имя кнопки — её текст, как у ссылки строки запроса: путь, «Повтор ×N · отрезок», компонент; раскрыта ли — aria-expanded. */}
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => onToggle(run.id)}
+        data-row-link
+        data-testid="repeat-row"
+        className={cn('grid h-full min-w-0 cursor-pointer content-center items-center gap-x-3 gap-y-0.5 pl-5 text-left text-[13.5px] focus-visible:outline-offset-[-2px] xl:gap-x-4', endPad, COLS)}
+      >
+        <span className="col-[1/2] row-[1/3] flex xl:row-[1/2]">
+          <StatusChip status={r.status} compact />
+        </span>
+        <span style={place('time')} className={cn('tabular col-[2/3] row-[1/3] min-w-0 text-muted-foreground', AT)} title={parts ? `${parts.date} ${parts.time}` : undefined}>
+          {parts ? parts.time.slice(0, 8) : '—'}
+        </span>
+        <span style={place('request')} className={cn('col-[3/6] row-[1/2] flex h-6 min-w-0 items-center gap-x-2 overflow-hidden', AT)}>
+          {envName && (
+            <span title={envName} className="max-w-[7rem] shrink-0 truncate rounded-[6px] border border-border px-1.5 text-[11.5px] leading-[18px] font-medium text-foreground-2">
+              {envName}
+            </span>
+          )}
+          {name || brief ? (
+            <span title={shownTitle} className={cn('min-w-0 truncate leading-6', name ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
+              {shownTitle}
+            </span>
+          ) : (
+            <PathTitle title={title} className="min-w-0 truncate leading-6 font-semibold text-foreground" />
+          )}
+        </span>
+        {has('component') && (
+          <span style={place('component')} title={r.component ?? undefined} className={cn('col-[3/4] row-[2/3] max-w-[10rem] truncate font-mono text-[12px] text-muted-foreground xl:max-w-none xl:text-[12.5px]', AT)}>
+            {r.component ?? '—'}
+          </span>
+        )}
+        {has('duration') && (
+          <span style={place('duration')} className={cn('tabular col-[4/5] row-[2/3] text-[12px] whitespace-nowrap text-muted-foreground xl:text-right xl:text-[13.5px] xl:text-foreground', AT)}>
+            {t('requests.repeat.upTo', { duration: longest })}
+          </span>
+        )}
+        {has('records') && <span style={place('records')} className={cn('hidden xl:block', AT)} />}
+        {/* Итог у всего повтора один, его говорит статус. В широкой колонке итога — сколько раз и когда: путь остаётся читаемым. */}
+        <span style={place('outcome')} className={OUTCOME_CELL}>
+          <Tooltip content={t('requests.repeat.hint')}>
+            {/* В узкой колонке сжимается текст, значки остаются. */}
+            <span
+              className="tabular inline-flex h-5 min-w-0 items-center gap-1 rounded-[var(--radius-chip)] border border-border bg-muted px-1.5 text-[12px] leading-4 font-medium whitespace-nowrap text-foreground-2 xl:h-6"
+              data-testid="repeat-label"
+            >
+              <Repeat className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              <span className="min-w-0 truncate">{t('requests.repeat.label', { times: formatInt(count), span })}</span>
+              <ChevronDown className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
+            </span>
+          </Tooltip>
+          <Outcome r={r} brief={brief} word={false} />
+        </span>
+      </button>
+      {has('cid') && <div className="pr-3 xl:pr-5" />}
+    </li>
+  );
+}
 
 /** Причина: что случилось красным (у отказа — жёлтым), за ним приглушённо — система и коды. Полный текст — в подсказке. */
 function Reason({ reason, brief = false, declined = false }: { reason: ErrorReason; brief?: boolean; declined?: boolean }) {

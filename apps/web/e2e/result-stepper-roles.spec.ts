@@ -1,10 +1,11 @@
 // «1 из 12» у Бизнеса и на короткой ссылке: сервер ролей, вход ложный, значения выдуманы.
 import { expect, test, type Page } from '@playwright/test';
-import { shareVia } from './helpers.ts';
+import { expandRepeats, shareVia } from './helpers.ts';
 
 const ROW_HIT = { position: { x: 8, y: 8 } };
 const SHORT = /\/s\/[A-Za-z0-9_-]{22}$/;
-const rows = (page: Page) => page.getByRole('list', { name: 'Найденные запросы' }).getByRole('listitem');
+// Строки запросов: без строк свёрнутых повторов, сами повторы после поиска раскрыты — переходы идут по всем запросам списка.
+const rows = (page: Page) => page.getByRole('list', { name: 'Найденные запросы' }).locator('li[data-cid]');
 const position = (page: Page) => page.getByTestId('result-position');
 const cidsOf = (page: Page) => rows(page).evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.cid ?? ''));
 
@@ -20,6 +21,7 @@ async function search(page: Page, value: string) {
   await page.getByRole('group', { name: 'Период' }).getByRole('button', { name: '24 ч', exact: true }).click();
   await page.getByRole('button', { name: 'Найти', exact: true }).click();
   await expect(page.getByTestId('search-results')).toHaveAttribute('data-status', 'done', { timeout: 20_000 });
+  await expandRepeats(page);
 }
 
 // По порядку: идущих поисков ссылок не больше трёх на сервер.
@@ -58,6 +60,7 @@ test('на короткой ссылке: остаётся внутри адре
   });
   await guest.goto(link);
   await expect(guest.getByTestId('search-results')).toHaveAttribute('data-status', 'done', { timeout: 20_000 });
+  await expandRepeats(guest);
   const cids = await cidsOf(guest);
   expect(cids.length).toBeGreaterThan(2);
 

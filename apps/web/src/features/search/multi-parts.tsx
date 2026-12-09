@@ -29,7 +29,12 @@ export function EnvParts({ parts, names }: PartsProps) {
               ? `${count} · ${t('multi.part.running')}`
               : t('multi.part.running')
             : p.tooMany
-              ? t('multi.part.tooMany')
+              ? // Сверх предела среда показывает самые свежие запросы: сколько из скольких.
+                p.requestsTotal > 0
+                ? p.found !== null
+                  ? t('multi.part.ofFound', { shown: count, found: formatInt(p.found) })
+                  : `${count} · ${t('multi.part.newest')}`
+                : t('multi.part.tooMany')
               : failed
                 ? t('multi.part.failed')
                 : p.error
@@ -37,7 +42,7 @@ export function EnvParts({ parts, names }: PartsProps) {
                   : count;
         const spoken =
           p.status === 'running' || p.tooMany || p.error ? state : t('common.requests', { count: p.requestsTotal });
-        const tone = p.error ? (p.error.code === 'not-configured' ? 'text-warning' : 'text-danger') : p.tooMany ? 'text-warning' : 'text-muted-foreground';
+        const tone = p.error ? (p.error.code === 'not-configured' ? 'text-warning' : 'text-danger') : p.tooMany && p.requestsTotal === 0 ? 'text-warning' : 'text-muted-foreground';
         return (
           <li
             key={p.env}

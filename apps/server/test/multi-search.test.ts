@@ -7,7 +7,7 @@ import type { FastifyInstance } from 'fastify';
 import type { CheckInfo, CountQuery, LinesQuery, LogBackend, LogLine, Matcher, TimeRange } from '@threadline/core/backend';
 import type { LinesPageResponse, RequestDetail, SearchCreated, SearchState, SearchStatus } from '@threadline/core/search';
 import { buildApp } from '../src/app.ts';
-import { MOCK_PERSONAL } from '../src/backends/mock/dataset-pay.ts';
+import { MOCK_PERSONAL, MOCK_POLL } from '../src/backends/mock/dataset-pay.ts';
 import { MockBackend } from '../src/backends/mock/index.ts';
 import { Backends, defaultAdapter } from '../src/backends/registry.ts';
 import { loadConfig } from '../src/config/load.ts';
@@ -156,6 +156,21 @@ describe('проверки запуска', () => {
 });
 
 describe('части по средам', () => {
+  it('больше предела запросов в каждой среде: каждая показывает свои 200 самых свежих, сбой посреди опроса в списке', async () => {
+    const { app } = await setup();
+    const s = await finish(app, (await start(app, ['demo', 'twin'], { terms: [MOCK_POLL.userId], period: { preset: '1h' } })).id);
+    expect(s).toMatchObject({ status: 'done', error: null, tooMany: false, requestsTotal: 400 });
+    expect(s.envs?.map((p) => [p.env, p.tooMany, p.found, p.newest, p.requestsTotal])).toEqual([
+      ['demo', true, MOCK_POLL.count, 200, 200],
+      ['twin', true, MOCK_POLL.count, 200, 200],
+    ]);
+    expect(s.requests.filter((r) => r.status === 'error').map((r) => r.env).sort()).toEqual(['demo', 'twin']);
+    // Самые ранние опросы не читались: самый ранний в списке — 51-й по счёту, через 50 с после первого.
+    const first = Math.min(...s.requests.map((r) => r.firstMs));
+    const last = Math.max(...s.requests.map((r) => r.firstMs));
+    expect(Math.round((last - first) / 1000)).toBe(MOCK_POLL.count - 50 - 1);
+  });
+
   it('один correlation_id в двух средах: две строки со своими средами, записи не склеиваются', async () => {
     const { app } = await setup();
     const s = await finish(app, (await start(app, ['twin', 'demo'])).id);

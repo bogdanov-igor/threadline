@@ -70,7 +70,8 @@ describe('тело push', () => {
 
   it('метки как у пода в Kubernetes: namespace, container, компонент, под', () => {
     const pay = body.streams.filter((s) => s.stream.namespace === 'pay').map((s) => s.stream);
-    expect(new Set(pay.map((s) => s.container))).toEqual(new Set(['api', 'cards', 'gateway', 'worker']));
+    // wallet — кошелёк за мобильным шлюзом: опрос статуса QR-платежа (MOCK_POLL).
+    expect(new Set(pay.map((s) => s.container))).toEqual(new Set(['api', 'cards', 'gateway', 'wallet', 'worker']));
     for (const s of pay) {
       expect(s.app_kubernetes_io_component).toBe(s.container);
       expect(s.pod).toMatch(new RegExp(`^pay-app-${s.container}-[0-9a-z]+-[0-9a-z]{5}$`));

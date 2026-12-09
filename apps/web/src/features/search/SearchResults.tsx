@@ -346,13 +346,19 @@ function summaryOf(t: T, s: SearchState, counts: Record<RequestStatus, number>):
     return plain(t('results.found', { count: 0 }));
   }
   const found = t('results.found', { count: s.requestsTotal });
-  const main = s.status === 'running' ? t('results.foundSoFar', { found }) : found;
+  const main = s.status === 'running' ? t('results.foundSoFar', { found }) : s.tooMany ? newestSummary(t, s) : found;
   if (counts.error > 0 || counts.decline > 0) {
     const errors = counts.error > 0 ? t('results.withErrors', { count: counts.error }) : null;
     const declines = counts.decline > 0 ? t('results.withDeclines', { count: counts.decline }) : null;
     return { main, errors, declines, text: [main, errors, declines].filter(Boolean).join(' · ') };
   }
   return plain(`${main} · ${t('results.noErrors')}`);
+}
+
+/** Итог поиска сверх предела запросов: сколько нашлось и сколько самых свежих показано. */
+function newestSummary(t: T, s: SearchState): string {
+  if (s.found === null) return t('results.notice.newest.titleNoCount', { count: s.requestsTotal });
+  return t('results.foundNewest', { found: t('results.found', { count: s.found }), shown: formatInt(s.requestsTotal) });
 }
 
 const CHIP_ON = { error: 'border-danger/30 bg-danger-bg text-danger', decline: 'border-warning-line bg-warning-bg text-warning' } as const;
@@ -458,6 +464,29 @@ function SearchNotice({ kind, s, c, env, envId }: { kind: NoticeKind; s: SearchS
   switch (kind) {
     case 'too-many': {
       const span = formatSpan(s.period.toMs - (s.scannedFromMs ?? s.period.fromMs));
+      // Сверх предела список показывает самые свежие запросы периода. Пока они читаются, число — сколько выбрано; после — сколько в списке.
+      const shown = Math.min(s.newest ?? 0, s.status === 'running' ? Infinity : s.requestsTotal);
+      if (shown > 0) {
+        const partial = s.found !== null && s.scannedFromMs !== null && s.scannedFromMs > s.period.fromMs;
+        const lead = s.found === null ? t('results.notice.newest.noCount') : partial ? t('results.notice.newest.partial', { span }) : null;
+        return (
+          <Notice
+            tone="info"
+            icon={Info}
+            name={kind}
+            env={envId}
+            title={titled(
+              s.found !== null
+                ? t('results.notice.newest.title', { count: s.found, found: formatInt(s.found), shown: formatInt(shown) })
+                : t('results.notice.newest.titleNoCount', { count: shown }),
+            )}
+          >
+            <p>{lead ? `${lead} ${t('results.notice.newest.text')}` : t('results.notice.newest.text')}</p>
+            {s.terms.some((x) => isCardKind(x.kind)) && <p>{t('results.notice.tooMany.card')}</p>}
+            {share && <p>{t('share.askSender')}</p>}
+          </Notice>
+        );
+      }
       return (
         <Notice tone="warning" icon={AlertTriangle} name={kind} env={envId} title={titled(t('results.notice.tooMany.title'))} action={toFull}>
           <p>

@@ -124,6 +124,20 @@ While a filter is active, “Hidden by filters: N” appears above the list. The
 
 A new search resets the filters. They are not included in a short link.
 
+## Repeated requests
+
+An app can ask the same thing once a second, for example the status of a QR payment. Each such poll is a separate request, and the list would become a long run of identical rows.
+
+So identical successful requests in a row take one row: the status, the path, “Repeat ×149” and the time from the first to the last. The “Duration” column shows the longest of them.
+
+![Two “Repeat” rows for GET /v1/users/{user}/qr/{qr} with a “QR status timed out” failure between them, and “Showing the newest 200 of 250 requests” under the list](shot:guide-search-repeats)
+
+- Click a repeat row to see each request. Click it again to collapse.
+- Identical means the same method, the same path without values, the same component and the same outcome.
+- A failure, a decline, “no response yet” and “incomplete records” are never collapsed. Such a row breaks the run and always stays separate.
+- Three or more requests collapse when neighbours are no more than five minutes apart.
+- The “Failures”, “Declines” and “Filter” chips work as before. Collapsed requests count in their numbers.
+
 ## Why a request has an error
 
 The question mark icon next to the filters is called “How the status is determined”. A request is not successful if at least one of these is true:
@@ -173,7 +187,7 @@ Threadline reads logs in parts and does not overload the log storage. If it hits
 
 | What is on the screen | What happened | What to do |
 |---|---|---|
-| “Too many requests” | More than 200 requests were found. Their records are not loaded. | Narrow the period or add a value. The found lines are in “All records”. |
+| “Showing the newest 200 of N requests” | More than 200 requests were found. Records are loaded for the 200 newest, earlier ones were not read. If the log storage refused to count them, the message says “There are more” instead of a number. | Narrow the period to see the rest. All found lines are in “All records”. |
 | “Not all records are shown” and “incomplete records” on a request | The search reached the limit of 20,000 lines. The request was not read to the end. With “Does not contain”, the unread part may hold the excluded value. | Narrow the period. |
 | “Search stopped” | You clicked “Stop”. What was found before the stop is shown. | Run the search again. |
 | “Counting was interrupted” or “Not all records were loaded” | The log storage returned an error in the middle of the search. What was found stays on the screen. | Click “Retry”. |

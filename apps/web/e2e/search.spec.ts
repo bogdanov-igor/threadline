@@ -3,7 +3,7 @@ import { luhnValid } from '@threadline/core';
 import { expect, test, type Page } from '@playwright/test';
 import { MOCK_FLOW, MOCK_PHONE, MOCK_SPECIAL } from '../../server/src/backends/mock/dataset-pay.ts';
 import { epochToLocalInput } from '../src/lib/zoned-time.ts';
-import { dataRow, openMore, setViewMode } from './helpers.ts';
+import { dataRow, expandRepeats, openMore, setViewMode } from './helpers.ts';
 
 // Нажатие у левого края строки: в середине строки может оказаться метка параметра, она копирует, а не открывает.
 const ROW_HIT = { position: { x: 8, y: 8 } };
@@ -1398,6 +1398,9 @@ test.describe('фильтры результатов', () => {
     const stripRead = page.waitForResponse((r) => /^\/api\/searches\/[^/]+\/requests\//.test(new URL(r.url()).pathname));
     await search(page, ['pay.example'], '24 ч');
     await waitDone(page);
+    // Число «Скрыто фильтрами» считает запросы: повторы раскрыты, строки — только строки запросов.
+    await expandRepeats(page);
+    const rows = (page: Page) => page.getByRole('list', { name: 'Найденные запросы' }).locator('li[data-cid]');
     const total = await rows(page).count();
     expect(total).toBeGreaterThan(1);
     await stripRead;
@@ -1424,7 +1427,13 @@ test.describe('фильтры результатов', () => {
     await page.getByRole('button', { name: 'Обновить' }).click();
     await waitDone(page);
     await expect(page.getByTestId('filters-hidden')).toHaveCount(0);
-    await expect(rows(page)).toHaveCount(total);
+    // Новый поиск — новые повторы, свёрнутые: раскрываются, когда придут его строки.
+    await expect
+      .poll(async () => {
+        await expandRepeats(page);
+        return rows(page).count();
+      })
+      .toBe(total);
   });
 
   test('сочетание с чипом «Сбои», возврат со страницы запроса оставляет фильтр', async ({ page }) => {
@@ -1501,7 +1510,8 @@ test.describe('строка поиска и таблица в рабочем р�
     // Разделитель не строка списка и не ссылка.
     const day = page.locator('[data-day]').first();
     await expect(day).toHaveText(/^(Сегодня|Вчера) · \d\d\.\d\d$/);
-    expect(await rows(page).evaluateAll((els) => els.every((el) => (el as HTMLElement).dataset.cid))).toBe(true);
+    // Каждая строка — запрос или свёрнутый повтор одинаковых запросов.
+    expect(await rows(page).evaluateAll((els) => els.every((el) => (el as HTMLElement).dataset.cid || (el as HTMLElement).dataset.run))).toBe(true);
   });
 
   test('возврат со страницы запроса: прокрутка таблицы и фокус строки на месте', async ({ page }) => {

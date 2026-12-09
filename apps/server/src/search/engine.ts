@@ -1,9 +1,9 @@
 // Задание поиска: первый проход подсчётом по кускам, второй — пакетами по окнам своих кусков,
-// пределы, точное совпадение номера карты.
+// пределы, самые свежие запросы сверх предела, точное совпадение номера карты.
 
 import { BackendError, lineTest, negateFilter, type Filter, type LinesQuery, type LogLine, type Matcher } from '@threadline/core/backend';
 import type { EnvironmentConfig, SearchConfig } from '@threadline/core/config';
-import { isCountKey, type CompiledProfile } from '@threadline/core/profile';
+import { COUNT_GROUP, isCountKey, re2ToJs, type CompiledProfile } from '@threadline/core/profile';
 import {
   buildView,
   summarize,
@@ -350,6 +350,8 @@ export class SearchJob {
   stage: SearchStage = 'count';
   found: number | null = null;
   tooMany = false;
+  /** При tooMany: сколько самых свежих запросов периода выбрано для второго прохода. null — предела не было. */
+  newest: number | null = null;
   truncated = false;
   scannedFromMs: number | null = null;
   lines: SearchState['lines'] = 'unknown';
@@ -458,6 +460,7 @@ export class SearchJob {
       ...(this.spec.excludes?.length ? { excludes: this.spec.excludes.map((t) => ({ display: t.display, kind: t.kind })), excluding: { removed: this.#removed } } : {}),
       found: this.found,
       tooMany: this.tooMany,
+      ...(this.newest !== null ? { newest: this.newest } : {}),
       truncated: this.truncated,
       ...(this.truncatedBy ? { truncatedBy: this.truncatedBy } : {}),
       scannedFromMs: this.scannedFromMs,
@@ -516,9 +519,10 @@ export class SearchJob {
   }
 
   /**
-   * Первый проход. null — остановлен или результата для второго прохода нет (слишком много). Куски идут параллельно, не больше
-   * spec.parallel, а итоги складываются строго по порядку: предел запросов, ошибка куска и просмотренный период те же, что
-   * при подсчёте по одному. Остановка прерывает уже начатые куски, их итог не учитывается.
+   * Первый проход. null — остановлен. Куски идут параллельно, не больше spec.parallel, а итоги складываются строго по порядку:
+   * предел запросов, ошибка куска и просмотренный период те же, что при подсчёте по одному. Остановка прерывает уже начатые куски,
+   * их итог не учитывается. Кусок, на котором найденных стало больше search.maxRequests или хранилище отказало по лимиту рядов,
+   * дальше не считается: из него берутся самые свежие запросы до предела (#pickNewest), более ранние куски не читаются.
    */
   async #countPass(signal: AbortSignal): Promise<Map<string, number[]> | null> {
     const { spec } = this;
@@ -528,7 +532,9 @@ export class SearchJob {
     const found = new Map<string, number[]>();
     const stage = new AbortController();
     const counting = AbortSignal.any([signal, stage.signal]);
-    let stop = null as 'cancel' | 'finish' | null;
+    let stop = null as 'cancel' | 'limit' | null;
+    /** Кусок предела и его новые запросы по подсчёту; null — подсчёта куска нет (лимит рядов). */
+    let edge = null as { index: number; fresh: Set<string> | null } | null;
     const halt = (how: typeof stop): false => {
       stop = how;
       stage.abort();
@@ -550,42 +556,92 @@ export class SearchJob {
           const e = result.failure;
           if (isCancel(e, signal)) return halt('cancel');
           if (e instanceof BackendError && e.code === 'limit' && SERIES_LIMIT.test(e.details ?? '')) {
-            // Лимит рядов Loki: запросов в куске больше, чем хранилище согласно посчитать.
+            // Лимит рядов Loki: запросов в куске больше, чем хранилище согласно посчитать. Сколько их, неизвестно.
             // Другие лимиты (байты, строки, длина интервала) — обычная ошибка куска ниже.
             this.tooMany = true;
             this.found = null;
-            return halt('finish');
+            edge = { index: i, fresh: null };
+            return halt('limit');
           }
           // Второй проход идёт по тому, что уже найдено.
           this.error = errorOf(e, 'count');
           return halt(null);
         }
         if (this.status !== 'running') return halt('cancel');
-        for (const [cid, n] of Object.entries(result.counts)) {
-          // null, true, false: выведенное выражение взяло литерал JSON — такой «запрос» занял бы место в пакете.
-          if (!isCountKey(cid) || !(n > 0)) continue;
-          const at = found.get(cid);
-          if (at) at.push(i);
-          else found.set(cid, [i]);
-        }
+        // null, true, false: выведенное выражение взяло литерал JSON — такой «запрос» занял бы место в пакете.
+        const counted = Object.entries(result.counts).flatMap(([cid, n]) => (isCountKey(cid) && n > 0 ? [cid] : []));
+        const fresh = counted.filter((cid) => !found.has(cid));
+        // Запросы, найденные в более свежих кусках, есть и в этом: окно второго прохода их захватывает.
+        for (const cid of counted) found.get(cid)?.push(i);
         this.scannedFromMs = chunks[i]!.fromMs;
         this.progress.chunksDone = i + 1;
-        if (found.size > spec.limits.maxRequests) {
+        if (found.size + fresh.length > spec.limits.maxRequests) {
           this.tooMany = true;
-          this.found = found.size;
-          return halt('finish');
+          this.found = found.size + fresh.length;
+          edge = { index: i, fresh: new Set(fresh) };
+          return halt('limit');
         }
+        for (const cid of fresh) found.set(cid, [i]);
         return true;
       },
     );
     if (stop === 'cancel') return null;
-    if (stop === 'finish') {
-      this.#finish();
-      return null;
+    if (stop === 'limit' && edge) {
+      const { index, fresh } = edge;
+      if (!(await this.#pickNewest(chunks[index]!, index, fresh, found, signal))) return null;
+      this.newest = found.size;
+    } else {
+      this.found = found.size;
     }
-    this.found = found.size;
     for (const cid of found.keys()) this.keep.add(cid);
     return found;
+  }
+
+  /**
+   * Самые свежие запросы куска предела, пока найденных не станет search.maxRequests. Запросы из более свежих кусков уже свежее любого
+   * запроса только этого куска; внутри куска свежее тот, чья последняя строка со значениями поиска позже. Поэтому строки куска читаются
+   * от конца к началу с теми же фильтрами, что у подсчёта, а correlation_id берётся тем же выражением подсчёта. fresh — новые запросы
+   * куска по подсчёту: другие ключи не берутся; null — подсчёта нет (лимит рядов), берётся любой новый ключ. Чтение кончается, когда
+   * запросов набрано, кусок кончился или вышла четверть предела строк поиска (эти строки входят в предел). Строки не хранятся.
+   * false — поиск остановлен. Ошибка хранилища запоминается: второй проход идёт по тому, что уже выбрано.
+   */
+  async #pickNewest(chunk: Interval, index: number, fresh: ReadonlySet<string> | null, found: Map<string, number[]>, signal: AbortSignal): Promise<boolean> {
+    const { spec } = this;
+    let need = spec.limits.maxRequests - found.size;
+    if (need <= 0) return true;
+    const key = re2ToJs(spec.profile.countRegexp);
+    let left = Math.floor(spec.limits.maxLinesPerSearch / 4);
+    let query: LinesQuery = { selector: spec.selector, filters: termFilters(spec), range: { ...chunk }, limit: spec.limits.maxLinesPerQuery, direction: 'backward' };
+    let cursor: PageCursor | null = null;
+    try {
+      while (need > 0 && left > 0) {
+        const page = await readPage(this.#deps.backends, spec.env, query, cursor, signal, { warn: this.#deps.warn });
+        if (signal.aborted || this.status !== 'running') return false;
+        if (page.limit !== undefined) query = { ...query, limit: page.limit };
+        for (const l of page.lines) {
+          if (need <= 0 || left <= 0) break;
+          left--;
+          this.#linesRead++;
+          const cid = key.exec(l.line)?.groups?.[COUNT_GROUP];
+          if (!isCountKey(cid)) continue;
+          const at = found.get(cid);
+          if (at) {
+            // Лимит рядов: подсчёта куска нет, окно второго прохода запроса из более свежего куска расширяется по строке.
+            if (!at.includes(index)) at.push(index);
+            continue;
+          }
+          if (fresh && !fresh.has(cid)) continue;
+          found.set(cid, [index]);
+          need--;
+        }
+        if (!page.next) break;
+        cursor = page.next;
+      }
+    } catch (e) {
+      if (isCancel(e, signal)) return false;
+      this.error = errorOf(e, 'count');
+    }
+    return true;
   }
 
   async #fetchBatch(batch: Batch, signal: AbortSignal): Promise<void> {

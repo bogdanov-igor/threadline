@@ -28,7 +28,6 @@ import {
   type SearchState,
   type ViewRecord,
 } from '@threadline/core/search';
-import { SERIES_LIMIT } from '../backends/errors.ts';
 import { escapeRegex } from '../backends/logql.ts';
 import { countChunks, readLines, SearchJob, type EngineDeps, type Interval, type LineBudget, type SearchSpec, type StoredRequest } from '../search/engine.ts';
 import { lineHash } from '../search/paging.ts';
@@ -296,7 +295,7 @@ export class OperationJob extends SearchJob {
     // Подсчёт: все куски окна, без остановки на 200 найденных. Запросы идут параллельно, итоги складываются по порядку кусков.
     // Ошибка куска прерывает остальные подсчёты: граница просмотра — последний кусок, подсчитанный без пропусков.
     const parallel = this.#deps.backends.parallelFor(spec.env);
-    let stop = null as 'cancel' | 'finish' | null;
+    let stop = null as 'cancel' | null;
     await runInOrder(
       chunks,
       parallel,
@@ -325,12 +324,9 @@ export class OperationJob extends SearchJob {
           const e = result.failure;
           if (isCancel(e, signal)) {
             stop = 'cancel';
-          } else if (e instanceof BackendError && e.code === 'limit' && SERIES_LIMIT.test(e.details ?? '')) {
-            this.tooMany = true;
-            this.found = null;
-            stop = 'finish';
           } else {
-            // Тайм-аут куска: собирается то, что уже просмотрено.
+            // Тайм-аут куска или лимит хранилища, в том числе лимит рядов: собирается то, что уже просмотрено, страница называет
+            // причину и границу просмотренного окна. Предел потоков у операции свой (pickChunks), подсчёт на нём не останавливается.
             this.error = errorOf(e, 'count');
           }
           return false;
@@ -353,7 +349,6 @@ export class OperationJob extends SearchJob {
       { signal, failed: (r) => 'failure' in r },
     );
     if (stop === 'cancel') return;
-    if (stop === 'finish') return this.#finish();
 
     // Опросы партнёра: все совпадения потока — входящий GET. Такие потоки не читаются.
     const polls = [...flagged.keys()].filter((cid) => cid !== '' && !plain.has(cid) && !this.#flows.has(cid));
