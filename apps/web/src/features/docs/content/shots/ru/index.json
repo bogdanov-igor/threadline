@@ -1,4 +1,8 @@
 {
+  "admin-local-grafana": {
+    "width": 880,
+    "height": 702
+  },
   "admin-login-off": {
     "width": 117,
     "height": 50
@@ -13,7 +17,7 @@
   },
   "file-outcome-step": {
     "width": 368,
-    "height": 140
+    "height": 118
   },
   "file-page": {
     "width": 1032,
@@ -37,11 +41,11 @@
   },
   "guide-catalog-after": {
     "width": 1248,
-    "height": 54
+    "height": 76
   },
   "guide-catalog-before": {
     "width": 1248,
-    "height": 54
+    "height": 55
   },
   "guide-catalog-form": {
     "width": 560,
@@ -91,9 +95,17 @@
     "width": 360,
     "height": 132
   },
+  "guide-request-body": {
+    "width": 1224,
+    "height": 508
+  },
   "guide-request-collapsed": {
     "width": 1280,
     "height": 620
+  },
+  "guide-request-decline": {
+    "width": 1280,
+    "height": 777
   },
   "guide-request-page": {
     "width": 1280,
@@ -101,11 +113,11 @@
   },
   "guide-request-panel": {
     "width": 414,
-    "height": 686
+    "height": 664
   },
   "guide-request-parallel": {
     "width": 1040,
-    "height": 538
+    "height": 490
   },
   "guide-request-records": {
     "width": 1280,
@@ -117,7 +129,11 @@
   },
   "guide-request-scheme": {
     "width": 1040,
-    "height": 490
+    "height": 489
+  },
+  "guide-request-story": {
+    "width": 1248,
+    "height": 331
   },
   "guide-request-timeline": {
     "width": 1280,
@@ -141,7 +157,7 @@
   },
   "guide-roles-mask": {
     "width": 408,
-    "height": 728
+    "height": 680
   },
   "guide-roles-menu": {
     "width": 336,
@@ -149,7 +165,7 @@
   },
   "guide-roles-open": {
     "width": 408,
-    "height": 728
+    "height": 680
   },
   "guide-search-empty": {
     "width": 1232,
@@ -174,6 +190,10 @@
   "guide-search-period": {
     "width": 520,
     "height": 300
+  },
+  "guide-search-status": {
+    "width": 1232,
+    "height": 462
   },
   "guide-search-values": {
     "width": 1232,
@@ -210,6 +230,10 @@
   "guide-status-service": {
     "width": 1280,
     "height": 520
+  },
+  "guide-summary-page": {
+    "width": 1280,
+    "height": 820
   },
   "learn-business-described": {
     "width": 1280,
@@ -285,7 +309,7 @@
   },
   "learn-find-reason": {
     "width": 1248,
-    "height": 54
+    "height": 96
   },
   "learn-find-request": {
     "width": 1280,
@@ -297,7 +321,7 @@
   },
   "learn-postman-curl": {
     "width": 408,
-    "height": 728
+    "height": 680
   },
   "learn-postman-hide": {
     "width": 1260,
