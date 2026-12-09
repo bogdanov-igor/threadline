@@ -15,6 +15,10 @@
   <b>English</b> · <a href="README.ru.md">Русский</a>
 </p>
 
+<p align="center">
+  Also as a desktop app for macOS, signed and notarized: <a href="https://github.com/bogdanov-igor/threadline-desktop">threadline-desktop</a>
+</p>
+
 ---
 
 Threadline is a log viewer for one question: what happened to this request.
@@ -308,7 +312,9 @@ Found a hole? Report it privately, not in an issue: [SECURITY.md](SECURITY.md).
   "What to do" below. Then a flow graph of the steps and a timeline where
   successful runs fold away, and only the step that decided the outcome is red.
   Bodies and headers fold deep blocks, say which kinds of data are masked, and
-  indent even broken JSON. "Copy as cURL" for a step.
+  indent even broken JSON. Raw records open formatted, with a body stored as a
+  string decoded on its own, and "As logged" shows the exact line. The body
+  window is as big as its content. "Copy as cURL" for a step.
 - **Three outcomes**: failure (red), decline (amber: a partner refused as
   designed, such as insufficient funds), success (green). Catalog rules choose
   which is which.
@@ -335,6 +341,10 @@ Found a hole? Report it privately, not in an issue: [SECURITY.md](SECURITY.md).
   and environments.
 - **Russian and English interface**, light and dark themes, installable as an
   app (PWA). Built-in documentation at `/docs` and tutorials at `/learn`.
+- **Desktop app**: the same local mode in its own window, signed and notarized
+  for macOS, with masks and roles off — for trying Threadline and for
+  developers on their own machine:
+  [threadline-desktop](https://github.com/bogdanov-igor/threadline-desktop).
 - **Ready for a cluster**: one image of about 310 MB, health probes, Prometheus
   metrics, JSON logs to stdout, a read-only root file system, any UID.
 - **Telegram**, optional: a message when a new undescribed error first shows up
