@@ -8,9 +8,9 @@
 
    ![The request list in the Business view](shot:learn-business-results)
 
-2. Open the request. The status and name are at the top. Below are the steps in order: which passed, which failed and how long it took. If the error is described, the red block says what happened in one sentence, and what to do below it.
+2. Open the request. The status and name are at the top. Below are the steps in order: which passed, which failed and how long it took. If the error is described, the block says what happened in one sentence, and what to do below it. For a failure the block is red. Here it is amber: this is a decline, the system refused for a business reason.
 
-   ![Request page: a described error, “What to do” and steps in order](shot:learn-business-described)
+   ![Request page: a described decline in an amber block, “What to do” and steps in order](shot:learn-business-described)
 
 3. If it says “This error is not described yet: pass the link to support”, click “Share” next to this line. The support contact is there too, if it is set. If a system did not respond, the block names the system and the step that waited for a response, and the request to pass the link is the same.
 

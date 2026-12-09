@@ -84,7 +84,8 @@ test.describe('поиск: панель', () => {
     await expect(periodGroup(page).getByRole('button', { name: '6 ч', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await waitDone(page);
     await expect(rows(page)).toHaveCount(3);
-    await expect(rows(page).and(page.locator('[data-status=error]'))).toHaveCount(1);
+    // Неудачный запрос пользователя — нехватка денег, по справочнику это отказ.
+    await expect(rows(page).and(page.locator('[data-status=decline]'))).toHaveCount(1);
     await expect(rows(page).and(page.locator('[data-status=success]'))).toHaveCount(2);
     // Назад — снова стартовая страница с примерами.
     await page.goBack();

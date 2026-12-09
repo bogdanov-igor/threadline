@@ -1,6 +1,5 @@
 // Снимки раздела «Как пользоваться» (content/ru/docs/guide-*.md). Только демо-среда и её синтетические записи.
 // Формат списка: dev/docs-shots/README.md. Цифры на снимках ставит mark: текст страницы объясняет их по номерам.
-import { system, withCatalog } from './file.list.mjs';
 import { search } from './helpers.mjs';
 
 const DEMO = '/pay/demo';
@@ -75,12 +74,6 @@ export const openCardNotFound = (page) => openRow(page, ['getCard'], 'Card not f
 export const openInsufficient = (page) => openRow(page, ['ledger.pay.example'], "Not enough money in the customer's account");
 const stepDetails = (page) => page.getByTestId('step-details');
 const nodes = (page) => page.locator('button[data-node]');
-
-/** Код 12 «Not enough money» на время снимка — отказ: в справочнике снимков отказов нет. Правка справочника идёт без роли: вход выключен, права администратора. */
-function declineInsufficient(file) {
-  system(file, 'ledger').errors.find((e) => e.code === '12').severity = 'decline';
-  return () => {};
-}
 
 export async function openTransfer(page) {
   await openRow(page, [TRANSFER], 'Payout network callback');
@@ -208,15 +201,18 @@ export default [
   },
   {
     name: 'guide-search-status',
-    path: DEMO,
+    ...SUPPORT,
     viewport: { width: 1280, height: 520 },
     async actions(page) {
-      await withCatalog(page, declineInsufficient, async () => {
-        await search(page, ['ledger.pay.example']);
-        await page.getByTestId('status-filter-decline').click();
-        await page.locator('[data-testid="status-filter-decline"][aria-pressed="true"]').waitFor();
-        await page.waitForTimeout(300);
-      });
+      // Код 12 «Not enough money» в справочнике снимков — отказ, как в демо-проекте.
+      await search(page, ['ledger.pay.example']);
+      // Тот же поиск только что был в снимке фильтров: «Обновить» ищет заново, пометки «Результат из памяти» на снимке нет.
+      await page.getByRole('button', { name: 'Обновить', exact: true }).click();
+      await page.getByTestId('cached-note').waitFor({ state: 'detached' });
+      await page.locator('[data-testid="search-results"][data-status="done"]').waitFor({ timeout: 20_000 });
+      await page.getByTestId('status-filter-decline').click();
+      await page.locator('[data-testid="status-filter-decline"][aria-pressed="true"]').waitFor();
+      await page.waitForTimeout(300);
     },
     crop: (page) => page.getByTestId('search-results'),
   },
@@ -275,11 +271,9 @@ export default [
   },
   {
     name: 'guide-request-decline',
-    path: DEMO,
+    ...SUPPORT,
     viewport: { width: 1280, height: 620 },
-    async actions(page) {
-      await withCatalog(page, declineInsufficient, () => openInsufficient(page));
-    },
+    actions: openInsufficient,
     crop: (page) => page.getByTestId('request-page'),
   },
   {

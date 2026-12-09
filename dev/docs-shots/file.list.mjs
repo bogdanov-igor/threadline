@@ -122,6 +122,8 @@ export default [
           const pay = system(file, 'ledger');
           pay.name = 'Платёжный шлюз';
           pay.methods.find((m) => m.path === '/v1/payments/charge').name = 'Списание';
+          // Пример страницы — итог error, шаг красный «Сбой»: отказ кода 12 из справочника прогона снят на время снимка.
+          delete pay.errors.find((e) => e.code === '12').severity;
           (pay.outcomes ??= []).push(rule);
           return (back) => {
             const b = system(back, 'ledger');

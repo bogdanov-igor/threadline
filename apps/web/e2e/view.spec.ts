@@ -54,7 +54,7 @@ async function search(page: Page, term: string, preset = '24 ч') {
   await expect(page.getByTestId('search-results')).toHaveAttribute('data-status', 'done', { timeout: 20_000 });
 }
 
-async function openRequest(page: Page, term: string, status?: 'error' | 'success') {
+async function openRequest(page: Page, term: string, status?: 'error' | 'decline' | 'success') {
   await search(page, term);
   const row = status ? rows(page).and(page.locator(`[data-status=${status}]`)).first() : rows(page).first();
   await row.locator('[data-row-link]').click(ROW_HIT);
@@ -376,7 +376,8 @@ test.describe('граф и панель шага в «Кратко»', () => {
 
   test('итог: текст справочника и «что делать» без кода и партнёрского кода, действия только в «Подробно»', async ({ page }) => {
     test.skip(!(await catalogOn(page)), 'нужен справочник');
-    await openRequest(page, 'Insufficient funds', 'error');
+    // Код 12 «Not enough money» в справочнике — отказ.
+    await openRequest(page, 'Insufficient funds', 'decline');
     const catalog = details(page).getByTestId('step-catalog');
     await expect(catalog).toBeVisible();
     await expect(details(page).getByTestId('step-raw')).toContainText('150');
