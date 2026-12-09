@@ -1,7 +1,7 @@
 import type { ViewRecord } from '@threadline/core/search';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_VIEW, type ViewSettings } from '@threadline/core/view';
-import { recordBlocks, safeFormat, TAB_OF, visibleBlocks } from './blocks.ts';
+import { formatRecord, recordBlocks, safeFormat, TAB_OF, visibleBlocks } from './blocks.ts';
 import { stepBlocks } from './trace-model.ts';
 
 function rec(over: Partial<ViewRecord>): ViewRecord {
@@ -56,7 +56,7 @@ describe('блоки записи', () => {
   it('вызов: payload; лог: контекст раскрыт; нераспознанная строка: сырая запись раскрыта', () => {
     expect(recordBlocks(rec({ kind: 'call', sections: { headers: null, body: null, payload: [{ CARD: 'x' }], context: null } }))[0]).toMatchObject({ name: 'payload', open: true });
     expect(recordBlocks(rec({ kind: 'log', sections: { headers: null, body: null, payload: null, context: { ms: 12 } } }))[0]).toMatchObject({ name: 'context', open: true, text: '{\n  "ms": 12\n}' });
-    expect(recordBlocks(rec({ kind: 'raw', raw: '{"broken' }))).toEqual([{ name: 'raw', title: 'Сырая запись', text: '{"broken', lang: 'json', raw: null, empty: false, open: true }]);
+    expect(recordBlocks(rec({ kind: 'raw', raw: 'строка без разбора' }))).toEqual([{ name: 'raw', title: 'Сырая запись', text: 'строка без разбора', lang: 'text', raw: null, empty: false, open: true }]);
   });
 
   it('вид «как в логе» и подсветка: тело одной строкой, заголовки и контекст JSON-строкой', () => {
@@ -102,6 +102,55 @@ describe('блоки записи', () => {
     ]);
     expect(b.find((x) => x.name === 'payload')!.masked).toEqual(['card_token']);
     expect(recordBlocks(rec({ kind: 'send', http, sections: { headers: null, body: '{"a":1}', payload: null, context: null } })).find((x) => x.name === 'body')).not.toHaveProperty('masked');
+  });
+});
+
+describe('сырая запись', () => {
+  const line = JSON.stringify({ time: '2026-01-01T00:00:00Z', level: 'info', msg: 'incoming request', request: { method: 'POST', path: '/v1/cards/lookup', body: JSON.stringify({ card_tokens: ['***', '***'] }) } });
+  const raw = (r: string, kind: ViewRecord['kind'] = 'log') => recordBlocks(rec({ kind, raw: r })).find((b) => b.name === 'raw')!;
+
+  it('JSON-строка лога с отступами, «Как в логе» — строка как записана, длинные числа не округляются', () => {
+    const b = raw(line);
+    expect(b).toMatchObject({ lang: 'json', raw: line, empty: false });
+    expect(b.text.split('\n')[0]).toBe('{');
+    expect(b.text).toContain('\n  "level": "info",');
+    expect(b.text).toContain('\n    "path": "/v1/cards/lookup",');
+    expect(raw('{"id":12345678901234567890}').text).toBe('{\n  "id": 12345678901234567890\n}');
+  });
+
+  it('тело строкой внутри записи — вложенным блоком, как у тела; маска остаётся как прислал сервер', () => {
+    const b = raw(line);
+    expect(b.nested!.items.map((n) => [n.path, n.lang])).toEqual([['request.body', 'json']]);
+    expect(b.nested!.items[0]!.text).toBe('{\n  "card_tokens": [\n    "***",\n    "***"\n  ]\n}');
+    const xml = raw(JSON.stringify({ msg: 'soap', body: '<a><b>1</b></a>' }));
+    expect(xml.nested!.items.map((n) => [n.path, n.lang])).toEqual([['body', 'xml']]);
+    // Отформатированный вид не меняет значений: маска и её звёздочки на месте.
+    const masked = raw('{"pan":"411111******1111","phone":"+44*******0001"}');
+    expect(masked.text).toContain('"pan": "411111******1111"');
+    expect(masked.text).toContain('"phone": "+44*******0001"');
+    expect(masked).not.toHaveProperty('nested');
+    expect(masked).not.toHaveProperty('masked');
+  });
+
+  it('текст, XML и запись без разбора остаются как записаны, без второго вида', () => {
+    for (const r of ['2026-01-01 INFO started', '<a><b>1</b></a>', '[GIN] 200 | POST /x', '{не json', '']) {
+      expect(raw(r, 'text'), r).toMatchObject({ text: r, raw: null });
+      expect(raw(r, 'text'), r).not.toHaveProperty('nested');
+      expect(formatRecord(r), r).toBeNull();
+    }
+  });
+
+  it('обрезанная JSON-строка: отступы по скобкам и пометка, «Как в логе» — как записана; вложенных нет', () => {
+    const cut = '{"time":"x","msg":"incoming","request":{"body":"{\\"a\\":1}","path":"/v1/ca';
+    const b = raw(cut, 'raw');
+    expect(b).toMatchObject({ lang: 'json', rough: true, raw: cut, open: true });
+    expect(b.text.split('\n').length).toBeGreaterThan(3);
+    expect(b).not.toHaveProperty('nested');
+  });
+
+  it('уже с отступами: второго вида нет', () => {
+    const pretty = '{\n  "a": 1\n}';
+    expect(raw(pretty)).toMatchObject({ text: pretty, raw: null, lang: 'json' });
   });
 });
 

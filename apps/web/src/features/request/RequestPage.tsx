@@ -975,7 +975,10 @@ function RecordsList({ data, timeZone, target }: { data: RequestDetail; timeZone
     if (!targetId) return;
     setExpanded((prev) => (prev.has(targetId) ? prev : new Set(prev).add(targetId)));
     const frame = requestAnimationFrame(() => {
-      document.getElementById(`record-${targetId}`)?.scrollIntoView({ block: 'start' });
+      const row = document.getElementById(`record-${targetId}`);
+      row?.scrollIntoView({ block: 'start' });
+      // Совпадение ниже края окна, например в сырой записи с отступами: оно прокручивается в окно, начало записи остаётся как можно выше.
+      row?.querySelector('mark.search-hit')?.scrollIntoView({ block: 'nearest' });
       flash(targetId);
     });
     return () => cancelAnimationFrame(frame);

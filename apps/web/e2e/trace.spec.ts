@@ -188,6 +188,56 @@ test.describe('трасса: схема и подробности', () => {
     expect(await pre.textContent()).toBe(pretty);
   });
 
+  test('окно тела по содержимому: короткое тело — небольшое окно по центру; сырые записи с отступами, тело в них — частью, «Как в логе» — строка как записана', async ({ page }) => {
+    await openSwitch(page);
+    await node(page, 'exchange').first().click();
+    const box = await openData(page, 'Запрос');
+    const screen = page.viewportSize()!;
+    const small = (await box.boundingBox())!;
+    expect(small.width).toBe(640);
+    expect(small.height).toBeLessThan(400);
+    expect(Math.abs(small.x + small.width / 2 - screen.width / 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(small.y + small.height / 2 - screen.height / 2)).toBeLessThanOrEqual(1);
+
+    // Сырые записи: JSON с отступами, складки и вид «Как в логе», как у тела. Строк больше — окно выше, но в экране.
+    await viewerTab(page, 'Сырые записи').click();
+    const code = viewerCode(page);
+    await expect(code).toHaveAttribute('data-block', 'raw');
+    await expect(code).toHaveAttribute('data-mode', 'pretty');
+    const pre = code.locator('pre');
+    await expect(pre).toContainText('"msg": "http request sending"');
+    expect((await pre.textContent())!).toMatch(/^\{\n {2}"time": "/);
+    await expect(code.locator('button[data-fold]').first()).toBeAttached();
+    // Размер меняется плавно: итог — в стиле окна сразу, рамка догоняет его за доли секунды.
+    const target = () => box.evaluate((el) => ({ y: parseFloat(el.style.top), height: parseFloat(el.style.height) }));
+    const tall = await target();
+    expect(tall.height).toBeGreaterThan(small.height);
+    expect(tall.y).toBeGreaterThanOrEqual(0);
+    expect(tall.y + tall.height).toBeLessThanOrEqual(screen.height);
+    await expect.poll(async () => (await box.boundingBox())!.height).toBe(tall.height);
+
+    // Тело строкой внутри записи — отдельной частью, с отступами.
+    const parts = box.getByTestId('viewer-parts');
+    await parts.getByRole('button', { name: 'upstream.body · JSON' }).first().click();
+    await expect(code).toHaveAttribute('data-block', 'nested');
+    await expect(pre).toContainText('"params": {');
+
+    // «Как в логе» — строка записи как есть; окно ниже, шапка остаётся на месте.
+    await parts.getByRole('button').first().click();
+    await expect(code).toHaveAttribute('data-block', 'raw');
+    const title = box.getByTestId('viewer-title');
+    await expect.poll(target).toEqual(tall);
+    const titleY = (await title.boundingBox())!.y;
+    await box.getByRole('group', { name: 'Вид' }).getByRole('button', { name: 'Как в логе' }).click();
+    await expect(code).toHaveAttribute('data-mode', 'raw');
+    const line = (await pre.textContent())!;
+    expect(line).not.toContain('\n');
+    expect((JSON.parse(line) as { msg: string }).msg).toBe('http request sending');
+    await expect.poll(async () => (await target()).height).toBeLessThan(tall.height);
+    expect((await target()).y).toBe(tall.y);
+    expect((await title.boundingBox())!.y).toBe(titleY);
+  });
+
   test('схема: стрелки и Home переключают узлы, сводка логов приложения показывает логи', async ({ page }) => {
     await openSwitch(page);
     const entry = node(page, 'entry');
@@ -538,11 +588,12 @@ test.describe('подсветка найденного значения', () => 
     const headers = send.locator('[data-block=headers]');
     await expect(headers.locator('button[aria-expanded]')).toHaveAttribute('aria-expanded', 'true');
     await expect(marks(headers).first()).toHaveText('text/xml');
-    // Сырая запись совпадением не раскрывается, счётчик виден сразу.
+    // Сырая запись совпадением не раскрывается, счётчик виден сразу. Она JSON с отступами: у её областей свои кнопки свёртки.
     const raw = send.locator('[data-block=raw]');
-    await expect(raw.locator('button[aria-expanded]')).toHaveAttribute('aria-expanded', 'false');
+    const rawToggle = raw.locator('button[aria-expanded][aria-controls]');
+    await expect(rawToggle).toHaveAttribute('aria-expanded', 'false');
     await expect(raw.getByTestId('hit-count')).toBeVisible();
-    await raw.locator('button[aria-expanded]').click();
+    await rawToggle.click();
     await expect(marks(raw).first()).toBeVisible();
     await body.getByRole('button', { name: 'Как в логе' }).click();
     await expect(body).toHaveAttribute('data-mode', 'raw');
