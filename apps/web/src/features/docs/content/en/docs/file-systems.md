@@ -1,6 +1,6 @@
 # Systems
 
-A system is what the project works with: the project itself, a payment gateway, a database. Each system is one record in the `systems` list, and its methods and rules are inside it.
+A system is what the project works with: the project itself, a payment gateway, a database. Each system is one record in the `systems` list, and its methods and rules are inside that record.
 
 ## Example
 
@@ -45,9 +45,9 @@ systems:
 
 ## Key
 
-You choose the key once and forever. The record is found by it.
+You choose the key once and for all: the record is found by it.
 
-If you change `key` in the text, that is a new system, and the old one stays. If the system has hosts, the check refuses: `хост уже у системы «Payment gateway»` (the host already belongs to this system).
+If you change `key` in the text, you get a new system, and the old one stays. If the system has hosts, the check refuses: `хост уже у системы «Payment gateway»` (the host already belongs to this system).
 
 Change `name` as often as you like.
 
@@ -71,11 +71,11 @@ You do not have to create it: Threadline adds it itself with the project name. W
 
 `kind: external`, or the field is left out. This is everything the project calls itself: gateways, banks, partners.
 
-It is easy to tell them apart. If a Swagger document describes what others call on your side, that is the project's system. What you call is an external system.
+If a Swagger document describes what others call on your side, that is the project's system. What you call yourself is an external system.
 
 ### Unknown
 
-This is not written in the file. Threadline shows this way everything it did not recognize: the step is labeled with a host and path, and the line goes into the catalog's “Unknown” section.
+You do not write this kind in the file. This is how Threadline shows everything it did not recognize: the step is labeled with a host and path, and the line goes into the catalog's “Unknown” section.
 
 ## Three types: type
 

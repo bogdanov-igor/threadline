@@ -1,6 +1,6 @@
 # Where to start
 
-The project file is one text that describes the whole project. The format is YAML or JSON, with the same structure.
+The project file is one text that describes the whole project, in YAML or JSON. Both formats have the same structure.
 
 ## Why you need it
 
@@ -19,13 +19,13 @@ An edit takes effect at once, on old logs too. You do not need to read the logs 
 
 ## Where it lives
 
-Open a project. In the side menu, find the “Settings” group and the “Project file” item. The address looks like `/acme/settings/file`. The catalog page has the same button.
+Open a project. In the side menu, find the “Settings” group and the “Project file” item. The page address looks like `/acme/settings/file`. The catalog page has a button with the same name.
 
 The file does not exist on disk. The page builds the text from the database each time you open it. That is why comments in the file are not kept.
 
 You can change the same data with forms in the “Settings” and “Catalog” sections. An edit in a form shows in the file at once, and an edit in the file shows in the forms at once.
 
-The file only describes a project that already exists. You cannot create a project with a file: an Administrator adds a new project on the “Projects” page.
+The file only describes a project that already exists and cannot create a new one. An Administrator adds a new project on the “Projects” page.
 
 ## Who can do what
 
@@ -39,7 +39,7 @@ The file only describes a project that already exists. You cannot create a proje
 
 The catalog is the `idTypes`, `systems` and `general` sections.
 
-A file that changes a section your role cannot change is not applied at all. The error names that section. A section that matches the database does not count as an edit: a Developer can leave `settings` and `masking` in the text as they are and change only the methods.
+If a file changes a section your role cannot change, it is not applied at all, and the error names that section. A section that matches the database does not count as an edit: a Developer can leave `settings` and `masking` in the text as they are and change only the methods.
 
 If the profile menu says “Sign-in is off”, everyone has Administrator rights.
 
@@ -102,7 +102,7 @@ What came from where:
 
 Only two lines are required: `version: 1` and `project`. A file with just these two lines is valid and changes nothing.
 
-The other sections are optional. If a section is missing, what it describes does not change.
+The other sections are optional. A missing section changes nothing.
 
 ![File sections on the left and the places on screen where you see them on the right](diagram:file-sections)
 
