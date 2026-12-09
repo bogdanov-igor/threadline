@@ -13,13 +13,13 @@ Threadline can reach Loki through Grafana or directly. Search, pages, counting a
 | Several tenants | as the source is set up in Grafana | the `tenant` field, the `X-Scope-OrgID` header |
 | “Open in Grafana” link | yes | no |
 
-Through Grafana is handy when Loki is reachable only through it. Directly is for when there is no Grafana or Threadline does not need it.
+Going through Grafana is handy when Loki is reachable only through it. Go directly when there is no Grafana or Threadline does not need it.
 
 ## Loki through Grafana
 
 ### Step 1. Get a token
 
-You need a Grafana API key or a service account token with the Viewer role. This is enough to read logs.
+You need a Grafana API key or a service account token with the Viewer role: that is enough to read logs.
 
 The token goes only to the Threadline server. It is not passed to the browser and is not written to the log.
 
@@ -117,7 +117,7 @@ kubectl rollout status deployment/threadline
 
 ## Certificate and proxy
 
-This is common to both ways.
+This applies to both ways.
 
 If the Grafana or Loki certificate is issued by an internal certificate authority, mount the root certificate as a file and put its path in `THREADLINE_CA_FILE`. You cannot turn off certificate checking.
 
@@ -171,11 +171,11 @@ The others are only in the settings file, in the log storage description:
 | `exploreLink` | `true` | Grafana only: `false` removes the “Open in Grafana” link |
 | `formScope` | | which label values can be chosen on the project page |
 
-To change a field in the file, mount your own file over `/app/config/threadline.yaml`. How to do this is described on the “Sign-in through OIDC” page, step 5.
+To change a field in the file, mount your own file over `/app/config/threadline.yaml`. The “Sign-in through OIDC” page, step 5, shows how.
 
 ## Which logs belong to an environment
 
-An environment states which logs belong to it. Logs are selected by labels in the `selector` field. For the Demo Pay demo project, environments are already described in the settings file, for example like this:
+An environment selects its logs by labels in the `selector` field. For the Demo Pay demo project, environments are already described in the settings file, for example like this:
 
 ```yaml
 projects:

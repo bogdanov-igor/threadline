@@ -1,8 +1,8 @@
 # Installation
 
-This page is for the person who deploys Threadline in Kubernetes. Read it from top to bottom. At the end you will have one Threadline pod behind an Ingress and a separate database.
+Installation in Kubernetes goes step by step; follow the steps from top to bottom. At the end you will have one Threadline pod behind an Ingress and a separate database.
 
-Addresses like `*.corp.example` and names like `threadline-secrets` are examples here. Use your own.
+Addresses like `*.corp.example` and names like `threadline-secrets` are examples: use your own.
 
 ## What you need in advance
 
@@ -293,7 +293,7 @@ Apply the file. The pod restarts, and in the log you will see the line `нача
 
 Add `--dry-run` to the command, and it only shows what will change, without writing. Without it you will see `Импорт применён · проект pay`. A running server picks up the data within 30 seconds, so there is no need to restart it.
 
-If the catalog file changes in a new image, the image's initial set is applied again. Then the load has to be repeated.
+If the catalog file changes in a new image, the image's initial set is applied again, and you have to load your file once more.
 
 You can also upload the file in the service itself, on the “Project file” page. A button in the catalog leads to it.
 
@@ -301,7 +301,7 @@ How to check: open the project catalog, the systems section. The real addresses 
 
 ## Telegram
 
-Telegram is optional. The service works fully without it. Telegram is off by default.
+Telegram is optional and off by default: the service works fully without it.
 
 To turn it on, open access to `api.telegram.org`, directly or through `HTTPS_PROXY`, and set both variables in the Secret: `THREADLINE_TELEGRAM_BOT_TOKEN` and `THREADLINE_TELEGRAM_CHAT_ID`. The bot writes to the chat when a new undescribed error first appears and when someone sends the “Report a problem” form.
 

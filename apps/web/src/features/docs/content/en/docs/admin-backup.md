@@ -14,7 +14,7 @@ What the backup does not have: logs, tokens and the Grafana address. They are in
 
 ## What short links store
 
-A link has no log records and no search results. It also has no author and no information about who opened it. A link stores conditions, and the search runs again when it is opened. This is why search values are in the database. There is no encryption.
+A link has no log records or search results, and no author or information about who opened it. It stores conditions, and the search runs again when the link is opened, so the search values are in the database. There is no encryption.
 
 | What | How it is stored in the `share_link` table |
 |---|---|
@@ -172,9 +172,9 @@ A restore does not delete tables that were not in the backup. They cause no prob
 
 ## What else is important
 
-- **Make a backup before an update.** Migrations only go forward.
-- **Losing the database volume means losing data.** A new database needs the migration Job again. After it the server fills in the projects from the settings file again, and the ones created on the pages are lost.
-- **A readable copy of the catalog does not replace a real backup.** It has no “Unknown” section and no marks of manual edits. To look through the catalog yourself, use this command. It writes the file `pay.yaml` to the current folder:
+- Make a backup before an update: migrations only go forward.
+- Losing the database volume means losing data. A new database needs the migration Job again. After it the server fills in the projects from the settings file again, and the ones created on the pages are lost.
+- A readable copy of the catalog does not replace a real backup: it has no “Unknown” section and no marks of manual edits. To look through the catalog yourself, run this command. It writes the file `pay.yaml` to the current folder:
 
   ```bash
   docker run --rm --user "$(id -u)" -v "$PWD":/export -e THREADLINE_DATABASE_URL -e THREADLINE_GRAFANA_URL=https://grafana.corp.example registry.corp.example/threadline:1.0.0 \
