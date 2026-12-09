@@ -167,7 +167,8 @@ function FoldRow({ row, trace, tabIndex, onExpand }: { row: Extract<TimelineRow,
       data-fold={row.key}
       data-count={row.steps.length}
       onClick={onExpand}
-      className={cn(COLS, 'cursor-pointer outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset')}
+      // relative: подпись для чтения с экрана стоит абсолютно и без него вылезала бы из прокрутки шкалы, удлиняя страницу.
+      className={cn(COLS, 'relative cursor-pointer outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset')}
     >
       <div className="flex h-8 min-w-0 items-center gap-1.5 pr-2" style={{ paddingLeft: 12 + row.depth * 14 }}>
         <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
