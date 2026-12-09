@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { closeMenu, expectHeaderFits, goToService, header, helpButton, languageItem, openHelpMenu, openProjectMenu, openUserMenu, paths, pickTheme, projectButton, serviceLink, themeItem, userButton, userMenu } from './helpers.ts';
+import { closeMenu, expectHeaderFits, goToService, header, helpButton, languageItem, openHelpMenu, openProjectMenu, openUserMenu, paths, pickTheme, reportSends, projectButton, serviceLink, themeItem, userButton, userMenu } from './helpers.ts';
 
 const main = (page: Page) => page.getByRole('main');
 const envSelect = (page: Page) => main(page).getByRole('combobox', { name: /^Среда:/ });
@@ -622,6 +622,7 @@ test.describe('меню проекта', () => {
 
 test.describe('меню «Справка» и «Настройки сервиса»', () => {
   test('пять пунктов на текущем языке, версия у «О Threadline», клавиатура, титров нет', async ({ page }) => {
+    await reportSends(page);
     await page.goto('/pay/demo');
     await expect(helpButton(page)).toBeEnabled();
     await helpButton(page).focus();

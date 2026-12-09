@@ -2,7 +2,6 @@
 // Страницы результатов, запроса и операции те же: источник данных и режим приходят из контекста.
 // Адрес внутри ссылки: /s/<id>/requests/<cid> и /s/<id>/operations/<type>/<value>. Что им открыть, решает сохранённый поиск ссылки, а не адрес.
 import { timeZoneOffsetLabel, type EnvironmentInfo, type ProjectInfo, type ShareInfo, type ShareRun } from '@threadline/core';
-import type { RequestStatus } from '@threadline/core/search';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, FileQuestion, Link2Off, LogIn, RotateCcw, ServerCrash, Unlink, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
@@ -497,5 +496,5 @@ export default function SharePage() {
       </Frame>
     );
   }
-  return <Frame info={null}>{info.isError ? <StateScreen error={info.error} onRetry={() => void info.refetch()} retrying={info.isFetching} /> : <PageSkeleton />}</Frame>;
+  return <Frame info={null}>{info.isError ? <StateScreen error={info.error} onRetry={() => void info.refetch()} retrying={info.isFetching} /> : <PageSkeleton data />}</Frame>;
 }

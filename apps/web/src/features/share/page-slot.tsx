@@ -8,7 +8,7 @@ const SharePage = lazy(() => Promise.all([loadBundle('share'), loadBundle('opera
 
 export function SharePageSlot() {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton data />}>
       <SharePage />
     </Suspense>
   );

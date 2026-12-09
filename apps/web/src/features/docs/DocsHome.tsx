@@ -4,7 +4,7 @@ import { ArrowRight, ChevronRight, FileText, Hash, Search, X } from 'lucide-reac
 import { useDeferredValue, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import { Page } from '@/components/shell/Page.tsx';
+import { CONTENT_COLUMN, Page } from '@/components/shell/Page.tsx';
 import { cn } from '@/lib/utils.ts';
 import { featuredOf, menuOf, searchDocs, type SearchHit } from './content.ts';
 import { Marked } from './DocsNav.tsx';
@@ -194,7 +194,7 @@ export function DocsHome({ language }: { language: string }) {
   const { t } = useTranslation();
   return (
     <Page data-docs-shell data-docs-home className="py-0 lg:py-0" data-testid="docs-page">
-      <div data-docs-home-body className="mx-auto w-full max-w-[1180px] pt-8 pb-20 lg:pt-10">
+      <div data-docs-home-body className={cn(CONTENT_COLUMN, 'pt-8 pb-20 lg:pt-10')}>
         {/* Без overflow-hidden: список поиска выходит за край подложки поверх карточек. Узор обрезан своим скруглением. */}
         <section className="relative rounded-[20px] border border-border bg-sub px-6 py-12 md:px-12 md:py-14" data-testid="docs-home-hero">
           <div aria-hidden className="docs-hero-dots pointer-events-none absolute inset-0 rounded-[inherit]" />

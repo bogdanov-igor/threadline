@@ -1,7 +1,7 @@
 // Страницы документации и обучения грузятся лениво: библиотека показа и текст не входят в главный чанк.
 import { lazy, Suspense } from 'react';
 import { useParams } from 'react-router';
-import { Page } from '@/components/shell/Page.tsx';
+import { CONTENT_COLUMN, Page } from '@/components/shell/Page.tsx';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
 import { loadBundle } from '@/i18n/bundles.ts';
 import { useDelayed } from '@/lib/use-delayed.ts';
@@ -10,8 +10,11 @@ import type { Tree } from './menu.ts';
 
 const DocsPage = lazy(() => loadBundle('docs').then(() => import('./DocsPage.tsx')));
 
-/** Сетка страницы: меню, текст, «На странице». Третья колонка есть и у страницы без списка, поэтому текст стоит на одном месте. */
-export const DOCS_GRID = 'mx-auto w-full max-w-[1600px] lg:grid lg:grid-cols-[256px_minmax(0,1fr)] xl:grid-cols-[272px_minmax(0,1fr)_240px]';
+/**
+ * Сетка страницы: меню, текст, «На странице». Третья колонка есть и у страницы без списка, поэтому текст стоит на одном месте.
+ * Сетка в колонке страниц с содержанием (CONTENT_COLUMN): края меню и списка совпадают с краями остальных страниц.
+ */
+export const DOCS_GRID = cn(CONTENT_COLUMN, 'lg:grid lg:grid-cols-[256px_minmax(0,1fr)] xl:grid-cols-[256px_minmax(0,1fr)_224px]');
 /** Меню закреплено под шапкой на всю высоту окна; прокручивается само, только когда выше окна. На 1 меньше окна: дробная высота текста в конце страницы не поджимает колонку вверх. */
 export const DOCS_SIDEBAR = 'max-lg:hidden lg:sticky lg:top-14 lg:h-[calc(100dvh-57px)] lg:self-start lg:border-r lg:border-border';
 export const DOCS_MAIN = 'min-w-0 pb-24 lg:px-10 xl:px-12';
@@ -24,7 +27,7 @@ function DocsSkeleton({ home }: { home: boolean }) {
     return (
       <Page aria-busy="true" data-docs-shell className="py-0 lg:py-0" data-testid="page-skeleton">
         {shown && (
-          <div className="mx-auto w-full max-w-[1180px] pt-8 lg:pt-10">
+          <div className={cn(CONTENT_COLUMN, 'pt-8 lg:pt-10')}>
             <Skeleton className="h-[264px] w-full rounded-[20px]" />
             <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-6">
               {[3, 3, 2, 2, 2].map((span, i) => (

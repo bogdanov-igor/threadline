@@ -408,7 +408,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   registerSearchRoutes(app, { config, metrics, profiles, backends, jobs, now, fail, failBackend, resolveEnv, lookupEnv, clientSignal, catalog: catalogHook, masking: (p) => catalog.masking(p), ownSecrets: ownValues, scrubOwn });
   registerOperationRoutes(app, { config, metrics, profiles, backends, jobs, now, fail, resolveEnv, catalog: opts.operationCatalog ?? catalog, catalogHook });
   registerDigestRoutes(app, { config, profiles, backends, digests, now, fail, resolveEnv, catalog, masking: (p) => catalog.masking(p) });
-  registerSettingsRoutes(app, settingsService);
+  registerSettingsRoutes(app, settingsService, { reportSend: (opts.telegram ?? null) !== null });
   registerShareRoutes(app, {
     config,
     profiles,

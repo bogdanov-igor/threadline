@@ -6,7 +6,7 @@ import { ArrowLeft, ChartColumn, Download, Loader2, PauseCircle, RotateCcw, Serv
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
-import { Page } from '@/components/shell/Page.tsx';
+import { ContentPage } from '@/components/shell/Page.tsx';
 import { PageSkeleton } from '@/components/states/PageSkeleton.tsx';
 import { StateMessage } from '@/components/states/StateMessage.tsx';
 import { Button } from '@/components/ui/button.tsx';
@@ -72,20 +72,20 @@ function DigestPage({ selection }: { selection: Selection }) {
   );
   if (selection.envs) {
     return (
-      <Page>
+      <ContentPage>
         <StateMessage art="stands" title={t('digest.multi.title')} text={t('digest.multi.text')}>
           {toSearch}
         </StateMessage>
-      </Page>
+      </ContentPage>
     );
   }
   if (env.kind === 'pr-stands') {
     return (
-      <Page>
+      <ContentPage>
         <StateMessage art="stands" title={t('digest.stands.title')} text={t('digest.stands.text')}>
           {toSearch}
         </StateMessage>
-      </Page>
+      </ContentPage>
     );
   }
   const setPeriod = (p: DigestPeriod) =>
@@ -99,9 +99,9 @@ function DigestPage({ selection }: { selection: Selection }) {
       { replace: true },
     );
   return (
-    <Page className="flex flex-col gap-5 pt-4 lg:pt-5" data-testid="digest-page">
+    <ContentPage className="flex flex-col gap-5 pt-4 lg:pt-5" data-testid="digest-page">
       <DigestBody key={period} selection={selection} period={period} onPeriod={setPeriod} />
-    </Page>
+    </ContentPage>
   );
 }
 

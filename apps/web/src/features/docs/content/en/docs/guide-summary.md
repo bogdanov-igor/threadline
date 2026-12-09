@@ -4,7 +4,7 @@ The summary answers “which method of which system failed and how often”. It 
 
 ## How to open it
 
-- On the environment page, before the first search, under the explanation: the “Summary: which system methods fail and how often” link. Every role has it.
+- On the environment page, before the first search, under the explanation: the “Open the summary” button. Every role has it.
 - In the project menu, the “Summary” item under “Search”. Roles from Support up have it.
 
 Pick the period at the top: 24 hours, 7 days (the default) or 30 days. A summary is counted for one environment without stands.

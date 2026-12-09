@@ -53,9 +53,11 @@ describe('стартовая страница', () => {
     expect(html).toContain('07700 900001');
     expect(html).toContain('24 ч');
     expect(html).toContain('6 ч');
-    // Что можно искать — на месте, лёгким списком.
+    // Что можно искать — карточки видов значений, ниже правила строки поиска, срок хранения и пояс проекта.
     expect(html).toContain('data-testid="search-examples"');
     expect(html).toContain('correlation_id');
+    expect(html).toContain('Записи хранятся 30 дней');
+    expect(html).toContain('Время по поясу проекта: UTC, UTC+00:00');
   });
 
   it('без примеров блока нет, остальная страница на месте', () => {
@@ -100,12 +102,16 @@ describe('стартовая страница', () => {
     expect(render({ project: project([demo]), env: demo, stand: undefined })).toContain('Клиент');
   });
 
-  it('нечётное число примеров: последняя карточка на две колонки, пока колонок две', () => {
+  it('нечётное число примеров: последняя карточка на две колонки, пока колонок две; пять — три и две шире, затем все в ряд', () => {
     const five = Array.from({ length: 5 }, (_, i) => ({ label: `Пример ${i}`, values: [`value-${i}-long`] }));
     const demo = env('demo', five);
-    const items = render({ project: project([demo]), env: demo, stand: undefined }).match(/<li class="[^"]*"/g)!;
+    // Только карточки примеров: ниже на странице свой список правил поиска.
+    const cards = (html: string) => html.slice(0, html.indexOf('data-testid="search-examples"')).match(/<li class="[^"]*"/g)!;
+    const items = cards(render({ project: project([demo]), env: demo, stand: undefined }));
+    expect(items).toHaveLength(5);
     expect(items.filter((li) => li.includes('sm:max-md:col-span-2'))).toHaveLength(1);
     expect(items.at(-1)).toContain('sm:max-md:col-span-2');
+    expect(items.map((li) => /md:col-span-(\d)/.exec(li.replace('sm:max-md:col-span-2', ''))?.[1])).toEqual(['2', '2', '2', '3', '3']);
     const four = env('demo', five.slice(0, 4));
     expect(render({ project: project([four]), env: four, stand: undefined })).not.toContain('col-span-2');
   });

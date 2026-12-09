@@ -83,7 +83,9 @@ Threadline attaches a short link to this page itself, if there is one. Log conte
 
 > Do not paste card numbers, phones or client names into the description.
 
-If the screen says “Sending messages is not configured here.” or “The message could not be sent.”, the text stays in the form. Copy it and pass it to support yourself. The support contact is visible on the “No access” screen and to the Business role next to an undescribed error.
+If the screen says “The message could not be sent.”, the text stays in the form. Copy it and pass it to support yourself. The support contact is visible on the “No access” screen and to the Business role next to an undescribed error.
+
+Where sending messages is not set up, the item leads to support another way. “Contact support” opens the contact link from the service settings. If only the contact text is set, the form shows it. In local mode and in the desktop app the item is called “Report a problem on GitHub”: the form opens a new issue in your browser with the description, version and page. Everyone can see an issue on GitHub, so it must not contain personal data. If nothing is set up, there is no such item.
 
 ## What to read next
 

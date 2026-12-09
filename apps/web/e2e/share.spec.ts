@@ -2,7 +2,7 @@
 // Значения синтетические, живая Grafana не участвует: хранилище — имитация, сервис входа ложный.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { MOCK_FLOW, MOCK_PERSONAL } from '../../server/src/backends/mock/dataset-pay.ts';
-import { closeViewer, openUserMenu, serviceLink, shareVia, userMenu, viewer, viewerCode } from './helpers.ts';
+import { closeViewer, openUserMenu, reportSends, serviceLink, shareVia, userMenu, viewer, viewerCode } from './helpers.ts';
 
 const ROW_HIT = { position: { x: 8, y: 8 } };
 const SHORT = /\/s\/[A-Za-z0-9_-]{22}$/;
@@ -464,6 +464,7 @@ test.describe('меню «Поделиться»', () => {
   for (const user of ['business', 'support', 'admin']) {
     test(`роль ${user}: то же меню «Поделиться», в «Справке» пять пунктов, форма открывается`, async ({ page, context }) => {
       await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await reportSends(page);
       await signIn(page, '/pay/demo', user);
       await search(page, MOCK_PERSONAL.cid);
       await page.getByTestId('search-results').getByRole('button', { name: 'Поделиться' }).click();

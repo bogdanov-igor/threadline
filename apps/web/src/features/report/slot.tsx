@@ -7,6 +7,8 @@ export interface ReportDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Куда вернуть фокус после закрытия. */
   returnFocus?: RefObject<HTMLElement | null>;
+  /** send — сообщение уходит с сервера; github — форма открывает новую задачу на GitHub; contact-text — вместо поля контакт поддержки. По умолчанию send. */
+  mode?: 'send' | 'github' | 'contact-text';
 }
 
 // Сбой загрузки: формы нет, страница на месте.

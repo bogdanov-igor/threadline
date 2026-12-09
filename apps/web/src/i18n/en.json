@@ -212,7 +212,8 @@
     "start": {
       "title": "Find a request by any value from a support ticket",
       "text": "Paste a user_id, card number, phone or correlation_id into the search bar: Threadline finds the log records, stitches them into requests and shows each one step by step.",
-      "summary": "Summary: which system methods fail and how often",
+      "summary": "Open the summary",
+      "summaryHint": "Which system methods fail and how often",
       "examples": "Try an example",
       "examplesHint": "A click fills in the search bar and runs the search",
       "local": {
@@ -224,8 +225,12 @@
     },
     "examples": {
       "title": "What you can search for",
-      "note_one": "Enter or a comma adds a value, up to 5 values. Records are kept for {{count}} day. Times are in the project time zone: {{zone}}.",
-      "note_other": "Enter or a comma adds a value, up to 5 values. Records are kept for {{count}} days. Times are in the project time zone: {{zone}}.",
+      "facts": {
+        "values": "Enter or a comma adds a value, up to 5 values",
+        "retention_one": "Records are kept for {{count}} day",
+        "retention_other": "Records are kept for {{count}} days",
+        "zone": "Times are in the project time zone: {{zone}}"
+      },
       "text": "Any value that gets into the logs. If there are several values, a record must contain all of them.",
       "userId": {
         "name": "user_id",

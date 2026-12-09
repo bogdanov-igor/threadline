@@ -20,10 +20,10 @@ export function RequestRoute() {
   useEffect(() => {
     if (schemeEver) preloadFlow();
   }, [schemeEver]);
-  if (!data) return <PageSkeleton />;
+  if (!data) return <PageSkeleton data />;
   if (!selection) return <UnknownEnvironment />;
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<PageSkeleton data />}>
       <RequestPage key={`${selection.project.id}/${selection.env.id}/${selection.stand ?? ''}`} selection={selection} />
     </Suspense>
   );

@@ -1,6 +1,6 @@
 // Меню проекта и меню «Справка» по доскам T-project и T-help. Открытие запросов не отправляет: все данные уже есть в шапке.
 import type { ProjectInfo, ProjectsResponse } from '@threadline/core';
-import { BookOpen, GraduationCap, Info, Keyboard, MessageSquareWarning } from 'lucide-react';
+import { BookOpen, ExternalLink, GraduationCap, Info, Keyboard, MessageSquareWarning } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -10,6 +10,7 @@ import type { ProjectPage } from '@/components/shell/Header.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, MENU_ROW_LABEL } from '@/components/ui/dropdown-menu.tsx';
 import { Kbd } from '@/components/ui/kbd.tsx';
 import { useAccess } from '@/features/auth/access.tsx';
+import { useReportRoute } from '@/features/report/route.ts';
 import { ReportSlot } from '@/features/report/slot.tsx';
 import { useLeaveSearch } from '@/features/search/useLeaveSearch.ts';
 import { useBuildInfo } from '@/lib/build-line.tsx';
@@ -138,6 +139,8 @@ export function HelpMenu({ current }: { current: boolean }) {
   const [report, setReport] = useState(false);
   const [everOpened, setEverOpened] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  // Подпись говорит, куда ведёт пункт: в форму, к контакту поддержки или на GitHub. Пункта нет, если вести некуда.
+  const route = useReportRoute();
   // Форма и окно клавиш открываются, когда меню уже закрылось и отдало фокус: иначе два окна Radix спорят о фокусе и блокировке страницы.
   const opening = useRef<'report' | 'keys' | null>(null);
   return (
@@ -148,7 +151,7 @@ export function HelpMenu({ current }: { current: boolean }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          className="w-[252px]"
+          className="w-[280px]"
           data-testid="help-menu-content"
           onCloseAutoFocus={(e) => {
             const next = opening.current;
@@ -186,19 +189,32 @@ export function HelpMenu({ current }: { current: boolean }) {
             {t('shell.help.keys')}
             <Kbd className="ml-auto">?</Kbd>
           </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            data-testid="header-report"
-            onSelect={() => {
-              opening.current = 'report';
-            }}
-          >
-            <MessageSquareWarning aria-hidden />
-            {t('shell.help.report')}
-          </DropdownMenuItem>
+          {route && <DropdownMenuSeparator />}
+          {route?.kind === 'contact' ? (
+            <DropdownMenuItem asChild>
+              <a href={route.url} target="_blank" rel="noopener noreferrer" data-testid="header-report" data-route="contact">
+                <MessageSquareWarning aria-hidden />
+                {t('shell.help.reportContact')}
+                <ExternalLink className="ml-auto text-muted-foreground" aria-hidden />
+              </a>
+            </DropdownMenuItem>
+          ) : (
+            route && (
+              <DropdownMenuItem
+                data-testid="header-report"
+                data-route={route.kind}
+                onSelect={() => {
+                  opening.current = 'report';
+                }}
+              >
+                <MessageSquareWarning aria-hidden />
+                {t(route.kind === 'github' ? 'shell.help.reportGithub' : 'shell.help.report')}
+              </DropdownMenuItem>
+            )
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {everOpened && <ReportSlot open={report} onOpenChange={setReport} returnFocus={button} />}
+      {everOpened && route && route.kind !== 'contact' && <ReportSlot open={report} onOpenChange={setReport} returnFocus={button} mode={route.kind} />}
     </>
   );
 }

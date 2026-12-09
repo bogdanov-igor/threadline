@@ -1,9 +1,11 @@
 // «Сообщить о проблеме»: описание и короткая ссылка текущей страницы. Содержимого записей форма не читает и не отправляет.
 // Ссылка создаётся при отправке, а не при открытии: открытая и закрытая форма строк в базе не оставляет. Повтор только по нажатию и с той же ссылкой.
 // Текст живёт, пока открыта вкладка, в хранилище браузера не записывается: в нём могут оказаться данные клиента.
+// Без отправки с сервера (route.ts): github — та же форма открывает в браузере новую задачу на GitHub с описанием, версией и шаблоном
+// страницы, на сервер ничего не уходит; contact-text — вместо поля контакт поддержки из настроек сервиса.
 import { REPORT_MAX_TEXT, reportPage, type ReportSent, type ShareBody, type ShareCreated } from '@threadline/core';
 import { useMutation } from '@tanstack/react-query';
-import { CircleCheck, TriangleAlert, X } from 'lucide-react';
+import { CircleCheck, ExternalLink, TriangleAlert, X } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +14,8 @@ import { useCatalogState } from '@/features/catalog/queries.ts';
 import { currentShareTarget } from '@/features/share/current.ts';
 import { SupportContactSlot } from '@/features/tools/slot.tsx';
 import { apiSend, isApiError } from '@/lib/api.ts';
+import { useBuildInfo } from '@/lib/build-line.tsx';
+import { githubIssueUrl } from './route.ts';
 import type { ReportDialogProps } from './slot.tsx';
 
 type Failure = { kind: 'notConfigured' | 'failed' } | { kind: 'rateLimited'; minutes: number };
@@ -28,8 +32,12 @@ export function linkNote(target: ShareBody | null, catalog: string | undefined):
   return catalog === undefined || catalog === 'ok' ? 'will' : 'down';
 }
 
-export default function ReportDialog({ open, onOpenChange, returnFocus }: ReportDialogProps) {
+export default function ReportDialog({ open, onOpenChange, returnFocus, mode = 'send' }: ReportDialogProps) {
   const { t } = useTranslation();
+  const version = useBuildInfo().data?.version;
+  const github = mode === 'github';
+  // Задача на GitHub открыта в браузере: форма говорит, что дальше. Текст остаётся: если окно браузера не открылось, его можно скопировать.
+  const [handedOff, setHandedOff] = useState(false);
   const catalog = useCatalogState().data?.state;
   const [text, setText] = useState('');
   const [sent, setSent] = useState<{ withLink: boolean } | null>(null);
@@ -70,6 +78,7 @@ export default function ReportDialog({ open, onOpenChange, returnFocus }: Report
     if (!next) {
       setSent(null);
       setFailure(null);
+      setHandedOff(false);
     }
     onOpenChange(next);
   };
@@ -95,7 +104,7 @@ export default function ReportDialog({ open, onOpenChange, returnFocus }: Report
         >
           <header className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <DialogPrimitive.Title className="text-[16px] leading-[22px] font-semibold text-heading">{t('report.title')}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="text-[16px] leading-[22px] font-semibold text-heading">{t(github ? 'report.titleGithub' : 'report.title')}</DialogPrimitive.Title>
               <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{t('report.subtitle')}</p>
             </div>
             <DialogPrimitive.Close asChild>
@@ -104,7 +113,32 @@ export default function ReportDialog({ open, onOpenChange, returnFocus }: Report
               </Button>
             </DialogPrimitive.Close>
           </header>
-          {sent ? (
+          {mode === 'contact-text' ? (
+            <div className="flex flex-col gap-3" data-testid="report-contact">
+              <p className="text-[13.5px] leading-5 text-foreground-2">{t('report.contact.text')}</p>
+              <div className="rounded-[10px] bg-sub px-3 py-2.5 shadow-[inset_0_0_0_1px_var(--color-border)]">
+                <SupportContactSlot />
+              </div>
+              <div className="flex justify-end">
+                <DialogPrimitive.Close asChild>
+                  <Button>{t('report.sent.closeButton')}</Button>
+                </DialogPrimitive.Close>
+              </div>
+            </div>
+          ) : handedOff ? (
+            <div className="flex flex-col gap-3" data-testid="report-handed-off" role="status">
+              <p className="flex items-center gap-2 text-[14px] font-semibold text-heading">
+                <CircleCheck className="size-5 shrink-0 text-success" aria-hidden />
+                {t('report.github.done.title')}
+              </p>
+              <p className="text-[13px] leading-5 text-foreground-2">{t('report.github.done.text')}</p>
+              <div className="flex justify-end">
+                <DialogPrimitive.Close asChild>
+                  <Button>{t('report.sent.closeButton')}</Button>
+                </DialogPrimitive.Close>
+              </div>
+            </div>
+          ) : sent ? (
             <div className="flex flex-col gap-3" data-testid="report-sent" role="status">
               <p className="flex items-center gap-2 text-[14px] font-semibold text-heading">
                 <CircleCheck className="size-5 shrink-0 text-success" aria-hidden />
@@ -122,7 +156,8 @@ export default function ReportDialog({ open, onOpenChange, returnFocus }: Report
               className="flex flex-col gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (text.trim() && !send.isPending) send.mutate();
+                if (github || !text.trim() || send.isPending) return;
+                send.mutate();
               }}
             >
               <label className="flex flex-col gap-1.5 text-[13.5px] font-medium text-foreground">
@@ -145,11 +180,17 @@ export default function ReportDialog({ open, onOpenChange, returnFocus }: Report
               )}
               <p className="flex items-start gap-2 rounded-[10px] bg-warning-bg px-3 py-2 text-[13px] leading-5 text-foreground" data-testid="report-warning">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-                {t('report.warning')}
+                {t(github ? 'report.github.warning' : 'report.warning')}
               </p>
-              <p className="text-[12.5px] leading-[18px] text-muted-foreground" data-testid="report-link-note" data-link={note}>
-                {t(`report.link.${note}`)}
-              </p>
+              {github ? (
+                <p className="text-[12.5px] leading-[18px] text-muted-foreground" data-testid="report-github-note">
+                  {t('report.github.note')}
+                </p>
+              ) : (
+                <p className="text-[12.5px] leading-[18px] text-muted-foreground" data-testid="report-link-note" data-link={note}>
+                  {t(`report.link.${note}`)}
+                </p>
+              )}
               {failure && (
                 <div className="flex flex-col gap-1 rounded-[10px] bg-danger-bg px-3 py-2 text-[13px] leading-5" role="alert" data-testid="report-failure" data-kind={failure.kind}>
                   <p className="font-medium text-danger">{failure.kind === 'rateLimited' ? t('report.failure.rateLimited', { minutes: failure.minutes }) : t(`report.failure.${failure.kind}`)}</p>
@@ -159,9 +200,28 @@ export default function ReportDialog({ open, onOpenChange, returnFocus }: Report
               )}
               {/* Главная кнопка первая в разметке: с поля Tab идёт на неё, на экране она справа. */}
               <div className="mt-1 flex flex-row-reverse justify-start gap-2">
-                <Button type="submit" disabled={!text.trim() || send.isPending} aria-busy={send.isPending} data-testid="report-send">
-                  {send.isPending ? t('report.sending') : t('report.send')}
-                </Button>
+                {github && text.trim() ? (
+                  // Ссылка, а не window.open: блокировщик окон её не трогает, а куда она ведёт, видно по наведению.
+                  <Button asChild>
+                    <a href={githubIssueUrl({ text, version, path: window.location.pathname })} target="_blank" rel="noopener noreferrer" onClick={() => setHandedOff(true)} data-testid="report-send">
+                      <ExternalLink aria-hidden />
+                      {t('report.github.open')}
+                    </a>
+                  </Button>
+                ) : (
+                  <Button type="submit" disabled={!text.trim() || send.isPending} aria-busy={send.isPending} data-testid="report-send">
+                    {github ? (
+                      <>
+                        <ExternalLink aria-hidden />
+                        {t('report.github.open')}
+                      </>
+                    ) : send.isPending ? (
+                      t('report.sending')
+                    ) : (
+                      t('report.send')
+                    )}
+                  </Button>
+                )}
                 <DialogPrimitive.Close asChild>
                   <Button type="button" variant="secondary" data-testid="report-cancel">
                     {t('report.cancel')}

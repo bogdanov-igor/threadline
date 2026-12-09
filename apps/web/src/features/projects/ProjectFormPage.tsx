@@ -5,7 +5,7 @@ import { ArrowLeft, Loader2, Plus, RotateCcw, ServerCrash } from 'lucide-react';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { Page } from '@/components/shell/Page.tsx';
+import { ContentPage } from '@/components/shell/Page.tsx';
 import { PageSkeleton } from '@/components/states/PageSkeleton.tsx';
 import { StateMessage } from '@/components/states/StateMessage.tsx';
 import { Button } from '@/components/ui/button.tsx';
@@ -47,7 +47,7 @@ export function ProjectFormRoute() {
   const data = settings.data;
   if (!data.editable) {
     return (
-      <Page className="flex flex-col gap-4">
+      <ContentPage className="flex flex-col gap-4">
         <SourceNotice settings={data} />
         <Button variant="secondary" className="self-start" asChild>
           <Link to="/admin/projects">
@@ -55,7 +55,7 @@ export function ProjectFormRoute() {
             {t('projects.form.toList')}
           </Link>
         </Button>
-      </Page>
+      </ContentPage>
     );
   }
   return <ProjectFormBody data={data} />;
@@ -74,7 +74,7 @@ function ProjectFormBody({ data }: { data: ProjectSettingsResponse }) {
   const atLimit = form.environments.length >= PROJECT_LIMITS.environments;
 
   return (
-    <Page className="flex min-h-[calc(100dvh-56px)] w-full flex-col gap-4 pb-0" data-testid="project-form">
+    <ContentPage className="flex min-h-[calc(100dvh-56px)] w-full flex-col gap-4 pb-0" data-testid="project-form">
       <div className="flex min-w-0 flex-col gap-3">
         <Link to="/admin/projects" className="inline-flex items-center gap-1.5 self-start text-[12.5px] leading-[18px] text-foreground-2 hover:text-foreground">
           <ArrowLeft className="size-3.5" aria-hidden />
@@ -199,7 +199,7 @@ function ProjectFormBody({ data }: { data: ProjectSettingsResponse }) {
           </Button>
         </div>
       </form>
-    </Page>
+    </ContentPage>
   );
 }
 

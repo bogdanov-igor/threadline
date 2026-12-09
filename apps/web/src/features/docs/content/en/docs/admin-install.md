@@ -312,7 +312,7 @@ Without Telegram these events stay in the log, as records with the `warn` level:
 | `event: "unknown_error_seen"` | an undescribed error was seen for the first time |
 | `event: "report_not_delivered"` | a person sent the form, and the message went nowhere |
 
-These records contain neither the person's text nor the error text. In this case the form shows the support contact. Set it on the “Service settings” page, in the “General” section.
+These records contain neither the person's text nor the error text. Without Telegram the “Report a problem” item leads to the support contact: the “Contact link” opens right away, and if only the “Support contact” is set, the form shows it. Set the contact on the “Service settings” page, in the “General” section. If nothing is set, the menu has no such item.
 
 ## How to update
 

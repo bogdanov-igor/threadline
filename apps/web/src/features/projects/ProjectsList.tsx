@@ -4,7 +4,7 @@ import { Plus, RotateCcw, Search, ServerCrash } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { Page } from '@/components/shell/Page.tsx';
+import { ContentPage } from '@/components/shell/Page.tsx';
 import { StateMessage } from '@/components/states/StateMessage.tsx';
 import { Button } from '@/components/ui/button.tsx';
 import { Card } from '@/components/ui/card.tsx';
@@ -34,7 +34,7 @@ export function ProjectsList() {
 
   if (settings.isPending) {
     return (
-      <Page className="flex flex-col gap-3.5" aria-busy="true" data-testid="projects-skeleton">
+      <ContentPage className="flex flex-col gap-3.5" aria-busy="true" data-testid="projects-skeleton">
         {shown && (
           <>
             <div className="flex flex-col gap-1">
@@ -44,7 +44,7 @@ export function ProjectsList() {
             <Skeleton className="h-40 w-full rounded-[var(--radius-card)]" />
           </>
         )}
-      </Page>
+      </ContentPage>
     );
   }
   if (settings.isError || !settings.data) {
@@ -75,7 +75,7 @@ function ListBody({ data }: { data: ProjectSettingsResponse }) {
   const current = data.projects.some((p) => p.id === last && p.hidden === null) ? last : data.defaults.project;
 
   return (
-    <Page className="flex flex-col gap-3.5">
+    <ContentPage className="flex flex-col gap-3.5">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-title font-semibold text-heading">{t('projects.list.title')}</h1>
@@ -123,7 +123,7 @@ function ListBody({ data }: { data: ProjectSettingsResponse }) {
           </ul>
         </Card>
       )}
-    </Page>
+    </ContentPage>
   );
 }
 

@@ -64,6 +64,9 @@
   --tooltip-line: transparent;
   /* Одно поле страницы: 16px уже 1024, шире 24px. Его же берёт шапка, поэтому края совпадают. */
   --page-gutter: 16px;
+  /* Колонка страниц с содержанием (components/shell/Page.tsx): обычная и у страниц-форм. Поле страницы снаружи колонки. */
+  --page-max: 1280px;
+  --page-narrow: 880px;
 }
 
 @media (min-width: 1024px) {

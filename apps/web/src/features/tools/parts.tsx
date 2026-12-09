@@ -1,7 +1,6 @@
 // Инструменты поддержки в ленивом чанке: главный чанк от их разметки и строк не растёт.
 import type { ViewRecord } from '@threadline/core/search';
-import { safeHttpsUrl, type SupportContact as Contact } from '@threadline/core/settings';
-import { useQuery } from '@tanstack/react-query';
+import { safeHttpsUrl } from '@threadline/core/settings';
 import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,8 +10,8 @@ import { Tooltip } from '@/components/ui/tooltip.tsx';
 import { NO_VALUE, type FilterOptions, type RowFacet, type RowFilters } from '@/features/search/result-filters.ts';
 import { TermsField } from '@/features/search/TermsField.tsx';
 import type { SearchController } from '@/features/search/useSearchController.ts';
+import { useSupportContact } from '@/features/report/contact.ts';
 import { useView } from '@/features/view/context.tsx';
-import { apiGet } from '@/lib/api.ts';
 import { useCopy } from '@/lib/clipboard.ts';
 import { formatInt } from '@/lib/format.ts';
 import { cn } from '@/lib/utils.ts';
@@ -187,7 +186,7 @@ const hostOf = (url: string) => new URL(url).host;
 /** Пустого контакта нет: на его месте остаётся прежний текст. Ссылка проверяется и здесь: ответ не единственная защита. Текст идёт как текст, разметка не выполняется. */
 export function SupportContact({ className, label }: { className?: string; /** Своя подпись строкой над контактом вместо «Поддержка:»: на экране Бизнеса с именем проекта. */ label?: string }) {
   const { t } = useTranslation();
-  const { data } = useQuery({ queryKey: ['support-contact'], queryFn: ({ signal }) => apiGet<Contact>('/api/support-contact', signal), staleTime: 5 * 60_000, retry: false });
+  const { data } = useSupportContact();
   const text = data?.text || null;
   const url = data?.url && safeHttpsUrl(data.url) ? data.url : null;
   if (!text && !url) return null;
