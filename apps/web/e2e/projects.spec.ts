@@ -636,6 +636,9 @@ test.describe('форма: логотип', () => {
     await row(page, p.id).getByRole('link', { name: /Поиск/ }).click();
     const logo = header(page).locator('nav img:visible');
     await expect(logo).toHaveAttribute('src', /\/logo\/light\?v=/);
+    // Стартовая страница догружает картинку и строки; меряем, когда высота страницы больше не меняется.
+    await page.locator('[data-art="hero"] svg').waitFor();
+    await page.waitForLoadState('networkidle');
     const before = await page.getByTestId('header-actions').boundingBox();
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(logo).toHaveAttribute('src', /\/logo\/dark\?v=/);
