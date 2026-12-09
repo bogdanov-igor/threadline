@@ -2,7 +2,7 @@
 
 An operation is one client case that the logs split into several requests.
 
-Take a transfer. The client sees one action, but the logs have four:
+For example, a transfer: the client sees one action, but the logs have four:
 
 ![Four requests of one transfer: creation, sending, callback, polls. All they share is the transfer ID](diagram:guide-operation)
 
@@ -42,7 +42,7 @@ If the button behaves differently:
 1. **Outcome.** How the case ended.
 2. **What happened.** One or two sentences: how the operation ended, which request holds the reason and what to do. The link in the text opens that request. Threadline takes the earliest request with an error: later ones often only repeat it.
 3. **“Operation progress”.** Statuses by time and the request each status came from.
-4. **“Operation requests”.** All requests in one table: who called, when, how long it took, how it ended: “Success”, “Failure” or “Decline”. The bar in a row shows the place of the request on a common scale, so pauses are visible as distance.
+4. **“Operation requests”.** All requests in one table: who called, when, how long it took and how it ended (“Success”, “Failure” or “Decline”). The bar in a row shows the place of the request on a common scale, so pauses are visible as distance.
 5. **Search window.** The time to search in.
 
 ### What the outcome means

@@ -4,11 +4,11 @@
 
 **Task:** repeat a call in Postman with the real card number.
 
-1. Find the request and open it. Click the step that has the number. In “Step data”, the “Request” row shows the body line with the number. The number is masked.
+1. Find the request and open it. Click the step that has the number. In “Step data”, the “Request” row shows the body line with the number, and the number is masked.
 
    ![Request page: a step is selected, the number in the request body is masked](shot:learn-postman-step)
 
-2. In the header click “Show hidden”. The number opens. The button changes to “Hide”.
+2. In the header click “Show hidden”. The number opens, and the button changes to “Hide”.
 
    ![The same page: the number is open, the button is called “Hide”](shot:learn-postman-open)
 

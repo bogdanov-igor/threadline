@@ -6,11 +6,11 @@ The mode sets how many details are visible on the screen. The data is the same.
 
 The switch is in the profile menu: click the circle with your initials on the right of the header, the “Display mode” row. Choose the option you need: the page changes at once and the menu stays open. The search is not interrupted.
 
-**“Detailed”** shows everything:
+“Detailed” mode shows everything:
 
 ![The request list in “Detailed” mode: addresses, component, number of records, request ID](shot:guide-modes-full)
 
-**“Brief”** removes technical things:
+“Brief” mode removes technical details:
 
 ![The same list in “Brief” mode: only status, time, request, outcome and duration](shot:guide-modes-brief)
 
@@ -39,13 +39,11 @@ No mode hides:
 
 ## “Brief” does not protect data
 
-“Brief” only removes details from the screen. What is hidden stays in the browser. Anyone can switch back to “Detailed”.
+“Brief” only removes details from the screen: what is hidden stays in the browser, and anyone can switch back to “Detailed”. Masks and roles protect data.
 
-Masks and roles protect data.
+The Business role always has “Brief” and no switch. Its details are not in the browser at all: the server does not send them.
 
-The Business role is different. It always has “Brief” and no switch. The details are not in the browser at all: the server does not send them.
-
-There is one exception: on a short link page everyone has the switch. The details there are masked.
+The exception is a short link page: everyone has the switch there, and the details are masked.
 
 ## Where the choice is stored
 

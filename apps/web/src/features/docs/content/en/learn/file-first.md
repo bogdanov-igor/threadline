@@ -40,6 +40,6 @@
 
 The system name is visible in place of the address, and your sentence in place of HTTP 500. You do not need to read the logs again.
 
-If there is no “Apply” button, the text has an error or there is nothing to change. If you are Support, the file is open for reading only.
+If there is no “Apply” button, the text has an error or there is nothing to change. For Support, the file is read only.
 
 More details: [Project file](/docs/file-start).

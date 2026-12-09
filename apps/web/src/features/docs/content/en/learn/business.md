@@ -24,4 +24,6 @@
 
 You know how the request ended. If the reason is not clear, support already has the link.
 
-In Threadline you have no personal data, request bodies, addresses, codes, IDs or “Detailed” button. The list has only the steps that happened: Threadline does not know about steps the request did not reach. A step with no name in the catalog is labeled with the system name, and a request with no name is called “Unnamed request”. On a short link page everyone has the “Detailed” button. Card numbers are masked there, but the mask does not hide names in free text by default, and addresses and codes are visible there.
+In Threadline you have no personal data, request bodies, addresses, codes, IDs or “Detailed” button. The list has only the steps that happened: Threadline does not know about steps the request did not reach. A step with no name in the catalog is labeled with the system name, and a request with no name is called “Unnamed request”.
+
+On a short link page everyone has the “Detailed” button, and addresses and codes are visible. Card numbers are masked there, but by default the mask does not hide names in free text.

@@ -31,24 +31,24 @@ The “Download CSV” button saves the table as a file. Declines have their own
 Threadline decides the result of a call the same way as on the request page:
 
 1. A catalog outcome rule. The “failure” outcome is a failure, “decline” is a decline. “Processing” is not a failure, the call awaits a response. “Success” and “not an error” are a success.
-2. Without a rule, the response signs: HTTP status 400 or higher, or an error in the body. An error rule marked “not an error” makes the call a success, one marked “decline” makes it a decline.
+2. Without a rule, the signs in the response decide: HTTP status 400 or higher, or an error in the body. An error rule marked “not an error” makes the call a success, one marked “decline” makes it a decline.
 3. A request without a response is a “No response received” failure. If less than 30 seconds are left until the end of the period, the response may still come: such a call awaits a response.
 
-A decline is a normal answer of the system, not a breakdown. So the summary counts declines separately: they are not part of failures, the failure share or frequent causes.
+A decline is a normal answer from the system, so the summary counts declines separately: they are not part of failures, the failure share or frequent causes.
 
 The failure cause is the catalog rule title. Without a rule, Support sees the HTTP status or the code from the response, Business sees “Not described in the catalog”.
 
 ## Limits
 
-The summary must not load the log storage. So one count has limits:
+To keep the summary from loading the log storage, one count has limits:
 
 - no more than 200,000 lines;
 - no more than 2 minutes;
 - no more simultaneous storage requests than the storage allows, and one slot is always left to other people.
 
-The period is read in windows: 15 minutes for 24 hours, 2 hours for a week, 6 hours for a month. Windows are read out of order, spread over the period: if a limit is reached earlier, what was read still covers the whole period. If the record format allows it, only request and response lines are read.
+The period is read in windows: 15 minutes for 24 hours, 2 hours for a week, 6 hours for a month. Windows are read in scattered order, so even if a limit is reached early, what was read covers the whole period. If the record format allows it, only request and response lines are read.
 
-Under the summary text it always says how much of the period was read: “The whole period was read” or “Read 120,000 lines, that is 64% of the period; the rest did not fit into the limit”. The numbers are what was seen. Threadline does not extrapolate the unread part, so with a partial read look at the failure share: it barely depends on that.
+Under the summary text it always says how much of the period was read: “The whole period was read” or “Read 120,000 lines, that is 64% of the period; the rest did not fit into the limit”. The numbers show only what was seen: Threadline does not extrapolate the unread part. So with a partial read, look at the failure share, which barely depends on it.
 
 An administrator changes the limits in the settings file, section `summary`: `maxLines` and `maxSeconds`.
 

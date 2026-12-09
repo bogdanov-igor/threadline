@@ -26,6 +26,6 @@
 
 ## What you should get
 
-You know three things: what happened, in which system and what to do next.
+You know what happened, in which system and what to do next.
 
 If the request was not found, set the period with “Custom” and check the environment. If the bar above the diagram is grey and says that all steps passed, the request has no errors.
