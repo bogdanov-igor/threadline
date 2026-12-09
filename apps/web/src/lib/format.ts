@@ -45,6 +45,12 @@ export function formatDuration(ms: number): string {
   return `${t('units.d', { value: Math.floor(totalH / 24) })} ${t('units.h', { value: two(totalH % 24) })}`;
 }
 
+/** Короткая длительность для фразы: одна цифра после запятой без лишнего нуля, «0,2 с», «1,1 с», «20 с». Короче 0,1 с и от минуты общий формат. */
+export function shortDuration(ms: number): string {
+  if (ms < 100 || ms >= 59_950) return formatDuration(ms);
+  return i18n.t('units.s', { value: numberFormat({ maximumFractionDigits: 1 }).format(Math.round(ms / 100) / 10) });
+}
+
 /** Размер текста: «640 Б», «0,6 КБ», «1,2 МБ». Одна цифра после запятой, как в строке данных шага. */
 export function formatSize(bytes: number): string {
   const t = i18n.t;

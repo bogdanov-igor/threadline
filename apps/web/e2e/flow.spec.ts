@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { setViewMode } from './helpers.ts';
+import { setViewMode, showAllSteps } from './helpers.ts';
 
 // Граф потока на вкладке «Схема» на демо-наборе: слева направо, с масштабом и панорамой. Цепочка,
 // параллельные ветки, повторы со списком в панели, паузы, 250 шагов, клавиатура, устойчивость раскладки, холст, ленивая загрузка, доступность.
@@ -273,6 +273,7 @@ test.describe('граф потока: узлы и рёбра', () => {
     await openRetries(page);
     const before = await geometry(page);
     await viewTab(page, 'Шкала времени').click();
+    await showAllSteps(page);
     await page
       .getByRole('listbox', { name: 'Шаги трассы' })
       .getByRole('option')
@@ -563,6 +564,7 @@ test.describe('граф потока: холст', () => {
     await expect.poll(() => insideCanvas(page, lastId)).toBe(true);
     expect(await zoomOf(page)).toBe(zoom);
     await viewTab(page, 'Шкала времени').click();
+    await showAllSteps(page);
     await page.getByRole('listbox', { name: 'Шаги трассы' }).getByRole('option').nth(7).click();
     await viewTab(page, 'Схема').click();
     await expect(canvas(page)).toBeVisible();

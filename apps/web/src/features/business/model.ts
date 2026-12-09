@@ -4,8 +4,10 @@ import type { ErrorReason, RequestSummary, Trace, TraceStep, ViewRecord } from '
 import { briefReason, catalogReasonView, methodName, stepCatalog, stepVerdict, systemName, undescribedReason, type CatalogReasonView, type StepCatalog } from '@/features/catalog/names.ts';
 import { groupReasons, reasonsOverCap, rowAction, type ReasonRow } from '@/features/request/reasons.ts';
 import { titleText } from '@/features/request/record-title.ts';
+import type { StoryStep } from '@/features/request/story.ts';
 import { operationOf } from '@/features/request/trace-model.ts';
 import { briefSystem } from '@/features/view/brief.ts';
+import i18n from '@/i18n/index.ts';
 
 export type StepTone = 'ok' | 'error' | 'no-answer' | 'pending';
 
@@ -191,5 +193,32 @@ export function businessModel(s: RequestSummary, trace: Trace, byId: ReadonlyMap
     others: rows.slice(1),
     // Запрос с ошибкой без причины в ответе: описывать нечего, ссылка всё равно нужна поддержке.
     undescribed: !calm && (errors.length === 0 || errors.some(undescribedReason)),
+  };
+}
+
+/**
+ * Решающая часть фразы о запросе на экране Бизнеса: кто и что ответил на каком шаге. Номер — по списку шагов этого экрана.
+ * Только имена и слова справочника, без кодов и значений. null — части нет: всё прошло или ошибка только на самом запросе без слов.
+ */
+export function businessStoryStep(m: BusinessModel): StoryStep | null {
+  const total = m.steps.length;
+  const place = (s: BusinessStep | null) => (s && !s.entry ? { index: s.index, total } : { index: null, total: null });
+  if (m.state === 'ok') return null;
+  if (m.state === 'pending' || m.state === 'unread') {
+    const waiting = m.steps.find((x) => x.tone === 'pending') ?? null;
+    return { id: waiting?.id ?? null, how: m.state === 'unread' ? 'unread' : 'waiting', system: waiting?.system ?? null, external: waiting?.kind === 'exchange', outcome: null, ...place(waiting) };
+  }
+  const f = m.failed && !m.failed.entry ? m.failed : null;
+  const outcome = m.state === 'known' ? (m.reason?.message ?? null) : null;
+  if (!f && !outcome && m.state !== 'no-answer') return null;
+  return {
+    id: m.failed?.id ?? null,
+    how: m.state === 'no-answer' ? 'no-answer' : 'answer',
+    system: f?.system ?? null,
+    external: f?.kind === 'exchange',
+    outcome,
+    // Причина не описана: слов системы нет, говорит название шага.
+    name: m.state === 'unknown' && f ? (f.name ?? i18n.t('business.step.internal')) : null,
+    ...place(f),
   };
 }

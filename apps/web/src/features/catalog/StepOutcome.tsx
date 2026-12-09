@@ -5,6 +5,7 @@ import { CircleCheck, CircleX, Clock, Pencil, Plus, Scale, type LucideIcon } fro
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button.tsx';
+import { MoreText } from '@/components/ui/more-text.tsx';
 import { useShareMode } from '@/features/share/mode.ts';
 import { errorParts } from '@/lib/error-text.ts';
 import { cn } from '@/lib/utils.ts';
@@ -173,12 +174,8 @@ function OutcomeBlock({ step, c, records, editable, brief, line, lineText, reque
           {text}
         </p>
       )}
-      {action && (
-        <p className="line-clamp-2 min-w-0 text-[12.5px] leading-[18px] break-words text-foreground" title={action} data-testid="step-action">
-          <span className="text-muted-foreground">{t('catalog.step.action')}: </span>
-          {action}
-        </p>
-      )}
+      {/* «Что делать» целиком, длинный текст — четыре строки и «Ещё». */}
+      {action && <MoreText text={action} label={<span className="text-muted-foreground">{t('catalog.step.action')}: </span>} className="text-[12.5px] leading-[18px]" textClassName="text-foreground" data-testid="step-action" />}
     </section>
   );
 }

@@ -197,12 +197,12 @@ test.describe('первый экран запроса', () => {
     });
   }
 
-  test('причины: одна строка, повторы схлопнуты, остальное числом', async ({ page }) => {
+  test('причины: одна фраза, повторы схлопнуты, остальное числом', async ({ page }) => {
     await openRequest(page, 'cards/sync');
     const reasons = page.getByTestId('request-reasons');
-    await expect(reasons.locator('li[data-source]').first()).toBeVisible();
-    // Остальные причины в свёрнутой части: на экране одна строка.
-    await expect(reasons.locator('li[data-source]:visible')).toHaveCount(1);
+    await expect(reasons.getByTestId('request-story')).toBeVisible();
+    // Остальные причины в свёрнутой части: на экране одна фраза.
+    await expect(reasons.locator('li[data-source]:visible')).toHaveCount(0);
     await expect(reasons.getByTestId('reasons-body')).toBeHidden();
     await expect(reasons.getByTestId('reasons-more')).toHaveText(/^ещё \d+ ошиб/);
   });

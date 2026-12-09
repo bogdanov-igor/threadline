@@ -49,10 +49,6 @@ const STATES: Record<string, { key: 'notFound' | 'projectHidden' | 'noEnvironmen
   'share-outdated': { key: 'outdated', icon: Link2Off, tone: 'warning' },
 };
 
-function readShareStatus(state: unknown): 'error' | 'success' | null {
-  return (state as Partial<ShareRequestState> | null)?.shareRequest?.status ?? null;
-}
-
 /** Открыто нажатием внутри страницы: кнопка «Назад» идёт по истории. По присланному адресу истории нет. */
 const openedInside = (state: unknown) => !!(state as Partial<ShareRequestState> | null)?.shareRequest;
 
@@ -285,7 +281,7 @@ function useLinkRun(id: string) {
 }
 
 /** Запрос из того же задания: хранилище не читается. Пока поиск идёт и запроса в нём ещё нет, видна заготовка. Чужой идентификатор сервер не отличит от несуществующего. */
-function RequestView({ mode, info, cid, selection, run, opLink, status, inside, listSteps }: { mode: ShareMode; info: ShareInfo; cid: string; selection: Selection; run: ReturnType<typeof useLinkRun>; opLink: OperationLinkState | null; status: 'error' | 'success' | null; inside: boolean; /** Открыт строкой списка: сколько переходов между результатами от неё сделано. null — не из списка. */ listSteps: number | null }) {
+function RequestView({ mode, info, cid, selection, run, opLink, inside, listSteps }: { mode: ShareMode; info: ShareInfo; cid: string; selection: Selection; run: ReturnType<typeof useLinkRun>; opLink: OperationLinkState | null; inside: boolean; /** Открыт строкой списка: сколько переходов между результатами от неё сделано. null — не из списка. */ listSteps: number | null }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const session = useSearchSession();
@@ -378,7 +374,7 @@ function RequestView({ mode, info, cid, selection, run, opLink, status, inside, 
   } else {
     return (
       <WorkPage>
-        <RequestSkeleton reasons={status === 'error'} back={headerBack} stepper={stepper} fill />
+        <RequestSkeleton back={headerBack} stepper={stepper} fill />
       </WorkPage>
     );
   }
@@ -478,9 +474,9 @@ function Body({ mode, info, selection }: { mode: ShareMode; info: ShareInfo; sel
   if (cid && selection.envs && !rowEnv) return <NotInLink mode={mode} />;
   if (cid && rowEnv) {
     const { envs: _envs, ...single } = selection;
-    return <RequestView key={`${cid}|${rowEnv.id}|${segment ?? ''}`} mode={mode} info={info} cid={cid} selection={{ ...single, env: rowEnv, stand: undefined }} run={run} opLink={opLink} status={readShareStatus(location.state)} inside={openedInside(location.state)} listSteps={readListSteps(location.state)} />;
+    return <RequestView key={`${cid}|${rowEnv.id}|${segment ?? ''}`} mode={mode} info={info} cid={cid} selection={{ ...single, env: rowEnv, stand: undefined }} run={run} opLink={opLink} inside={openedInside(location.state)} listSteps={readListSteps(location.state)} />;
   }
-  if (cid) return <RequestView key={`${cid}|${segment ?? ''}`} mode={mode} info={info} cid={cid} selection={selection} run={run} opLink={opLink} status={readShareStatus(location.state)} inside={openedInside(location.state)} listSteps={readListSteps(location.state)} />;
+  if (cid) return <RequestView key={`${cid}|${segment ?? ''}`} mode={mode} info={info} cid={cid} selection={selection} run={run} opLink={opLink} inside={openedInside(location.state)} listSteps={readListSteps(location.state)} />;
   if (info.kind === 'operation') return <OperationView mode={mode} info={info} selection={selection} run={run} />;
   return <ResultsView mode={mode} info={info} selection={selection} run={run} />;
 }

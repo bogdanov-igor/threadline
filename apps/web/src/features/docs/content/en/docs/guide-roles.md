@@ -27,7 +27,7 @@ For people who need to understand what happened without technical details.
 | Search | Yes, the same values |
 | Request list, operation | Yes, in brief form |
 | Request page | Its own simple screen: status, name, start and duration, steps in order. A step with no name in the catalog is labeled with the system name. A request with no name reads “Unnamed request”. There is no diagram, timeline or step panel |
-| Error reason | In the words of the catalog and “What to do”. If the error is not described: which step failed, general words and a request to pass the link to support |
+| Error reason | One sentence: what the request did, which system responded what at which step, and how it ended. The words of the catalog and “What to do”. If the error is not described: which step failed, general words and a request to pass the link to support |
 | Technical details | No |
 | Personal data, card numbers, secrets | No, and they cannot be opened |
 | “Share” | Yes. There is no “Request ID” item, and the ticket text has no ID |

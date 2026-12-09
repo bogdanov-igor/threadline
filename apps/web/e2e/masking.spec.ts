@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
-import { closeViewer, goToCatalog, openBlock, openData, openMore, setViewMode, viewer, viewerCode, viewerTab } from './helpers.ts';
+import { closeViewer, goToCatalog, openBlock, openData, openMore, setViewMode, showAllSteps, viewer, viewerCode, viewerTab } from './helpers.ts';
 
 // Показ скрытого и раздел «Маскирование» на записях MOCK_PERSONAL из dataset-pay.ts: значения выдуманы.
 // Настройка одна на проект, поэтому набор идёт последовательно на своём сервере со своей базой (playwright.config.ts),
@@ -87,6 +87,7 @@ async function openRequest(page: Page, term = V.cid) {
 
 const selectStep = async (page: Page, text: string | RegExp) => {
   await page.getByRole('tab', { name: /^Шкала времени/ }).click();
+  await showAllSteps(page);
   await page.getByRole('listbox', { name: 'Шаги трассы' }).getByRole('option').filter({ hasText: text }).first().click();
 };
 const STEP = { entry: /^POST \/v1\/customers/, create: 'core · POST /createCustomer', form: 'core · POST /form', soap: 'core · POST /soap', log: /not found, passport/, account: /core · POST \/v1\/accounts/ };

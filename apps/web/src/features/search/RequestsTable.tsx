@@ -81,8 +81,6 @@ export interface RequestNavState {
   searchId: string;
   /** Поиск по нескольким средам: его среды. По ним «К результатам» ведёт к общему списку, а запрос читается из части своей среды. */
   envs?: string[];
-  /** Статус из строки: заготовка страницы запроса сразу оставляет место под причины. */
-  status?: 'error' | 'success';
   /** Нет поля: открыт не из списка, например из «Всех записей». */
   resultList?: ResultListMark;
 }
@@ -93,7 +91,7 @@ export function rowLink(r: RequestSummary, selection: Selection, searchId: strin
   if (!share) {
     const env = r.env ?? selection.env.id;
     const stand = r.env ? undefined : selection.stand;
-    return { to: requestPath(selection.project.id, env, stand, r.correlationId, r.firstMs, r.lastMs), state: { searchId, status: r.status, resultList, ...(r.env && envs ? { envs: [...envs] } : {}) } satisfies RequestNavState };
+    return { to: requestPath(selection.project.id, env, stand, r.correlationId, r.firstMs, r.lastMs), state: { searchId, resultList, ...(r.env && envs ? { envs: [...envs] } : {}) } satisfies RequestNavState };
   }
   const link = shareRequestLink(share, { cid: r.correlationId, status: r.status, env: r.env });
   return { to: link.to, state: { ...link.state, resultList } };

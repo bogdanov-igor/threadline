@@ -1,7 +1,7 @@
 // «1 из 12» на странице запроса: соседние результаты без возврата к списку. Демо-набор, значения выдуманы.
 import { expect, test, type Page } from '@playwright/test';
 import { MOCK_FLOW, MOCK_PERSONAL } from '../../server/src/backends/mock/dataset-pay.ts';
-import { closeViewer, openBlock, openData, pickLanguage, setViewMode, viewerCode } from './helpers.ts';
+import { closeViewer, openBlock, openData, pickLanguage, setViewMode, showAllSteps, viewerCode } from './helpers.ts';
 
 const ROW_HIT = { position: { x: 8, y: 8 } };
 const H = 3_600_000;
@@ -471,6 +471,7 @@ test.describe('новый запрос с чистого листа', () => {
     // Тело ответа шага — в окне тела: строка «Ответ» панели открывает его. Окно модальное, к соседу — после закрытия.
     const open = async () => {
       await page.getByRole('tab', { name: /^Шкала времени/ }).click();
+      await showAllSteps(page);
       await page.getByRole('listbox', { name: 'Шаги трассы' }).getByRole('option').filter({ hasText: 'core · POST /createCustomer' }).first().click();
       await openData(page, 'Ответ');
       return viewerCode(page);

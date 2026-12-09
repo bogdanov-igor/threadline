@@ -14,11 +14,13 @@ import { firstReasonText, requestShare } from '@/features/request/RequestPage.ts
 import { MAX_REASON_ROWS } from '@/features/request/reasons.ts';
 import { ShareSlot, type ShareButtonProps } from '@/features/share/slot.tsx';
 import { SupportContactSlot } from '@/features/tools/slot.tsx';
-import { formatDuration, numberFormat, timeParts } from '@/lib/format.ts';
+import { resultWords } from '@/features/request/story.ts';
+import { StorySentence } from '@/features/request/StorySentence.tsx';
+import { shortDuration, timeParts } from '@/lib/format.ts';
 import { useHotkey } from '@/lib/hotkeys.ts';
 import type { Selection } from '@/lib/selection.ts';
 import { cn } from '@/lib/utils.ts';
-import { businessModel, type BusinessModel, type BusinessState, type BusinessStep, type StepTone } from './model.ts';
+import { businessModel, businessStoryStep, type BusinessModel, type BusinessState, type BusinessStep, type StepTone } from './model.ts';
 import { BUSINESS_GRID, BUSINESS_PAGE } from './slot.tsx';
 
 export interface BusinessRequestProps {
@@ -36,22 +38,17 @@ const DOT: Record<StepTone, string> = {
 };
 const WORD: Record<StepTone, string> = { ok: 'text-success', error: 'text-danger', 'no-answer': 'text-danger', pending: 'text-muted-foreground' };
 
-/** Короткая длительность: одна цифра после запятой без лишнего нуля, «0,2 с», «1,1 с», «20 с». Короче 0,1 с и от минуты общий формат. */
-function shortDuration(ms: number, t: TFunction): string {
-  if (ms < 100 || ms >= 59_950) return formatDuration(ms);
-  return t('units.s', { value: numberFormat({ maximumFractionDigits: 1 }).format(Math.round(ms / 100) / 10) });
-}
-
 function StepRow({ step: s, startMs, timeZone, incomplete }: { step: BusinessStep; startMs: number; timeZone: string; /** Записи дочитаны не полностью: ответ не «ждём», а «не прочитан». */ incomplete: boolean }) {
   const { t } = useTranslation();
   const failed = s.tone === 'error' || s.tone === 'no-answer';
   const word = s.word ?? (s.tone === 'ok' ? t('business.step.ok') : s.tone === 'error' ? t('business.step.failed') : s.tone === 'no-answer' ? t('business.step.noAnswer') : t(incomplete ? 'business.step.unread' : 'business.step.pending'));
   const time = timeParts(startMs + s.startMs, timeZone).time.slice(0, 8);
-  const spent = s.waitedMs !== null ? t('business.step.waited', { duration: shortDuration(s.waitedMs, t) }) : s.tone !== 'no-answer' && s.durationMs !== null ? shortDuration(s.durationMs, t) : null;
+  const spent = s.waitedMs !== null ? t('business.step.waited', { duration: shortDuration(s.waitedMs) }) : s.tone !== 'no-answer' && s.durationMs !== null ? shortDuration(s.durationMs) : null;
   return (
     <li
       tabIndex={-1}
       data-testid="business-step"
+      data-step={s.id}
       data-tone={s.tone}
       className="grid scroll-my-3 grid-cols-[28px_minmax(0,1fr)] gap-x-3.5 gap-y-1 py-[11px] not-first:border-t not-first:border-border focus-visible:rounded-[8px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:grid-cols-[28px_minmax(0,1fr)_fit-content(45%)]"
     >
@@ -101,15 +98,24 @@ function whatTitle(m: BusinessModel, t: TFunction): string {
   return m.reason?.message ?? t('business.what.error');
 }
 
-/** Блок «Что случилось»: заголовок, что известно, что делать, строка о передаче ссылки. */
-function WhatHappened({ model: m, share }: { model: BusinessModel; share: ShareButtonProps }) {
+/** Что передать фразе о запросе: что делал запрос, чем кончился, переход к шагу. */
+interface StoryProps {
+  /** Заголовок страницы: что делал запрос. */
+  title: string;
+  status: 'error' | 'success';
+  /** Нажатие на решающую часть фразы: фокус на строку шага. */
+  onStep: (id: string) => void;
+}
+
+/** Блок «Что случилось»: фраза о запросе, что известно, что делать, строка о передаче ссылки. */
+function WhatHappened({ model: m, share, story }: { model: BusinessModel; share: ShareButtonProps; story: StoryProps }) {
   const { t } = useTranslation();
   const listId = useId();
   const [allShown, setAllShown] = useState(false);
   const step = m.failed ? (m.failed.name ?? t('business.step.internal')) : null;
   const words = m.reason ? briefReason(m.reason) : null;
   const facts: string[] = [];
-  if (m.state === 'no-answer' && !m.reason?.named && step && !m.failed?.entry) facts.push(m.failed?.waitedMs ? t('business.what.waited', { step, duration: shortDuration(m.failed.waitedMs, t) }) : t('business.what.notWaited', { step }));
+  if (m.state === 'no-answer' && !m.reason?.named && step && !m.failed?.entry) facts.push(m.failed?.waitedMs ? t('business.what.waited', { step, duration: shortDuration(m.failed.waitedMs) }) : t('business.what.notWaited', { step }));
   if (m.state === 'unknown' && m.previous) facts.push(t('business.what.previous', { step: m.previous.name ?? t('business.step.internal') }));
   // Общие слова по виду причины и система. Заголовок уже назвал шаг, а не причину.
   if (m.state === 'unknown' && words && m.failed && !m.failed.entry) facts.push(`${[words.message, words.system].filter(Boolean).join(' · ')}.`);
@@ -118,8 +124,8 @@ function WhatHappened({ model: m, share }: { model: BusinessModel; share: ShareB
   return (
     <section aria-label={t('business.what.label')} data-testid="request-reasons" className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[12px] bg-danger-bg px-4 py-3.5 text-[14px] leading-[21px] text-foreground lg:px-[18px]">
       <CircleAlert className="mt-[3px] size-3.5 text-danger" aria-hidden />
-      <h2 className="min-w-0 font-semibold [overflow-wrap:anywhere]" data-testid="request-what-title">
-        {whatTitle(m, t)}
+      <h2 className="min-w-0 font-normal [overflow-wrap:anywhere]" data-testid="request-what-title">
+        <StorySentence kind="error" subject={story.title} step={businessStoryStep(m)} result={resultWords(story.status)} onStep={story.onStep} />
       </h2>
       {facts.length > 0 && <p className="col-start-2 min-w-0 [overflow-wrap:anywhere]">{facts.join(' ')}</p>}
       {m.action && (
@@ -163,18 +169,29 @@ function WhatHappened({ model: m, share }: { model: BusinessModel; share: ShareB
 }
 
 /** Ждём ответа: это не ошибка, блок спокойный. При неполных записях ждать нечего: предел чтения от времени не меняется. */
-function Waiting({ model: m }: { model: BusinessModel }) {
+function Waiting({ model: m, story }: { model: BusinessModel; story: StoryProps }) {
   const { t } = useTranslation();
-  const waiting = m.steps.find((x) => x.tone === 'pending');
-  const step = waiting ? (waiting.name ?? t('business.step.internal')) : null;
   const unread = m.state === 'unread';
   return (
     <section aria-label={t('business.what.label')} data-testid="request-reasons" className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[12px] bg-muted/50 px-4 py-3.5 text-[14px] leading-[21px] text-foreground lg:px-[18px]">
       <Info className="mt-[3px] size-3.5 text-muted-foreground" aria-hidden />
-      <h2 className="min-w-0 font-semibold [overflow-wrap:anywhere]" data-testid="request-what-title">
-        {step ? t(unread ? 'business.what.unread' : 'business.what.pending', { step }) : t(unread ? 'business.what.unreadAny' : 'business.what.pendingAny')}
+      <h2 className="min-w-0 font-normal [overflow-wrap:anywhere]" data-testid="request-what-title">
+        <StorySentence kind="pending" subject={story.title} step={businessStoryStep(m)} result={null} onStep={story.onStep} />
       </h2>
       <p className="col-start-2 min-w-0">{t(unread ? 'business.what.unreadText' : 'business.what.pendingText')}</p>
+    </section>
+  );
+}
+
+/** Всё прошло: одна спокойная фраза, сколько шагов и за сколько. */
+function Passed({ model: m, title, durationMs }: { model: BusinessModel; title: string; durationMs: number }) {
+  const { t } = useTranslation();
+  return (
+    <section aria-label={t('business.what.label')} data-testid="request-success" className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 rounded-[12px] bg-muted/50 px-4 py-3 text-[14px] leading-[21px] text-foreground lg:px-[18px]">
+      <CircleCheck className="mt-[3px] size-3.5 text-success" aria-hidden />
+      <p className="min-w-0 [overflow-wrap:anywhere]" data-testid="request-story">
+        <StorySentence kind="success" subject={title} step={null} result={null} passed={m.steps.length} durationMs={durationMs} />
+      </p>
     </section>
   );
 }
@@ -218,6 +235,13 @@ export function BusinessRequest({ data, selection, back }: BusinessRequestProps)
     const start = model.failed ? model.steps.indexOf(model.failed) : 0;
     rows[at < 0 ? start : Math.max(0, Math.min(rows.length - 1, at + delta))]?.focus();
   };
+  // Решающая часть фразы: фокус на строку шага, как у клавиш J и K.
+  const toStep = (id: string) => {
+    const row = list.current?.querySelector<HTMLElement>(`[data-step="${CSS.escape(id)}"]`);
+    row?.scrollIntoView({ block: 'nearest' });
+    row?.focus({ preventScroll: true });
+  };
+  const story: StoryProps = { title, status: s.status, onStep: toStep };
   const hasSteps = model.steps.length > 0;
   const note = sideNote(model, s.incomplete, t);
   useHotkey('next', hasSteps ? move(1) : null);
@@ -253,13 +277,13 @@ export function BusinessRequest({ data, selection, back }: BusinessRequestProps)
           </div>
         </div>
         <p className="text-[12px] leading-4 text-muted-foreground" data-testid="request-meta">
-          {t('request.start')} <TimeWithZone iso={iso} timeZone={project.timezone} plain /> · {t('business.took', { duration: shortDuration(trace.totalMs, t) })}
+          {t('request.start')} <TimeWithZone iso={iso} timeZone={project.timezone} plain /> · {t('business.took', { duration: shortDuration(trace.totalMs) })}
         </p>
       </header>
 
       <div className={BUSINESS_GRID}>
         <div className="flex min-w-0 flex-col gap-4">
-          {model.state === 'pending' || model.state === 'unread' ? <Waiting model={model} /> : model.state !== 'ok' && <WhatHappened model={model} share={share} />}
+          {model.state === 'pending' || model.state === 'unread' ? <Waiting model={model} story={story} /> : model.state === 'ok' ? <Passed model={model} title={title} durationMs={trace.totalMs} /> : <WhatHappened model={model} share={share} story={story} />}
           <section aria-label={t('business.steps.label')} className="min-w-0 rounded-[12px] border border-border px-4 py-1 lg:px-5 lg:py-1.5" data-testid="business-steps">
             {hasSteps ? (
               <ol ref={list}>
@@ -281,7 +305,7 @@ export function BusinessRequest({ data, selection, back }: BusinessRequestProps)
             </dd>
             <dt className="text-muted-foreground">{t('business.side.took')}</dt>
             <dd className="tabular min-w-0 font-semibold" data-testid="request-total">
-              {shortDuration(trace.totalMs, t)}
+              {shortDuration(trace.totalMs)}
             </dd>
             <dt className="text-muted-foreground">{t('business.side.steps')}</dt>
             <dd className="min-w-0" data-testid="business-steps-count">

@@ -16,7 +16,7 @@
 
    ![Request page: a diagram with a red step, the panel on the right](shot:learn-find-request)
 
-4. Read the red bar: what happened, in which system and at which step. Click it to open “What to do” and whose error it is.
+4. Read the red bar: one sentence on what the request did, which system responded what at which step, and how it ended. “What to do” is right under it, and on the right it says whose error it is.
 
    ![Red bar: “Not enough money in the customer's account”, system, step, and the “what to do” button on the right](shot:learn-find-reason)
 

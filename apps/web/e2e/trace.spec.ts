@@ -69,11 +69,11 @@ test.describe('трасса: схема и подробности', () => {
     await expect(calls.nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect(pressed(page)).toHaveCount(1);
 
-    // Причина: чья ошибка, смысл вперёд, система и операция вместо адреса с портом.
+    // Причина одной фразой: что делал запрос, кто что ответил на каком шаге, чем кончилось; коды тихо в конце. Чья ошибка — справа.
     const reasons = page.getByTestId('request-reasons');
     const foreign = await foreignSource(page);
     await expect(reasons.locator(`[data-source=${foreign.source}]`)).toContainText(foreign.label);
-    await expect(reasons).toContainText('Card not found · processor · getCard · PRC-ERR-0027 · код 8');
+    await expect(page.getByTestId('request-story')).toHaveText('POST /v1/cards/lookup → система «processor» ответила «Card not found» на шаге 3 из 3 → запрос не выполнен · PRC-ERR-0027 · код 8');
     await expect(reasons).not.toContainText('pay.example');
 
     // Над трассой: цепочка именами систем, всего и время во внешних системах.
@@ -282,6 +282,50 @@ test.describe('панель шага', () => {
 });
 
 test.describe('трасса: шкала времени', () => {
+  test('прошедшие шаги подряд одной строкой: решающий шаг выбран, строка раскрывается нажатием и с клавиатуры', async ({ page }) => {
+    await openProcessorError(page);
+    await viewTab(page, 'Шкала времени').click();
+    const fold = timeline(page).locator('[data-fold]');
+    await expect(fold).toHaveCount(1);
+    await expect(fold).toHaveText(/^2 шага прошли · [\d,]+ (мс|с)/);
+    const selected = timeline(page).locator('[aria-selected=true]');
+    await expect(selected).toHaveAttribute('data-error', 'true');
+    await expect(timeline(page).locator('[role=option][data-step]')).toHaveCount(3);
+    // С клавиатуры: Home к входу, стрелка к свёрнутой строке, Enter раскрывает и выбирает её первый шаг.
+    await selected.focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowDown');
+    await expect(fold).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(fold).toHaveCount(0);
+    await expect(timeline(page).locator('[role=option][data-step]')).toHaveCount(5);
+    const first = timeline(page).locator('[role=option][data-step]').nth(1);
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    // Нажатие на решающую часть фразы возвращает к шагу с ошибкой.
+    await page.getByTestId('story-step').click();
+    await expect(selected).toHaveAttribute('data-error', 'true');
+    await expect(details(page).getByTestId('step-error')).toHaveText('Card not found');
+    // Другой запрос: строка снова свёрнута, раскрытое не запоминается.
+    await page.reload();
+    await viewTab(page, 'Шкала времени').click();
+    await expect(timeline(page).locator('[data-fold]')).toHaveCount(1);
+    await timeline(page).locator('[data-fold]').click();
+    await expect(timeline(page).locator('[data-fold]')).toHaveCount(0);
+  });
+
+  test('свёрнутая панель шага: у запроса с ошибкой при открытии видна, у успешного остаётся свёрнутой', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('threadline.stepPanel', JSON.stringify({ width: 400, collapsed: true })));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openProcessorError(page);
+    await expect(details(page)).toBeVisible();
+    await expect(details(page).getByTestId('step-error')).toHaveText('Card not found');
+    await openSwitch(page);
+    await expect(details(page)).toBeHidden();
+    await expect(page.getByTestId('panel-open')).toBeVisible();
+    await expect(page.getByTestId('request-success').getByTestId('request-story')).toHaveText(/^GET \/v1\/users\/\{user\}\/cards\/\{card\}: все \d+ шаг\S* прошли за /);
+  });
+
   test('↑/↓ переключают шаг, Home — к началу, Enter — к подробностям', async ({ page }) => {
     await openProcessorError(page);
     await viewTab(page, 'Шкала времени').click();
@@ -307,7 +351,7 @@ test.describe('трасса: шкала времени', () => {
     await expect(details(page)).toBeFocused();
 
     // Вызов вложен во вход, обмен — в вызов.
-    const depths = await options.evaluateAll((els) => els.map((el) => `${el.getAttribute('data-kind')}:${parseInt((el.firstElementChild as HTMLElement).style.paddingLeft, 10)}`));
+    const depths = await timeline(page).locator('[role=option][data-step]').evaluateAll((els) => els.map((el) => `${el.getAttribute('data-kind')}:${parseInt((el.firstElementChild as HTMLElement).style.paddingLeft, 10)}`));
     expect(depths.slice(0, 3)).toEqual(['incoming:12', 'call:26', 'exchange:40']);
   });
 
@@ -327,7 +371,7 @@ test.describe('трасса: шкала времени', () => {
     await expect(details(page).getByTestId('step-title')).toHaveText('POST /');
     await expect(details(page).getByTestId('step-logs')).toContainText('cURL error 28');
     const foreign = await foreignSource(page);
-    await expect(page.getByTestId('request-reasons').locator(`[data-source=${foreign.source}]`).filter({ hasText: 'Ответ не найден' })).toHaveCount(1);
+    await expect(page.getByTestId('request-reasons').locator(`[data-source=${foreign.source}]`).filter({ hasText: 'система «fraud» не ответила' })).toHaveCount(1);
     // Ошибка в логах приложения — проекта; со справочником без правила для неё источник «неизвестно».
     const own = foreign.source === 'unknown' ? { source: 'unknown', label: 'Demo Pay' } : { source: 'project', label: 'Ошибка Demo Pay' };
     await expect(page.getByTestId('request-reasons').locator(`[data-source=${own.source}]`).filter({ hasText: 'CURL error 28' })).toContainText(own.label);

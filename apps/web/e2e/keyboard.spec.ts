@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { helpButton } from './helpers.ts';
+import { helpButton, showAllSteps } from './helpers.ts';
 
 // Клавиатура и проверка полей: год из шести цифр (202333), порядок Tab, Enter, горячие клавиши.
 
@@ -195,6 +195,7 @@ test.describe('горячие клавиши', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openRequest(page);
     await page.getByRole('tab', { name: /^Шкала времени/ }).click();
+    await showAllSteps(page);
     const selected = page.getByRole('listbox', { name: 'Шаги трассы' }).locator('[role=option][aria-selected=true]');
     await expect(selected).toHaveCount(1);
     const all = await page.getByRole('listbox', { name: 'Шаги трассы' }).locator('[role=option]').evaluateAll((els) => els.map((el) => el.getAttribute('data-step')));

@@ -37,11 +37,7 @@
     "waited": "Step “{{step}}” waited {{duration}} for a response and did not get one.",
     "notWaited": "Step “{{step}}” did not get a response.",
     "previous": "The previous step “{{step}}” passed.",
-    "pending": "Step “{{step}}” is still waiting for a response",
-    "pendingAny": "The response has not arrived yet",
     "pendingText": "The result will be known when the response arrives. Refresh the page a little later.",
-    "unread": "The records read so far have no response to step “{{step}}”",
-    "unreadAny": "The records read so far have no response",
     "unreadText": "The records were not read in full, so the outcome is unknown. If it matters, pass the link to support.",
     "noLink": "These records have no link of their own: share the operation itself."
   },

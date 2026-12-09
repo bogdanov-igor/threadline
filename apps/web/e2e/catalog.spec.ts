@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { closeMenu, goToCatalog, openProjectMenu, projectButton } from './helpers.ts';
+import { closeMenu, goToCatalog, openProjectMenu, projectButton, showAllSteps } from './helpers.ts';
 
 // Справочник на демо-среде. Основной сервер e2e запускается с THREADLINE_DATABASE_URL=pglite://memory,
 // THREADLINE_CATALOG_DEMO_INBOX=1 и набором e2e/catalog/pay.yaml. Без базы (сервер single или старый конфиг) набор пропускается.
@@ -42,6 +42,7 @@ async function openFirst(page: Page, term: string) {
 /** Шаг шкалы по тексту строки: подробности шага открываются справа. */
 async function selectStep(page: Page, text: string | RegExp) {
   await page.getByRole('tab', { name: /^Шкала времени/ }).click();
+  await showAllSteps(page);
   await timeline(page).getByRole('option').filter({ hasText: text }).first().click();
 }
 

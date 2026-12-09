@@ -8,9 +8,9 @@ The page answers five questions. Read it from top to bottom.
 
 1. **What came in.** The request name in the title. If the catalog has no name for it, the address is shown.
 2. **Where it went.** The chain of systems under the title. It is called “Request path”.
-3. **Where it broke.** The red “Error reasons” bar: what happened, in which system, at which step. A click opens the bar, and on its right it says whose error it is: “External system error”, an error of the project itself or “System not described”. No bar means no errors.
+3. **Where it broke.** The bar under the title tells the request in one sentence: what it did, which system responded what at which step, and how it ended. For example: “QR payment → system “Payment gateway” responded “cancelled” at step 5 of 6 → the request did not go through”. Click the part about the step to select that step. On the right it says whose error it is: “External system error”, an error of the project itself or “System not described”. Other errors open with the “N more errors” button. A request without errors gets a calm bar: “all 6 steps passed in 1.2 s”. If a step is still waiting, the sentence says so: “waiting for a response from system …”.
 4. **How long it took.** “Total” and “External”, that is, in external systems. The difference between them is the time of the service itself.
-5. **What it means.** The “What to do” line in the opened bar. People write its text in the catalog. If there is no such line, nobody has described the error yet.
+5. **What it means.** The “What to do” line right under the sentence. People write its text in the catalog. A long text is cut to four lines, and “More” shows all of it. If there is no such line, nobody has described the error yet.
 
 A few more useful things are nearby:
 
@@ -26,7 +26,7 @@ The “Diagram” tab draws the steps from left to right by time. Each rectangle
 
 ![Diagram: entry, two calls to a system, the second one red with the error text](shot:guide-request-scheme)
 
-Threadline selects the first step with an error itself. Click another step to view it.
+Threadline selects the step that decided the outcome itself: the first step with an error or, if there are no errors, the step still waiting for a response. Its panel is open right away, even if you collapsed it on another request. Click another step to view it.
 
 ### How to read a step
 
@@ -168,7 +168,7 @@ cURL is a command that repeats a request. Postman accepts it. After you click, t
 
 ## Other page tabs
 
-**“Timeline”.** The same steps on a common time axis. Here you can see where the time went.
+**“Timeline”.** The same steps on a common time axis. Here you can see where the time went. Two or more passed steps in a row share one row, for example “4 steps passed · 0.8 s”: the step with the error, the entry and steps waiting for a response stay in view. Click the row or press Enter on it to show the steps. The next time you open the request, the rows are collected again.
 
 ![Timeline: steps as colored bars on a time axis](shot:guide-request-timeline)
 
