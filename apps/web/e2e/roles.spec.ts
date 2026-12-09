@@ -241,7 +241,7 @@ test('Поддержка: ошибка на неописанной систем�
   await form.getByRole('textbox', { name: 'Текст ошибки' }).fill('Карта не найдена в процессинге (тест)');
   await form.getByRole('button', { name: 'Сохранить' }).click();
   await expect(form).toBeHidden();
-  const saved = () => details.getByTestId('step-catalog-text');
+  const saved = () => details.getByTestId('step-error');
   await expect(saved()).toHaveText('Карта не найдена в процессинге (тест)');
   await page.reload();
   await expect(saved()).toHaveText('Карта не найдена в процессинге (тест)');

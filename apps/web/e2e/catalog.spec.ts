@@ -207,7 +207,7 @@ test.describe.serial('справочник: правка из шага', () => {
     await expect(form(page)).toBeHidden();
     try {
       await expect(failing).toHaveCount(0);
-      await expect(details(page).getByTestId('step-catalog')).toContainText('по правилу итога метода');
+      await expect(details(page).getByTestId('step-catalog')).toContainText(/по правилу итога метода/i);
     } finally {
       const s = await snapshot(request);
       const method = s.methods.find((x) => x.path === '/v1/installments/charge');

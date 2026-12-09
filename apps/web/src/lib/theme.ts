@@ -6,8 +6,29 @@ export type ThemeChoice = 'light' | 'dark' | 'system';
 const KEY = 'threadline.theme';
 const media = () => window.matchMedia('(prefers-color-scheme: dark)');
 
+// Выбор хранится ещё и в cookie: хранилище браузера бывает переполнено или запрещено, а новая вкладка должна открыться в той же теме.
+const COOKIE = 'threadline.theme';
+const YEAR = 365 * 24 * 3600;
+
+function readCookie(): string | null {
+  try {
+    const m = new RegExp(`(?:^|;\\s*)${COOKIE.replace('.', '\\.')}=(light|dark|system)(?:;|$)`).exec(document.cookie);
+    return m ? m[1]! : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCookie(t: ThemeChoice): void {
+  try {
+    document.cookie = `${COOKIE}=${t}; Path=/; Max-Age=${YEAR}; SameSite=Lax`;
+  } catch {
+    // cookie запрещены: остаётся хранилище браузера
+  }
+}
+
 export function readTheme(): ThemeChoice {
-  const v = storage.get(KEY);
+  const v = readCookie() ?? storage.get(KEY);
   return v === 'light' || v === 'dark' ? v : 'system';
 }
 
@@ -47,6 +68,7 @@ const subscribe = (listener: () => void) => {
 /** Если хранилище браузера запрещено, выбор живёт до закрытия вкладки. */
 function setTheme(t: ThemeChoice): void {
   storage.set(KEY, t);
+  writeCookie(t);
   current = t;
   applyTheme(t);
   for (const listener of listeners) listener();

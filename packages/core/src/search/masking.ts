@@ -1167,7 +1167,8 @@ function closeSingle(s: string, from: number, b: string): Closed | null {
 }
 
 const LITERAL = /^(?:null|true|false)(?=$|[,;)}\]])/;
-const LITERAL_END = /^[,;)}\]]*$|^[,;)}\]]+[\w.-]{1,64}[=:]/;
+// Следом может идти ключ JSON без пробела после запятой: null,"next": — значение без кавычек обрывается на кавычке его конца.
+const LITERAL_END = /^[,;)}\]]*$|^[,;)}\]]+[\w.-]{1,64}[=:]|^[,;)}\]]+\\*"[\w.-]{1,64}$/;
 
 /** Секреты в парах. null, true и false — не секрет: значение только до разделителя, разбор идёт дальше. */
 function maskSecretPairs(s: string): string {

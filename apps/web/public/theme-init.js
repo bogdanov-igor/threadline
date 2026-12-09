@@ -1,8 +1,10 @@
 // Тема до первой отрисовки, чтобы не было вспышки светлой темы. Отдельный файл: CSP запрещает встроенные скрипты.
 (function () {
   var theme = 'system';
+  // Сначала cookie: её пишет выбор темы, даже когда хранилище браузера переполнено или запрещено.
   try {
-    theme = window.localStorage.getItem('threadline.theme') || 'system';
+    var m = /(?:^|;\s*)threadline\.theme=(light|dark|system)(?:;|$)/.exec(document.cookie);
+    theme = m ? m[1] : window.localStorage.getItem('threadline.theme') || 'system';
   } catch {
     theme = 'system';
   }

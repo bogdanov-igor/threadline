@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button.tsx';
 import { useShareMode } from '@/features/share/mode.ts';
+import { errorParts } from '@/lib/error-text.ts';
 import { cn } from '@/lib/utils.ts';
 import { EditorProvider, useEditor } from './editor.tsx';
 import { kindLabelKey, stepVerdict, type StepCatalog, type StepVerdict } from './names.ts';
@@ -40,6 +41,8 @@ type StepOutcomeProps = {
   brief?: boolean;
   /** Строка итога шага: кнопки справочника стоят в ней справа и не выходят за панель при любой длине причины. */
   line?: ReactNode;
+  /** Текст метки итога в строке line: та же причина второй строкой не повторяется. */
+  lineText?: string | null;
   /** Итог всего запроса: у входа нет своего. */
   requestStatus?: 'error' | 'success' | undefined;
 };
@@ -47,24 +50,24 @@ type StepOutcomeProps = {
 export function StepOutcome(props: StepOutcomeProps) {
   // Страница ссылки только читает: действий справочника нет, и опроса его состояния тоже.
   if (useShareMode()) {
-    const { step, catalog: c, records, brief = false, line, requestStatus } = props;
-    return c ? <OutcomeBlock step={step} c={c} records={records} editable={false} brief={brief} line={line} requestStatus={requestStatus} /> : line;
+    const { step, catalog: c, records, brief = false, line, lineText, requestStatus } = props;
+    return c ? <OutcomeBlock step={step} c={c} records={records} editable={false} brief={brief} line={line} lineText={lineText} requestStatus={requestStatus} /> : line;
   }
   return <EditableOutcome {...props} />;
 }
 
-function EditableOutcome({ project, step, catalog: c, records, brief = false, line, requestStatus }: StepOutcomeProps) {
+function EditableOutcome({ project, step, catalog: c, records, brief = false, line, lineText, requestStatus }: StepOutcomeProps) {
   const state = useCatalogState();
   if (!c) return line;
   const editable = state.data?.state === 'ok' && !brief;
   return (
     <EditorProvider project={project} readOnly={!editable}>
-      <OutcomeBlock step={step} c={c} records={records} editable={editable} brief={brief} line={line} requestStatus={requestStatus} />
+      <OutcomeBlock step={step} c={c} records={records} editable={editable} brief={brief} line={line} lineText={lineText} requestStatus={requestStatus} />
     </EditorProvider>
   );
 }
 
-function OutcomeBlock({ step, c, records, editable, brief, line, requestStatus }: { step: TraceStep; c: StepCatalog; records: readonly ViewRecord[]; editable: boolean; brief: boolean; line?: ReactNode; requestStatus?: 'error' | 'success' | undefined }) {
+function OutcomeBlock({ step, c, records, editable, brief, line, lineText, requestStatus }: { step: TraceStep; c: StepCatalog; records: readonly ViewRecord[]; editable: boolean; brief: boolean; line?: ReactNode; lineText?: string | null; requestStatus?: 'error' | 'success' | undefined }) {
   const { t } = useTranslation();
   const { open, canEdit } = useEditor();
   const verdict = displayVerdict(step, c, requestStatus);
@@ -87,6 +90,9 @@ function OutcomeBlock({ step, c, records, editable, brief, line, requestStatus }
 
   const hasActions = actions.add || actions.edit || actions.rule;
   const facts = [rawText ? `${t('catalog.step.raw')}: ${rawText}` : null, partner ? t('catalog.step.partner', { code: partner }) : null].filter(Boolean).join(' · ');
+  // Метка итога уже назвала причину и цветом показала исход: слово итога, HTTP-статус и тот же текст второй раз не нужны.
+  const chip = lineText ?? null;
+  const showText = !!text && !(chip && (sameText(text, chip) || sameText(text, errorParts(chip).message)));
 
   return (
     <section className="flex min-w-0 flex-col gap-1 text-[12px] leading-4" aria-label={t('catalog.step.title')} data-testid="step-catalog" data-verdict={verdict} data-source={source}>
@@ -121,13 +127,24 @@ function OutcomeBlock({ step, c, records, editable, brief, line, requestStatus }
       )}
       {/* Что известно об итоге — одной тихой строкой, полный текст в подсказке. */}
       <p className="min-w-0 truncate text-muted-foreground" title={[t(`catalog.verdict.${verdict}`), byRule, http, name, op, rawText, partner].filter(Boolean).join(' · ')}>
-        <Icon className={cn('mr-1 inline size-3.5 align-[-3px]', color)} aria-hidden />
-        <span className={cn('font-medium', color)} data-testid="step-verdict">
-          {t(`catalog.verdict.${verdict}`)}
+        {chip ? (
+          <span className="sr-only" data-testid="step-verdict">
+            {t(`catalog.verdict.${verdict}`)}
+          </span>
+        ) : (
+          <>
+            <Icon className={cn('mr-1 inline size-3.5 align-[-3px]', color)} aria-hidden />
+            <span className={cn('font-medium', color)} data-testid="step-verdict">
+              {t(`catalog.verdict.${verdict}`)}
+            </span>
+          </>
+        )}
+        {byRule && <span>{chip ? '' : ' · '}{chip ? upperFirst(byRule) : byRule}</span>}
+        {http && !chip && <span className="tabular"> · {http}</span>}
+        <span data-testid="step-source">
+          {chip && !byRule ? '' : ' · '}
+          {t('catalog.sourceLabel', { source: t(`catalog.source.${source}`) })}
         </span>
-        {byRule && <span> · {byRule}</span>}
-        {http && <span className="tabular"> · {http}</span>}
-        <span data-testid="step-source"> · {t('catalog.sourceLabel', { source: t(`catalog.source.${source}`) })}</span>
         {name && (
           <span>
             {' · '}
@@ -151,7 +168,7 @@ function OutcomeBlock({ step, c, records, editable, brief, line, requestStatus }
           </span>
         )}
       </p>
-      {text && (
+      {showText && (
         <p className={cn('line-clamp-2 min-w-0 text-[12.5px] leading-[18px] break-words', verdict === 'error' ? 'text-danger' : 'text-foreground')} title={text} data-testid="step-catalog-text">
           {text}
         </p>
@@ -165,3 +182,8 @@ function OutcomeBlock({ step, c, records, editable, brief, line, requestStatus }
     </section>
   );
 }
+
+const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const plain = (s: string) => s.replace(/\s+/g, ' ').replace(/[\s.!:;,]+$/, '').trim().toLowerCase();
+/** Тот же текст без учёта регистра, пробелов и точки в конце. */
+const sameText = (a: string, b: string) => plain(a) === plain(b);

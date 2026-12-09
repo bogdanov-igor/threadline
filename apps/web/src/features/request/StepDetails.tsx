@@ -303,7 +303,7 @@ function StepView({ step, trace, summary, byId, timeZone, logs, groups, stepNumb
         {!brief && op && <PathTitle title={step.title} className="block min-w-0 truncate font-mono text-[12px] leading-4 text-muted-foreground" data-testid="step-subtitle" />}
         {!brief && http && !op && <ParamChips params={titleParams(step.title)} className="max-h-6 overflow-hidden" />}
         <div className="mt-1.5 flex min-w-0 shrink-0 flex-col gap-1">
-          <StepOutcome project={project} step={step} catalog={catalog} records={stepRecords(step, byId)} brief={brief} line={<OutcomeLine outcome={outcome} />} requestStatus={requestStatus} />
+          <StepOutcome project={project} step={step} catalog={catalog} records={stepRecords(step, byId)} brief={brief} line={<OutcomeLine outcome={outcome} />} lineText={outcome.label} requestStatus={requestStatus} />
           {codes.length > 0 && (
             <p className="tabular min-w-0 truncate font-mono text-[12px] leading-4 text-foreground-2" title={codes.join(' · ')} data-testid="step-codes">
               {codes.join(' · ')}

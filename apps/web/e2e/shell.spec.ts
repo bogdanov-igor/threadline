@@ -77,7 +77,7 @@ test.describe('оболочка', () => {
     await expect(page).toHaveURL(/\/pay\/pr\/92$/);
   });
 
-  test('без хранилища браузера работает, открывает значения по умолчанию, тема живёт до закрытия вкладки', async ({ page }) => {
+  test('без хранилища браузера работает, открывает значения по умолчанию, тема переживает перезагрузку', async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', {
         get() {
@@ -89,8 +89,9 @@ test.describe('оболочка', () => {
     await expect(page).toHaveURL(/\/pay\/demo$/);
     await pickTheme(page, 'Тёмная');
     await expect(page.locator('html')).toHaveClass(/dark/);
+    // Выбор темы лежит ещё и в cookie: без хранилища браузера он не теряется.
     await page.reload();
-    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    await expect(page.locator('html')).toHaveClass(/dark/);
   });
 });
 
