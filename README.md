@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/badges/version.svg" alt="version 0.2.1">
+  <img src="docs/assets/badges/version.svg" alt="version 0.3.0">
   <img src="docs/assets/badges/license.svg" alt="licence: PolyForm Noncommercial">
   <img src="docs/assets/badges/logs.svg" alt="logs from Loki, directly or through Grafana">
   <img src="docs/assets/badges/ui.svg" alt="interface in Russian and English">
@@ -293,9 +293,20 @@ Found a hole? Report it privately, not in an issue: [SECURITY.md](SECURITY.md).
   any spelling, correlation ID, operation ID or plain text, over up to 24
   hours, in one environment or several at once — production and test, say.
 - **Request list** with status, outcome, failure reason, duration and
-  component, an "Errors only" switch, and "All records" with raw lines.
-- **Request page**: a flow graph of the steps, a timeline, records with request
-  and response bodies and headers, "Copy as cURL" for a step.
+  component, "Failures" and "Declines" filters, and "All records" with raw lines.
+- **Request page that reads like a story**: one sentence on top says what the
+  request did, which system answered what at which step and how it ended, with
+  "What to do" below. Then a flow graph of the steps and a timeline where
+  successful runs fold away, and only the step that decided the outcome is red.
+  Bodies and headers fold deep blocks, say which kinds of data are masked, and
+  indent even broken JSON. "Copy as cURL" for a step.
+- **Three outcomes**: failure (red), decline (amber: a partner refused as
+  designed, such as insufficient funds), success (green). Catalog rules choose
+  which is which.
+- **Summary page**: which method of which system failed or was declined how
+  often over 24 hours, 7 or 30 days, with a daily trend, top causes, example
+  requests and CSV export. Storage load is capped, and the page says how much
+  of the period it read.
 - **Operation page**: every request of one asynchronous payment or transfer —
   creation, sending, callback, polls — with how it ended and its status history.
 - **Catalog** of systems, methods and errors: names, outcome rules, "What to do"
@@ -311,7 +322,8 @@ Found a hole? Report it privately, not in an issue: [SECURITY.md](SECURITY.md).
   and examples on the start page: one click fills the search bar and searches.
   The demo has five.
 - **Loki directly or through Grafana** (`loki` and `loki-grafana` storages),
-  tenants, tokens or Basic sign-in, any number of projects and environments.
+  tenants, a token or a login and password for either, any number of projects
+  and environments.
 - **Russian and English interface**, light and dark themes, installable as an
   app (PWA). Built-in documentation at `/docs` and tutorials at `/learn`.
 - **Ready for a cluster**: one image of about 310 MB, health probes, Prometheus
