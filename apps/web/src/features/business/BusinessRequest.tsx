@@ -131,9 +131,12 @@ function WhatHappened({ model: m, share, story }: { model: BusinessModel; share:
   if (m.state === 'unknown' && words && m.failed && !m.failed.entry) facts.push(`${[words.message, words.system].filter(Boolean).join(' · ')}.`);
   const shownOthers = allShown ? m.others : m.others.slice(0, MAX_REASON_ROWS - 1);
   const rest = m.others.slice(MAX_REASON_ROWS - 1).reduce((n, r) => n + r.count, 0);
+  // Отказ жёлтый, как блок причин на странице запроса и статус в шапке; слово «Отказ» остаётся в шапке и в строке шага.
+  const decline = story.status === 'decline';
+  const Icon = decline ? TriangleAlert : CircleAlert;
   return (
-    <section aria-label={t('business.what.label')} data-testid="request-reasons" className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[12px] bg-danger-bg px-4 py-3.5 text-[14px] leading-[21px] text-foreground lg:px-[18px]">
-      <CircleAlert className="mt-[3px] size-3.5 text-danger" aria-hidden />
+    <section aria-label={t('business.what.label')} data-testid="request-reasons" data-tone={decline ? 'warning' : 'danger'} className={cn('grid grid-cols-[20px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-[12px] px-4 py-3.5 text-[14px] leading-[21px] text-foreground lg:px-[18px]', decline ? 'bg-warning-bg' : 'bg-danger-bg')}>
+      <Icon className={cn('mt-[3px] size-3.5', decline ? 'text-warning' : 'text-danger')} aria-hidden />
       <h2 className="min-w-0 font-normal [overflow-wrap:anywhere]" data-testid="request-what-title">
         <StorySentence kind="error" subject={story.title} step={businessStoryStep(m)} result={resultWords(story.status)} onStep={story.onStep} />
       </h2>

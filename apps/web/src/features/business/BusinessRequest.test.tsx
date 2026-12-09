@@ -98,6 +98,21 @@ describe('экран запроса для Бизнеса', () => {
     expect(html).not.toContain('/v1/');
   });
 
+  it('отказ: блок «Что случилось» жёлтый, как на странице запроса; слово «Отказ» в шапке и в строке шага', () => {
+    const d = fixture('known', { status: 'decline' });
+    const decline = <T extends { error?: { severity: string } | null }>(x: T): T => (x.error ? { ...x, error: { ...x.error, severity: 'decline' } } : x);
+    const html = render({ ...d, records: d.records.map((r) => (r.catalog ? { ...r, catalog: decline(r.catalog) } : r)), summary: { ...d.summary, reasons: d.summary.reasons.map(decline) } });
+    const block = /<section[^>]*data-testid="request-reasons"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(block).toContain('data-tone="warning"');
+    expect(block).toContain('bg-warning-bg');
+    expect(block).not.toContain('bg-danger-bg');
+    expect(text(html)).toContain('операция отклонена');
+    expect(html).toMatch(/data-status="decline"[^>]*>.*?Отказ/s);
+    expect(html).toMatch(/data-tone="decline".*?Отказ ·/s);
+    // Сбой остаётся красным.
+    expect(/<section[^>]*data-testid="request-reasons"[^>]*>/.exec(screen('known'))?.[0]).toContain('data-tone="danger"');
+  });
+
   it('ожидание: не «Успешно», а «Ждём ответа»; неполные записи: итог неизвестен, просьбы обновить страницу нет', () => {
     const pending = text(render(waiting(false)));
     expect(pending).not.toContain('Успешно');
